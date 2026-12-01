@@ -674,9 +674,7 @@ app.post('/api/admin/alchemy/recipe/:id/delete', rateLimit(120), wrap(async (req
     needAdmin(req);
     const d = AL(), r = d.recipes[req.params.id];
     if (!r) throw new HttpError(404, 'Receta no encontrada.');
-    const cl = claimFor(r.id);
-    if (cl && (cl.state === 'processing' || cl.state === 'unknown')) throw new HttpError(409, 'Esta receta tiene un reclamo en curso o con resultado desconocido. Libéralo primero (Release) y vuelve a eliminarla.');
-    for (const c of Object.values(d.claims)) if (c.recipeId === r.id) c.recipeName = r.name;   // el historial de reclamos conserva el nombre
+    if (claimFor(r.id)) throw new HttpError(409, 'Esta receta ya tiene un reclamo: no se puede borrar.');
     delete d.recipes[r.id];
     for (const k of Object.keys(d.used)) if (k.startsWith(r.id + ':')) delete d.used[k];
     alchemyStore.save();
@@ -702,53 +700,6 @@ app.post('/api/admin/alchemy/claim/:id/release', rateLimit(120), wrap(async (req
     if (r) r.ingredients.forEach(n => { if (d.used[r.id + ':' + n] === c.id) delete d.used[r.id + ':' + n]; });
     alchemyStore.save();
     res.json({ success: true });
-}));
-
-/* ---------- COLECCIONES: perfil público (banner, logo, título, redes) ----------
-   En XRPL una colección no es un objeto: aquí se guarda solo su "página". Se identifica por emisor + nombre (slug), de modo que
-   varios taxons con el mismo nombre forman UNA colección. Edita el emisor de la colección o un administrador (firma de Xaman). */
-const collectionsStore = jsonStore('collections', process.env.COLLECTIONS_FILE || path.join(__dirname, 'data', 'collections.json'));
-const COLL_KEY_RE = /^(r[1-9A-HJ-NP-Za-km-z]{24,34}):([a-z0-9][a-z0-9-]{0,79})$/;
-function cleanLink(v, kind) {
-    let s = typeof v === 'string' ? v.trim() : '';
-    if (!s) return '';
-    if (s.length > 200 || /[\s<>"'`\\]/.test(s)) throw new HttpError(400, `Enlace inválido (${kind}).`);
-    const handle = s.replace(/^@/, '');
-    if (/^[A-Za-z0-9_.]{1,40}$/.test(handle) && !/\.[a-z]{2,}$/i.test(handle)) {
-        if (kind === 'x') return 'https://x.com/' + handle;
-        if (kind === 'instagram') return 'https://instagram.com/' + handle;
-        if (kind === 'telegram') return 'https://t.me/' + handle;
-    }
-    if (!/^https?:\/\//i.test(s) && /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(s)) s = 'https://' + s;
-    if (!/^https:\/\/\S+$/i.test(s)) throw new HttpError(400, `Enlace inválido (${kind}): debe ser https.`);
-    return s;
-}
-function applyCollection(p) {
-    collectionsStore.data[p.key] = { key: p.key, issuer: p.issuer, name: p.name, description: p.description, banner: p.banner, logo: p.logo, socials: p.socials, taxons: p.taxons, updatedAt: Date.now(), updatedBy: p.account };
-    collectionsStore.save();
-}
-app.get('/api/collections', rateLimit(120), (req, res) => res.json({ success: true, collections: collectionsStore.data }));
-app.post('/api/collections/save', rateLimit(20), wrap(async (req, res) => {
-    const { account, key } = req.body;
-    if (!isAddr(account)) throw new HttpError(400, 'Cuenta inválida.');
-    const m = typeof key === 'string' ? key.match(COLL_KEY_RE) : null;
-    if (!m) throw new HttpError(400, 'Colección inválida.');
-    const issuer = m[1];
-    if (account !== issuer && !isAdminAccount(account)) throw new HttpError(403, 'Solo el emisor de la colección o un administrador puede editar su página.');
-    if (!collectionsStore.data[key] && Object.keys(collectionsStore.data).length >= 3000) throw new HttpError(503, 'Demasiadas colecciones.');
-    const str = (v, max, label) => { const t = typeof v === 'string' ? v.trim() : ''; if (t.length > max) throw new HttpError(400, `${label} es demasiado largo (máx. ${max}).`); return t; };
-    const name = str(req.body.name, 80, 'El nombre');
-    if (!name) throw new HttpError(400, 'Falta el nombre de la colección.');
-    const taxons = [...new Set((Array.isArray(req.body.taxons) ? req.body.taxons : []).map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 4294967295))].slice(0, 50);
-    const data = {
-        key, issuer, name, description: str(req.body.description, 1000, 'La descripción'),
-        banner: normalizeMedia(req.body.banner) || '', logo: normalizeMedia(req.body.logo) || '',
-        socials: { website: cleanLink(req.body.website, 'website'), x: cleanLink(req.body.x, 'x'), instagram: cleanLink(req.body.instagram, 'instagram'), discord: cleanLink(req.body.discord, 'discord'), telegram: cleanLink(req.body.telegram, 'telegram') },
-        taxons
-    };
-    const created = await createPayload({ TransactionType: 'SignIn' }, 'Aeterna Ledger: collection page', { signer: account });
-    pendingAdmin.set(created.uuid, { ...data, account, kind: 'collection', ts: Date.now() });
-    res.json({ success: true, ...created });
 }));
 
 /* ---------- Salud ---------- */
@@ -1004,9 +955,7 @@ app.get('/api/check-status/:uuid', wrap(async (req, res) => {
         const pend = pendingAdmin.get(req.params.uuid);
         if (pend) {
             pendingAdmin.delete(req.params.uuid);
-            if (pend.kind === 'collection') {                      // página de colección: firma del emisor de la colección o de un administrador
-                if (pend.account === account && (account === pend.issuer || isAdminAccount(account))) { applyCollection(pend); adminApplied = true; }
-            } else if (pend.account === account && isAdminAccount(account)) {
+            if (pend.account === account && isAdminAccount(account)) {
                 if (pend.kind === 'session') adminToken = issueAdminSession(account);
                 else { applyAdminAction(pend); adminApplied = true; }
             }

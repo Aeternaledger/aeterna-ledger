@@ -726,6 +726,47 @@ function cleanUrl(v, kind) {
     return u.toString();
 }
 const slugify = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'coleccion';
+/* Marco de color opcional (de pago): se paga una vez al crear la colección (Payment a la tesorería, verificado en el ledger) y luego se edita gratis */
+const FRAME_PRICE_XRP = (() => { const n = Number(process.env.COLLECTION_FRAME_XRP); return Number.isFinite(n) && n > 0 && n <= 1000 ? n : 2; })();
+const FRAME_DROPS = String(Math.round(FRAME_PRICE_XRP * 1e6));
+const FRAME_ENABLED = isAddr(TREASURY_ADDRESS);
+const FRAME_STYLES = ['ring', 'linear', 'solid'];
+function parseFrame(f) {
+    if (f == null || f === false || f === '') return null;
+    if (typeof f !== 'object') throw new HttpError(400, 'Marco inválido.');
+    const colors = Array.isArray(f.colors) ? f.colors.map(c => String(c).trim().toLowerCase()) : [];
+    if (!colors.length || colors.length > 5 || colors.some(c => !/^#[0-9a-f]{6}$/.test(c))) throw new HttpError(400, 'El marco necesita de 1 a 5 colores válidos (#RRGGBB).');
+    const style = FRAME_STYLES.includes(f.style) ? f.style : 'ring';
+    return { colors, style, glow: !!f.glow };
+}
+const framePaymentTx = account => ({ TransactionType: 'Payment', Account: account, Destination: TREASURY_ADDRESS, Amount: FRAME_DROPS,
+    Memos: [{ Memo: { MemoType: Buffer.from('aeterna/collection-frame', 'utf8').toString('hex').toUpperCase(), MemoData: Buffer.from('frame', 'utf8').toString('hex').toUpperCase() } }] });
+const framePayInflight = new Set();
+async function verifyFramePayment(account, hash) {
+    const bad = m => new HttpError(402, m || 'No se pudo verificar el pago del marco en el ledger.');
+    if (!FRAME_ENABLED) throw new HttpError(503, 'El marco de color no está disponible ahora.');
+    if (typeof hash !== 'string' || !HEX64.test(hash)) throw bad('Falta el hash del pago.');
+    hash = hash.toUpperCase();
+    const d = CL(); d.paid = d.paid || {};
+    if (d.paid[hash] || framePayInflight.has(hash)) throw bad('Este pago ya se usó.');
+    framePayInflight.add(hash);
+    try {
+        for (let i = 0; i < 10; i++) {
+            let r = null;
+            try { r = await withClient(async client => (await client.request({ command: 'tx', transaction: hash })).result); }
+            catch (e) { if (rippledError(e) !== 'txnNotFound') throw bad(); }
+            if (r && r.validated) {
+                const ok = r.TransactionType === 'Payment' && r.Account === account && r.Destination === TREASURY_ADDRESS && typeof r.Amount === 'string'
+                    && BigInt(r.Amount) >= BigInt(FRAME_DROPS) && r.meta && r.meta.TransactionResult === 'tesSUCCESS'
+                    && (Date.now() / 1000 - (Number(r.date) + 946684800)) < 45 * 60;
+                if (!ok) throw bad();
+                return hash;
+            }
+            await new Promise(ok => setTimeout(ok, 2000));
+        }
+        throw bad('El pago aún no aparece validado. Si ya pagaste, vuelve a guardar en unos segundos.');
+    } finally { framePayInflight.delete(hash); }
+}
 function parseCollection(body) {
     const str = (v, max, req, label) => {
         const s = typeof v === 'string' ? v.trim() : '';
@@ -738,6 +779,7 @@ function parseCollection(body) {
     const img = (v, label) => { const x = normalizeMedia(v) || ''; if (x && !/^ipfs:\/\//i.test(x)) throw new HttpError(400, `${label} debe ser un CID o una dirección ipfs://…`); return x; };
     return { name: str(body.name, 60, true, 'el nombre de la colección'), description: str(body.description, 600, false, 'la descripción'), taxons: taxons.sort((a, b) => a - b),
         logo: img(body.logo, 'El logo'), banner: img(body.banner, 'El banner'),
+        frame: parseFrame(body.frame),
         links: { website: cleanUrl(body.website, 'web'), x: cleanUrl(body.x, 'x'), discord: cleanUrl(body.discord, 'discord'), telegram: cleanUrl(body.telegram, 'telegram'), instagram: cleanUrl(body.instagram, 'instagram') } };
 }
 function checkTaxonConflicts(d, issuer, selfId, taxons) {          // un taxon solo puede pertenecer a una colección del mismo emisor
@@ -747,7 +789,7 @@ function checkTaxonConflicts(d, issuer, selfId, taxons) {          // un taxon s
         if (dup !== undefined) throw new HttpError(409, `El número de colección ${dup} ya pertenece a "${c.name}".`);
     }
 }
-const publicColl = c => ({ id: c.id, issuer: c.issuer, name: c.name, description: c.description || '', taxons: c.taxons, logo: c.logo || '', banner: c.banner || '', links: c.links || {}, verified: !!c.verified, createdAt: c.createdAt || 0 });
+const publicColl = c => ({ id: c.id, issuer: c.issuer, name: c.name, description: c.description || '', taxons: c.taxons, logo: c.logo || '', banner: c.banner || '', links: c.links || {}, frame: c.frame && c.frame.paid ? { colors: c.frame.colors, style: c.frame.style, glow: !!c.frame.glow } : null, verified: !!c.verified, createdAt: c.createdAt || 0 });
 function applyCollectionAction(p) {
     const d = CL();
     if (p.kind === 'delete') {
@@ -764,11 +806,16 @@ function applyCollectionAction(p) {
         for (let n = 2; d.items[id]; n++) id = base + '-' + n;
         c = { id, issuer: p.account, createdAt: Date.now(), verified: false }; d.items[id] = c;
     }
-    Object.assign(c, p.fields, { updatedAt: Date.now() });
+    const { frame, ...rest } = p.fields;
+    Object.assign(c, rest, { updatedAt: Date.now() });
+    if (frame) {
+        if (p.paidTx) { c.frame = { ...frame, paid: true, paidTx: p.paidTx, paidAt: Date.now() }; d.paid = d.paid || {}; d.paid[p.paidTx] = Date.now(); }
+        else if (c.frame && c.frame.paid) c.frame = { ...c.frame, ...frame, paid: true };
+    }
     collStore.save(); return { id: c.id };
 }
 app.get('/api/collections', rateLimit(120), wrap(async (req, res) => {
-    res.json({ success: true, collections: Object.values(CL().items).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 500).map(publicColl) });
+    res.json({ success: true, frame: { enabled: FRAME_ENABLED, priceXrp: FRAME_PRICE_XRP }, collections: Object.values(CL().items).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 500).map(publicColl) });
 }));
 app.get('/api/collections/:id', rateLimit(120), wrap(async (req, res) => {
     const c = /^[a-z0-9-]{1,60}$/.test(req.params.id) ? CL().items[req.params.id] : null;
@@ -788,13 +835,21 @@ async function collSignRequest(req, res, kind, id) {
         if (!existing && Object.values(d.items).filter(c => c.issuer === account).length >= 20) throw new HttpError(409, 'Un emisor puede tener hasta 20 colecciones.');
         if (!existing && Object.keys(d.items).length >= 2000) throw new HttpError(503, 'Registro de colecciones lleno.');
     }
+    const wantPay = !!(fields && fields.frame && !(existing && existing.frame && existing.frame.paid));
+    if (wantPay && !FRAME_ENABLED) throw new HttpError(503, 'El marco de color no está disponible ahora.');
     if (req.body.wallet === 'bifrost') {
-        await verifyWalletProof(account, `coll-${kind}:${existing ? existing.id : 'new'}`, req.body.proof);
-        const r = applyCollectionAction({ kind, account, id: existing ? existing.id : null, fields });
+        let paidTx = null;
+        if (wantPay) {                                   // el propio pago firmado por la cuenta prueba la propiedad
+            if (!req.body.payTx) return res.json({ success: true, wallet: 'bifrost', needPayment: true, priceXrp: FRAME_PRICE_XRP, txjson: framePaymentTx(account) });
+            paidTx = await verifyFramePayment(account, req.body.payTx);
+        } else await verifyWalletProof(account, `coll-${kind}:${existing ? existing.id : 'new'}`, req.body.proof);
+        const r = applyCollectionAction({ kind, account, id: existing ? existing.id : null, fields, paidTx });
         return res.json({ success: true, wallet: 'bifrost', collectionId: r.id, collectionDeleted: !!r.deleted });
     }
-    const created = await createPayload({ TransactionType: 'SignIn' }, 'Aeterna Ledger: collection profile', { signer: account });
-    pendingColl.set(created.uuid, { kind, account, id: existing ? existing.id : null, fields, ts: Date.now() });
+    const created = wantPay
+        ? await createPayload({ TransactionType: 'Payment', Destination: TREASURY_ADDRESS, Amount: FRAME_DROPS, Memos: framePaymentTx(account).Memos }, 'Aeterna Ledger: collection frame', { signer: account })
+        : await createPayload({ TransactionType: 'SignIn' }, 'Aeterna Ledger: collection profile', { signer: account });
+    pendingColl.set(created.uuid, { kind, account, id: existing ? existing.id : null, fields, ts: Date.now(), pay: wantPay });
     res.json({ success: true, ...created });
 }
 app.post('/api/collections/save', rateLimit(60), wrap(async (req, res) => collSignRequest(req, res, 'save', typeof req.body.id === 'string' && req.body.id ? req.body.id : null)));
@@ -1148,7 +1203,7 @@ app.get('/api/check-status/:uuid', wrap(async (req, res) => {
         if (pcl) {                                              // perfil de colección (firma verificada del emisor)
             pendingColl.delete(req.params.uuid);
             if (pcl.account !== account) collectionError = 'La cuenta firmante no coincide.';
-            else { try { const r = applyCollectionAction(pcl); collectionId = r.id; collectionDeleted = !!r.deleted; } catch (e) { collectionError = e.message; } }
+            else { try { if (pcl.pay) pcl.paidTx = await verifyFramePayment(account, info.response.txid); const r = applyCollectionAction(pcl); collectionId = r.id; collectionDeleted = !!r.deleted; } catch (e) { collectionError = e.message; } }
         }
         let claimId = null, claimError = null;
         const pc = pendingClaim.get(req.params.uuid);

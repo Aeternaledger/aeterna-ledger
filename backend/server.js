@@ -9,7 +9,7 @@
      ADMIN_API_KEY    → habilita /api/mint-nft (deshabilitado si no existe)
      PLATFORM_FEE_BPS → comisión de la plataforma en puntos básicos sobre cada compra del Marketplace (150 = 1.5 %, valor por defecto). 0 la desactiva. Máx. 2000
      PLATFORM_FEE_STORE_BPS → comisión para compras de la Store (por defecto 150 = 1.5 %; 0 para no cobrar en la Store)
-     PLATFORM_FEE_BIFROST   → 'off' para no cobrar comisión a usuarios de Bifrost (por defecto 'on')
+     PLATFORM_FEE_JOEY   → 'off' para no cobrar comisión a usuarios de Joey (por defecto 'on')
      ADMIN_ADDRESSES  → cuentas con permisos de administrador en la web, separadas por coma (por defecto MINTING_ADDRESS y TREASURY_ADDRESS)
      MEDIA_OVERRIDES_FILE / TRANSFERS_FILE → rutas de los archivos de datos (por defecto ./data/*.json; en Render usa un Disk)
      UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN → (opcional, gratis) guarda registro, medios, transferencias y conexiones de forma PERMANENTE
@@ -38,7 +38,7 @@ const MINTING_SECRET = process.env.MINTING_SECRET;
 const bpsEnv = (name, def) => { const n = parseInt(process.env[name] ?? String(def), 10); return Number.isFinite(n) ? Math.min(2000, Math.max(0, n)) : def; };
 const FEE_BPS = bpsEnv('PLATFORM_FEE_BPS', 150);
 const FEE_STORE_BPS = bpsEnv('PLATFORM_FEE_STORE_BPS', 150);
-const FEE_BIFROST = String(process.env.PLATFORM_FEE_BIFROST || 'on').toLowerCase() !== 'off';
+const FEE_JOEY = String(process.env.PLATFORM_FEE_JOEY || 'on').toLowerCase() !== 'off';
 const ADMIN_API_KEY = process.env.ADMIN_API_KEY;
 const XRPL_WS = 'wss://xrplcluster.com';
 const RIPPLE_EPOCH = 946684800;
@@ -95,10 +95,10 @@ async function createPayload(txjson, instruction, extraOptions) {
     if (!created || !created.uuid) throw new HttpError(502, 'Xaman no pudo crear el payload.');
     return { uuid: created.uuid, qr_code: created.refs.qr_png, deep_link: created.next.always };
 }
-// Xaman (por defecto): crea el payload y devuelve el QR.  Bifrost (wallet:'bifrost'): devuelve la transacción sin firmar
+// Xaman (por defecto): crea el payload y devuelve el QR.  Joey (wallet:'joey'): devuelve la transacción sin firmar
 // para que la web la envíe a la billetera por WalletConnect (xrpl_signTransaction).
 async function respondTx(req, res, txjson, instruction, { options, extra } = {}) {
-    if (req.body && req.body.wallet === 'bifrost') return res.json({ success: true, wallet: 'bifrost', txjson, ...(extra || {}) });
+    if (req.body && req.body.wallet === 'joey') return res.json({ success: true, wallet: 'joey', txjson, ...(extra || {}) });
     res.json({ success: true, ...(await createPayload(txjson, instruction, options)), ...(extra || {}) });
 }
 const wrap = handler => async (req, res) => {
@@ -252,7 +252,7 @@ setInterval(pruneRegistry, 30 * 60 * 1000).unref();
 
 /* ---------- Registro de conexiones de billeteras + sesión de administrador ----------
    Solo se guarda: dirección pública, tipo de billetera y fecha/hora. Xaman se registra en el servidor (firma verificada);
-   Bifrost lo informa la web y se marca como "no verificado". La sesión de administrador se obtiene con una FIRMA de Xaman. */
+   Joey lo informa la web y se marca como "no verificado". La sesión de administrador se obtiene con una FIRMA de Xaman. */
 const CONN_MAX = 50000, CONN_KEY = 'aeterna:connections';
 const connections = [];
 const CONN_FILE = process.env.ANALYTICS_FILE || path.join(__dirname, 'data', 'connections.jsonl');
@@ -293,8 +293,8 @@ function adminFromReq(req) {
 app.post('/api/analytics/connect', rateLimit(30), wrap(async (req, res) => {
     const { account, wallet } = req.body;
     if (!isAddr(account)) throw new HttpError(400, 'Cuenta inválida.');
-    if (wallet !== 'bifrost') throw new HttpError(400, 'Solo se informan conexiones de Bifrost (Xaman se registra en el servidor).');
-    recordConnection(account, 'bifrost', false);
+    if (wallet !== 'joey') throw new HttpError(400, 'Solo se informan conexiones de Joey (Xaman se registra en el servidor).');
+    recordConnection(account, 'joey', false);
     res.json({ success: true });
 }));
 app.get('/api/admin/analytics', rateLimit(60), wrap(async (req, res) => {
@@ -405,7 +405,7 @@ app.get('/api/transfers/:address', wrap(async (req, res) => {
 }));
 
 app.get('/api/fee-info', (req, res) => {
-    res.json({ success: true, bps: FEE_BPS, storeBps: FEE_STORE_BPS, bifrostApplies: FEE_BIFROST, treasury: TREASURY_ADDRESS || null, storeAddresses: STORE_ADDRESSES });
+    res.json({ success: true, bps: FEE_BPS, storeBps: FEE_STORE_BPS, joeyApplies: FEE_JOEY, treasury: TREASURY_ADDRESS || null, storeAddresses: STORE_ADDRESSES });
 });
 app.get('/api/wallet-info/:address', wrap(async (req, res) => {
     if (!isAddr(req.params.address)) throw new HttpError(400, 'Dirección inválida.');
@@ -631,9 +631,9 @@ app.post('/api/alchemy/claim', rateLimit(120), wrap(async (req, res) => {
     if (r.ingredients.some(n => d.used[r.id + ':' + n])) throw new HttpError(409, 'Algún ingrediente ya se usó en esta receta.');
     const owned = await ownedNftIds(account, true);
     if (r.ingredients.some(n => !owned.has(n))) throw new HttpError(409, 'Aún no tienes todos los ingredientes en esta billetera.');
-    if (req.body.wallet === 'bifrost') {                    // Bifrost: firma de prueba en lugar de SignIn
+    if (req.body.wallet === 'joey') {                    // Joey: firma de prueba en lugar de SignIn
         await verifyWalletProof(account, 'alchemy-claim:' + r.id, req.body.proof);
-        return res.json({ success: true, wallet: 'bifrost', claimId: startAlchemyClaim(account, r.id) });
+        return res.json({ success: true, wallet: 'joey', claimId: startAlchemyClaim(account, r.id) });
     }
     const created = await createPayload({ TransactionType: 'SignIn' }, 'Aeterna Ledger: Alchemy claim', { signer: account });
     pendingClaim.set(created.uuid, { account, recipeId: r.id, ts: Date.now() });
@@ -843,14 +843,14 @@ async function collSignRequest(req, res, kind, id) {
     }
     const wantPay = !!(fields && fields.frame && !(existing && existing.frame && existing.frame.paid));
     if (wantPay && !FRAME_ENABLED) throw new HttpError(503, 'El marco de color no está disponible ahora.');
-    if (req.body.wallet === 'bifrost') {
+    if (req.body.wallet === 'joey') {
         let paidTx = null;
         if (wantPay) {                                   // el propio pago firmado por la cuenta prueba la propiedad
-            if (!req.body.payTx) return res.json({ success: true, wallet: 'bifrost', needPayment: true, priceXrp: FRAME_PRICE_XRP, txjson: framePaymentTx(account) });
+            if (!req.body.payTx) return res.json({ success: true, wallet: 'joey', needPayment: true, priceXrp: FRAME_PRICE_XRP, txjson: framePaymentTx(account) });
             paidTx = await verifyFramePayment(account, req.body.payTx);
         } else await verifyWalletProof(account, `coll-${kind}:${existing ? existing.id : 'new'}`, req.body.proof);
         const r = applyCollectionAction({ kind, account, id: existing ? existing.id : null, fields, paidTx });
-        return res.json({ success: true, wallet: 'bifrost', collectionId: r.id, collectionDeleted: !!r.deleted });
+        return res.json({ success: true, wallet: 'joey', collectionId: r.id, collectionDeleted: !!r.deleted });
     }
     const created = wantPay
         ? await createPayload({ TransactionType: 'Payment', Destination: TREASURY_ADDRESS, Amount: FRAME_DROPS, Memos: framePaymentTx(account).Memos }, 'Aeterna Ledger: collection frame', { signer: account })
@@ -900,8 +900,8 @@ app.get('/api/collection-items', rateLimit(120), wrap(async (req, res) => {
     res.json({ success: true, items: r.list.filter(n => set.has(n.taxon)), truncated: r.truncated });
 }));
 
-/* ---------- Prueba de propiedad de la cuenta para Bifrost ----------
-   Bifrost (WalletConnect) no ofrece SignIn. La web le pide firmar —SIN enviar— una transacción AccountSet inofensiva e inválida
+/* ---------- Prueba de propiedad de la cuenta para Joey ----------
+   Joey (WalletConnect) no ofrece SignIn. La web le pide firmar —SIN enviar— una transacción AccountSet inofensiva e inválida
    (Sequence 0, LastLedgerSequence 1: jamás puede validarse en el ledger) con un desafío de un solo uso en un Memo.
    El servidor comprueba la firma criptográfica: solo quien controla la clave de la cuenta puede producirla. */
 const walletProofs = new Map();       // nonce -> { account, purpose, ts }
@@ -919,11 +919,14 @@ app.post('/api/wallet-proof', rateLimit(60), wrap(async (req, res) => {
     res.json({ success: true, nonce, txjson: proofTxJson(account, nonce, purpose) });
 }));
 async function verifyWalletProof(account, purpose, proof) {
-    const bad = () => new HttpError(401, 'La firma de Bifrost no es válida o caducó. Inténtalo de nuevo.');
+    const bad = () => new HttpError(401, 'La firma de Joey no es válida o caducó. Inténtalo de nuevo.');
     const nonce = proof && typeof proof.nonce === 'string' ? proof.nonce : '';
     const rec = walletProofs.get(nonce); walletProofs.delete(nonce);                     // un solo uso
     if (!rec || rec.account !== account || rec.purpose !== purpose || Date.now() - rec.ts > 5 * 60 * 1000) throw bad();
-    const tj = proof.tx_json && typeof proof.tx_json === 'object' ? { ...proof.tx_json } : null; if (!tj) throw bad();
+    let tj = null;
+    try { if (proof && typeof proof.tx_blob === 'string' && /^[0-9A-F]+$/i.test(proof.tx_blob) && proof.tx_blob.length < 4000) tj = xrpl.decode(proof.tx_blob.toUpperCase()); } catch (e) { tj = null; }
+    if (!tj) tj = proof && proof.tx_json && typeof proof.tx_json === 'object' ? { ...proof.tx_json } : null;
+    if (!tj) throw bad();
     delete tj.hash;
     let signer = null;
     try {
@@ -1060,7 +1063,11 @@ app.post('/api/mint-batch-payload', rateLimit(20), wrap(async (req, res) => {
         return bytes.toString('hex').toUpperCase();
     });
     const { taxon, flags, transferFee } = mintParams(req.body);
-    if (req.body.wallet === 'bifrost') throw new HttpError(400, 'Bifrost no firma transacciones Batch: la web mintea un NFT por firma.');
+    if (req.body.wallet === 'joey' && !req.body.batch) {
+        // Joey sin Batch (app móvil o extensión antigua): un NFTokenMint estándar por NFT, firmados con UNA aprobación (xrpl_signTransactionBulk)
+        return res.json({ success: true, wallet: 'joey', bulk: true, count: uriHex.length,
+            txjsons: uriHex.map(uri => ({ TransactionType: 'NFTokenMint', Account: account, NFTokenTaxon: taxon, Flags: flags, URI: uri, ...(transferFee ? { TransferFee: transferFee } : {}) })) });
+    }
     if ((await batchEnabled()) === false) throw new HttpError(503, 'El mint por lotes (Batch) aún no está activo en la red XRP Ledger.');
     const batch = await withClient(client => buildMintBatch(client, account, uriHex, taxon, flags, transferFee));
     await respondTx(req, res, batch, `Aeterna Ledger: batch mint ${uriHex.length} NFTs`, { options: { signer: account }, extra: { count: uriHex.length } });
@@ -1099,21 +1106,21 @@ app.post('/api/buy-nft-offer', wrap(async (req, res) => {
     // Comisión de la plataforma: se cobra EN LA MISMA transacción atómica (Batch / XLS-56) que la compra.
     const isStoreSale = STORE_ADDRESSES.includes(offer.Owner);
     let feeDrops = calcFee(offer.Amount, isStoreSale ? FEE_STORE_BPS : FEE_BPS);
-    if (req.body.wallet === 'bifrost' && !FEE_BIFROST) feeDrops = 0n;
+    if (req.body.wallet === 'joey' && !FEE_JOEY) feeDrops = 0n;
     if (!isAddr(TREASURY_ADDRESS) || buyerAccount === TREASURY_ADDRESS) feeDrops = 0n;
     const maxFee = req.body.maxFeeDrops;
     if (feeDrops > 0n && maxFee !== undefined && /^\d+$/.test(String(maxFee)) && feeDrops > BigInt(maxFee)) throw new HttpError(409, 'La comisión cambió. Actualiza la página e inténtalo de nuevo.');
 
     const priceXrp = xrpl.dropsToXrp(offer.Amount);
-    if (req.body.wallet === 'bifrost' && feeDrops > 0n) {
-        // Bifrost no firma Batch (documentación oficial). Modo BROKER nativo de XRPL: el comprador firma UNA oferta de compra
+    if (req.body.wallet === 'joey' && !req.body.batch && feeDrops > 0n) {
+        // Joey sin Batch (app móvil o extensión antigua). Modo BROKER nativo de XRPL: el comprador firma UNA oferta de compra
         // estándar (precio + comisión) y el servidor ejecuta la venta en una sola transacción atómica cobrando la comisión.
         const broker = brokerWallet();
         const canBroker = broker && !offer.Destination && offer.Owner !== broker.classicAddress && buyerAccount !== broker.classicAddress;
         if (!canBroker) feeDrops = 0n;   // tienda propia / oferta privada / sin clave del servidor: compra directa sin comisión
         else {
             const total = (BigInt(offer.Amount) + feeDrops).toString();
-            return res.json({ success: true, wallet: 'bifrost', brokered: true, sellOffer: offerIndex, feeDrops: feeDrops.toString(), totalDrops: total,
+            return res.json({ success: true, wallet: 'joey', brokered: true, sellOffer: offerIndex, feeDrops: feeDrops.toString(), totalDrops: total,
                 txjson: { TransactionType: 'NFTokenCreateOffer', Account: buyerAccount, Owner: offer.Owner, NFTokenID: offer.NFTokenID, Amount: total,
                     Expiration: Math.floor(Date.now() / 1000) - RIPPLE_EPOCH + BROKER_OFFER_TTL } });
         }
@@ -1145,8 +1152,8 @@ async function buildBuyBatch(client, buyer, offerIndex, feeDrops) {
     };
 }
 
-/* ---------- 5b. Compra con Bifrost en modo BROKER (XLS-20 brokered sale) ----------
-   1) el comprador firma en Bifrost una oferta de COMPRA (NFTokenCreateOffer) por precio + comisión, que caduca en 15 min;
+/* ---------- 5b. Compra con Joey en modo BROKER (XLS-20 brokered sale) ----------
+   1) el comprador firma en Joey una oferta de COMPRA (NFTokenCreateOffer) por precio + comisión, que caduca en 15 min;
    2) aquí se verifica en el ledger y el servidor envía NFTokenAcceptOffer con la oferta de venta + la de compra
       y NFTokenBrokerFee = comisión. Todo ocurre en UNA transacción: o se vende y se cobra, o no pasa nada.
    La comisión llega a la cuenta broker (MINTING_ADDRESS) y se reenvía automáticamente a TREASURY_ADDRESS. */

@@ -789,13 +789,18 @@ function checkTaxonConflicts(d, issuer, selfId, taxons) {          // un taxon s
         if (dup !== undefined) throw new HttpError(409, `El número de colección ${dup} ya pertenece a "${c.name}".`);
     }
 }
-const publicColl = c => ({ id: c.id, issuer: c.issuer, name: c.name, description: c.description || '', taxons: c.taxons, logo: c.logo || '', banner: c.banner || '', links: c.links || {}, frame: c.frame && c.frame.paid ? { colors: c.frame.colors, style: c.frame.style, glow: !!c.frame.glow } : null, verified: !!c.verified, createdAt: c.createdAt || 0 });
+const publicColl = c => ({ id: c.id, issuer: c.issuer, name: c.name, description: c.description || '', taxons: c.taxons, logo: c.logo || '', banner: c.banner || '', links: c.links || {}, hidden: !!c.hidden, frame: c.frame && c.frame.paid ? { colors: c.frame.colors, style: c.frame.style, glow: !!c.frame.glow } : null, verified: !!c.verified, createdAt: c.createdAt || 0 });
 function applyCollectionAction(p) {
     const d = CL();
     if (p.kind === 'delete') {
         const c = d.items[p.id];
         if (!c || c.issuer !== p.account) throw new HttpError(403, 'No eres el propietario de esta colección.');
         delete d.items[p.id]; collStore.save(); return { id: p.id, deleted: true };
+    }
+    if (p.kind === 'hide') {
+        const h = d.items[p.id];
+        if (!h || h.issuer !== p.account) throw new HttpError(403, 'No eres el propietario de esta colección.');
+        h.hidden = !!(p.fields && p.fields.hidden); collStore.save(); return { id: h.id, hidden: h.hidden };
     }
     let c = p.id ? d.items[p.id] : null;
     if (p.id && (!c || c.issuer !== p.account)) throw new HttpError(403, 'No eres el propietario de esta colección.');
@@ -829,6 +834,7 @@ async function collSignRequest(req, res, kind, id) {
     if (id && !existing) throw new HttpError(404, 'Colección no encontrada.');
     if (existing && existing.issuer !== account) throw new HttpError(403, 'Solo el emisor de la colección puede modificarla.');
     let fields = null;
+    if (kind === 'hide') fields = { hidden: !!req.body.hidden };
     if (kind === 'save') {
         fields = parseCollection(req.body);
         checkTaxonConflicts(d, account, existing ? existing.id : null, fields.taxons);
@@ -853,6 +859,7 @@ async function collSignRequest(req, res, kind, id) {
     res.json({ success: true, ...created });
 }
 app.post('/api/collections/save', rateLimit(60), wrap(async (req, res) => collSignRequest(req, res, 'save', typeof req.body.id === 'string' && req.body.id ? req.body.id : null)));
+app.post('/api/collections/:id/hide', rateLimit(60), wrap(async (req, res) => collSignRequest(req, res, 'hide', req.params.id)));
 app.post('/api/collections/:id/delete', rateLimit(60), wrap(async (req, res) => collSignRequest(req, res, 'delete', req.params.id)));
 app.post('/api/admin/collections/:id/verify', rateLimit(60), wrap(async (req, res) => {
     adminFromReq(req);

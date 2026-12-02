@@ -250,6 +250,7 @@
                 <h2 id="t-holdings-title" class="text-xl sm:text-2xl font-light text-white tracking-tight">Personal Digital Holdings</h2>
                 <p id="t-holdings-desc" class="text-slate-400 text-xs mt-1">Digital NFT assets on the XRP Ledger linked to your connected wallet.</p>
             </div>
+            <div id="my-colls"></div>
             <div id="incoming-box" class="hidden"></div>
             <div class="flex items-center justify-between text-[10px] font-mono text-slate-500 -mb-2"><span id="status-holdings-text"></span><button data-action="refresh" data-target="holdings" class="underline hover:text-white">↻ Refresh</button></div>
             <div id="my-nfts-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 scroll-mt-28">
@@ -2620,7 +2621,24 @@
             const cancelP = new Promise((_, rej) => { wc.cancelSign = () => rej(new FlowError('cancelled')); });
             const timeoutP = new Promise((_, rej) => setTimeout(() => rej(new FlowError('timeout')), CONFIG.SIGN_TIMEOUT_MS));
             try {
-                const send = () => client.request({ topic: session.topic, chainId: WC_CHAIN, request: { method: 'xrpl_signTransaction', params: { tx_json: txjson, autofill: !(opts && opts.proof), submit: !(opts && opts.proof) } } });
+                const kind = opts && opts.proof ? 'p' : 's';
+                // Algunas versiones de Bifrost rechazan con "Invalid params" parámetros opcionales: se prueba primero el formato mínimo de la especificación ({ tx_json }) y, solo si la billetera lo rechaza antes de mostrar nada, las variantes alternativas
+                const variants = kind === 'p' ? [{ tx_json: txjson, autofill: false, submit: false }, { tx_json: txjson, submit: false }]
+                    : [{ tx_json: txjson }, { tx_json: txjson, autofill: true, submit: true }, { tx_json: txjson, submit: true }];
+                let first = 0; try { first = (+localStorage.getItem('aeterna_wc_variant_' + kind) || 0) % variants.length; } catch (e) {}
+                const order = variants.map((_, i) => (i + first) % variants.length);
+                const isInvalid = e => e && (e.code === -32602 || /invalid\s*params/i.test(e.message || ''));
+                const send = async () => {
+                    let lastErr;
+                    for (const vi of order) {
+                        try {
+                            const r = await client.request({ topic: session.topic, chainId: WC_CHAIN, request: { method: 'xrpl_signTransaction', params: variants[vi] } });
+                            try { localStorage.setItem('aeterna_wc_variant_' + kind, String(vi)); } catch (e) {}
+                            return r;
+                        } catch (e) { lastErr = e; if (!isInvalid(e)) throw e; console.warn('[bifrost] formato de parámetros rechazado:', vi); }
+                    }
+                    throw lastErr;
+                };
                 // Si el relay falla al PUBLICAR la solicitud, la billetera nunca la recibió: es seguro reintentar una vez
                 const sendRetry = send().catch(async e => { if (/publish/i.test((e && e.message) || '')) { await sleep(1500); return send(); } throw e; });
                 const result = await Promise.race([sendRetry, cancelP, timeoutP]);
@@ -3145,8 +3163,8 @@
         function marketCollections() {
             const groups = new Map(), all = [...nftIndex.values()];
             const add = (ci, it) => { let g = groups.get(ci.key); if (!g) { g = { key: ci.key, ci, items: [] }; groups.set(ci.key, g); } if (it) g.items.push(it); };
-            for (const n of state.market.items) { if (!n.listing) continue; const ci = collInfo(n); if (ci) add(ci, n); }
-            for (const prof of collReg.list) add({ key: 'c:' + prof.id, name: prof.name, issuer: prof.issuer, taxon: prof.taxons[0], profile: prof });
+            for (const n of state.market.items) { if (!n.listing) continue; const ci = collInfo(n); if (ci && !(ci.profile && ci.profile.hidden)) add(ci, n); }
+            for (const prof of collReg.list) if (!prof.hidden) add({ key: 'c:' + prof.id, name: prof.name, issuer: prof.issuer, taxon: prof.taxons[0], profile: prof });
             const out = [];
             for (const g of groups.values()) {
                 const known = all.filter(n => { const ci = collInfo(n); return ci && ci.key === g.key; });
@@ -3193,7 +3211,7 @@
         function closeCollectionForm() { closeCollectionFormUi(); if (collPage && !collPage.key) switchTab(collPage.from || 'market'); }
         async function openCollectionForm(profileId, prefill) {
             if (!requireWallet()) return;
-            if (!collPage || currentTab !== 'collection') collPage = { key: null, from: ['store', 'market', 'mint'].includes(currentTab) ? currentTab : 'market', items: new Map(), loading: false, token: ++collTok };
+            if (!collPage || currentTab !== 'collection') collPage = { key: null, from: ['store', 'market', 'mint', 'mynfts'].includes(currentTab) ? currentTab : 'market', items: new Map(), loading: false, token: ++collTok };
             const prof = profileId ? collReg.byId.get(profileId) : null;
             if (prof && prof.issuer !== connectedAccount) return showToast(T('collNotYours'), 'error');
             const ctx = collPage.key ? collCtx(collPage.key) : null;
@@ -3324,17 +3342,68 @@
             else if (action === 'frame-del') { if (collFrame.colors.length > 1) collFrame.colors.splice(+id, 1); }
             renderFrameEditor();
         }
-        async function deleteCollection() {
-            if (!collPage || !collPage.formId || !requireWallet()) return;
+        async function deleteCollection(idArg) {
+            const id = idArg || (collPage && collPage.formId);
+            if (!id || !requireWallet()) return;
             if (!window.confirm(T('collDeleteConfirm'))) return;
             try {
-                const signed = await signAction({ endpoint: `/api/collections/${encodeURIComponent(collPage.formId)}/delete`, body: { account: connectedAccount }, purpose: 'coll-delete:' + collPage.formId, description: T(walletType === 'bifrost' ? 'proofSign' : 'collSign') });
+                const signed = await signAction({ endpoint: `/api/collections/${encodeURIComponent(id)}/delete`, body: { account: connectedAccount }, purpose: 'coll-delete:' + id, description: T(walletType === 'bifrost' ? 'proofSign' : 'collSign') });
                 const raw = signed.raw || {};
                 if (raw.collectionError || !raw.collectionDeleted) return showToast(raw.collectionError || 'Error', 'error');
                 showToast(T('collDeleted'), 'success');
-                const from = collPage.from; closeCollectionFormUi(); await loadCollectionRegistry(true);
-                collPage = null; switchTab(from || 'market');
+                await loadCollectionRegistry(true);
+                if (idArg) { renderMyCollections(); return; }
+                const from = collPage.from; closeCollectionFormUi(); collPage = null; switchTab(from || 'market');
             } catch (e) { reportError(e); }
+        }
+        async function toggleCollectionHidden(id) {
+            const prof = collReg.byId.get(id); if (!prof || !requireWallet()) return;
+            const hide = !prof.hidden;
+            if (hide && !window.confirm(T('collHideConfirm'))) return;
+            try {
+                const signed = await signAction({ endpoint: `/api/collections/${encodeURIComponent(id)}/hide`, body: { account: connectedAccount, hidden: hide }, purpose: 'coll-hide:' + id, description: T(walletType === 'bifrost' ? 'proofSign' : 'collSign') });
+                const raw = signed.raw || {};
+                if (raw.collectionError || !raw.collectionId) return showToast(raw.collectionError || 'Error', 'error');
+                showToast(T(hide ? 'collHiddenMsg' : 'collShownMsg'), 'success');
+                await loadCollectionRegistry(true); renderMyCollections();
+            } catch (e) { reportError(e); }
+        }
+        /* --- Holdings: mis colecciones (ver, editar, esconder/mostrar, eliminar, crear NFTs) --- */
+        let mySuggest = [];
+        function renderMyCollections() {
+            const box = document.getElementById('my-colls'); if (!box) return;
+            if (!connectedAccount) { if (box.dataset.html) { box.dataset.html = ''; box.innerHTML = ''; } return; }
+            const mine = collReg.list.filter(c => c.issuer === connectedAccount).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            // grupos de NFTs que emití yo y aún no tienen página
+            const groups = new Map();
+            for (const n of state.holdings.items) { if (n.issuer !== connectedAccount) continue; const ci = collInfo(n); if (!ci || ci.profile) continue; const g = groups.get(ci.key) || { name: ci.name, taxons: new Set(), count: 0 }; g.taxons.add(Number(ci.taxon)); g.count++; groups.set(ci.key, g); }
+            mySuggest = [...groups.values()];
+            const all = [...nftIndex.values()];
+            const btn = 'text-sm font-ui rounded-lg border px-3 py-1.5 transition';
+            const cards = mine.map(c => {
+                const key = 'c:' + c.id, art = collArt(key, c), hue = collHue(key), fcss = frameCss(c.frame);
+                const count = all.filter(n => { const ci = collInfo(n); return ci && ci.key === key; }).length;
+                const bImg = art.banner ? collImg(art.banner, 'absolute inset-0 w-full h-full object-cover' + (art.derived ? ' blur-md scale-110 opacity-70' : ''), '') : '';
+                const banner = `<div class="coll-banner relative h-24 overflow-hidden ${fcss ? 'rounded-[.7rem]' : ''}" style="background-image: linear-gradient(135deg, hsl(${hue} 55% 22%), hsl(${(hue + 60) % 360} 60% 12%))">${bImg}${c.hidden ? `<span class="absolute top-2.5 right-2.5 bg-black/70 text-amber-300 text-xs font-mono px-2 py-0.5 rounded border border-amber-500/40">${esc(T('myCollHidden'))}</span>` : ''}</div>`;
+                const logo = art.logo ? collImg(art.logo, 'w-full h-full object-cover', c.name) : `<span class="text-lg font-semibold text-white">${esc(c.name.trim().charAt(0).toUpperCase())}</span>`;
+                const id = esc(c.id);
+                return `<div class="bg-obsidian-card border ${c.hidden ? 'border-amber-500/30 opacity-90' : 'border-obsidian-border'} rounded-xl overflow-hidden flex flex-col justify-between"><div>${fcss ? `<div class="p-[3px] rounded-[.95rem] m-2" style="${fcss}">${banner}</div>` : banner}
+                    <div class="px-4 pb-2"><div class="${fcss ? '-mt-6' : '-mt-7'} w-14 h-14 rounded-xl border-[3px] border-obsidian-card bg-obsidian-dark overflow-hidden flex items-center justify-center shadow-lg relative">${logo}</div>
+                    <h4 class="mt-2 text-base font-medium text-white flex items-center gap-1.5 min-w-0"><span class="truncate">${esc(c.name)}</span>${c.verified ? verifiedBadge() : ''}</h4>
+                    <p class="text-sm text-obsidian-gold font-mono mt-0.5">${esc(T('collCardNfts', { n: count }))} · ${esc(T('myCollTaxons', { n: c.taxons.length }))}</p></div></div>
+                    <div class="p-3 pt-2 grid grid-cols-2 gap-2 border-t border-obsidian-border/60">
+                        <button type="button" data-action="mycoll-view" data-id="${id}" class="${btn} bg-obsidian-border text-slate-200 border-transparent hover:bg-slate-800">${esc(T('myCollView'))}</button>
+                        <button type="button" data-action="mycoll-edit" data-id="${id}" class="${btn} text-obsidian-gold border-obsidian-gold/40 hover:bg-obsidian-gold/10">${esc(T('myCollEdit'))}</button>
+                        <button type="button" data-action="mycoll-hide" data-id="${id}" class="${btn} text-slate-200 border-obsidian-border hover:border-slate-400">${esc(T(c.hidden ? 'myCollShow' : 'myCollHide'))}</button>
+                        <button type="button" data-action="mycoll-delete" data-id="${id}" class="${btn} text-rose-300 border-rose-500/40 hover:bg-rose-500/10">${esc(T('myCollDelete'))}</button>
+                        <button type="button" data-action="mycoll-mint" data-id="${id}" class="${btn} col-span-2 text-slate-200 border-obsidian-border hover:border-obsidian-gold/50">${esc(T('collMintHere'))}</button></div></div>`;
+            }).join('');
+            const sug = mySuggest.map((g, i) => `<div class="flex items-center justify-between gap-3 bg-obsidian-card border border-dashed border-obsidian-border rounded-xl px-4 py-3"><div class="min-w-0"><p class="text-sm text-white truncate">${esc(g.name || '#' + [...g.taxons][0])}</p><p class="text-xs text-slate-400">${esc(T('collCardNfts', { n: g.count }))}</p></div><button type="button" data-action="mycoll-create" data-id="${i}" class="text-sm font-ui font-semibold text-obsidian-gold border border-obsidian-gold/40 rounded-lg px-3 py-1.5 hover:bg-obsidian-gold/10 whitespace-nowrap">${esc(T('myCollCreate'))}</button></div>`).join('');
+            const html = `<div class="space-y-4"><div class="flex flex-wrap items-center justify-between gap-3"><div><h3 class="text-lg text-white font-light">${esc(T('myCollTitle'))}</h3><p class="text-sm text-slate-400">${esc(T('myCollSub'))}</p></div>
+                <button type="button" data-action="coll-new" class="text-sm font-ui font-semibold text-obsidian-gold border border-obsidian-gold/40 rounded-lg px-4 py-2 hover:bg-obsidian-gold/10 transition">${esc(T('collNew'))}</button></div>
+                ${cards ? `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">${cards}</div>` : `<p class="text-sm text-slate-500 border border-dashed border-obsidian-border rounded-xl px-4 py-6 text-center">${esc(T('myCollEmpty'))}</p>`}
+                ${sug ? `<div class="space-y-2"><p class="text-xs uppercase tracking-wider text-slate-500 font-ui">${esc(T('myCollNoPage'))}</p><div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">${sug}</div></div>` : ''}</div>`;
+            if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
         }
         async function verifyCollection() {
             const prof = collPage && collPage.profileId && collReg.byId.get(collPage.profileId); if (!prof || !adminState.token) return;
@@ -3409,6 +3478,15 @@
             zh: { viewNfts: 'NFT', viewCollections: '合集', collCardNfts: '{n} 个 NFT', collViewBtn: '查看合集', collNone: '没有符合搜索条件的合集。', frameTitle: '合集边框', frameOn: '为横幅添加彩色边框', frameOptional: '可选', framePriceNote: '签名时向平台一次性支付 {n} XRP。之后可免费修改颜色。', frameActive: '边框已启用。您可以免费修改颜色。', framePresets: '配色', frameColors: '颜色', frameAdd: '添加颜色', frameStyle: '样式', frameRing: '环形', frameGradient: '渐变', frameSolid: '纯色', frameGlow: '发光', framePreview: '预览', collSavePay: '支付 {n} XRP 并保存', collSignPay: '请签名支付 {n} XRP，以保存带边框的合集。' },
             ru: { viewNfts: 'NFT', viewCollections: 'Коллекции', collCardNfts: 'NFT: {n}', collViewBtn: 'Смотреть коллекцию', collNone: 'Нет коллекций, соответствующих поиску.', frameTitle: 'Рамка коллекции', frameOn: 'Добавить цветную рамку к баннеру', frameOptional: 'необязательно', framePriceNote: 'Единоразовый платёж {n} XRP платформе при подписании. Потом цвета можно менять бесплатно.', frameActive: 'Рамка активна. Цвета можно менять бесплатно.', framePresets: 'Палитры', frameColors: 'Цвета', frameAdd: 'Добавить цвет', frameStyle: 'Стиль', frameRing: 'Кольцо', frameGradient: 'Градиент', frameSolid: 'Сплошная', frameGlow: 'Свечение', framePreview: 'Предпросмотр', collSavePay: 'Оплатить {n} XRP и сохранить', collSignPay: 'Подпишите платёж {n} XRP, чтобы сохранить коллекцию с рамкой.' }
         };
+        const NEWKEYS3 = {
+            en: { myCollTitle: 'My collections', myCollSub: 'Collection pages you created. Hidden collections disappear from the Marketplace directory; their NFTs stay as they are.', myCollHidden: 'Hidden', myCollHide: 'Hide collection', myCollShow: 'Show collection', myCollEdit: 'Edit collection', myCollDelete: 'Delete collection', myCollView: 'View', myCollEmpty: 'You have not created any collection page yet.', myCollNoPage: 'Your NFT groups without a collection page', myCollCreate: 'Create page', myCollTaxons: '{n} number(s)', collHideConfirm: 'Hide this collection from the Marketplace directory? Its NFTs and listings stay as they are, and you can show it again any time.', collHiddenMsg: 'Collection hidden from the Marketplace.', collShownMsg: 'Collection visible again.' },
+            es: { myCollTitle: 'Mis colecciones', myCollSub: 'Páginas de colección que creaste. Las colecciones escondidas desaparecen del directorio del Marketplace; sus NFTs no cambian.', myCollHidden: 'Escondida', myCollHide: 'Esconder colección', myCollShow: 'Mostrar colección', myCollEdit: 'Editar colección', myCollDelete: 'Eliminar colección', myCollView: 'Ver', myCollEmpty: 'Aún no has creado ninguna página de colección.', myCollNoPage: 'Tus grupos de NFTs sin página de colección', myCollCreate: 'Crear página', myCollTaxons: '{n} número(s)', collHideConfirm: '¿Esconder esta colección del directorio del Marketplace? Sus NFTs y ventas no cambian y puedes mostrarla de nuevo cuando quieras.', collHiddenMsg: 'Colección escondida del Marketplace.', collShownMsg: 'Colección visible de nuevo.' },
+            ja: { myCollTitle: 'マイコレクション', myCollSub: '作成したコレクションページ。非表示にするとマーケットプレイスの一覧から消えますが、NFTは変わりません。', myCollHidden: '非表示', myCollHide: 'コレクションを非表示', myCollShow: 'コレクションを表示', myCollEdit: 'コレクションを編集', myCollDelete: 'コレクションを削除', myCollView: '見る', myCollEmpty: 'まだコレクションページを作成していません。', myCollNoPage: 'コレクションページのないNFTグループ', myCollCreate: 'ページを作成', myCollTaxons: '{n} 件の番号', collHideConfirm: 'このコレクションをマーケットプレイスの一覧から非表示にしますか？NFTや出品は変わらず、いつでも再表示できます。', collHiddenMsg: 'コレクションをマーケットプレイスから非表示にしました。', collShownMsg: 'コレクションを再び表示しました。' },
+            ko: { myCollTitle: '내 컬렉션', myCollSub: '내가 만든 컬렉션 페이지입니다. 숨긴 컬렉션은 마켓플레이스 목록에서 사라지지만 NFT는 그대로입니다.', myCollHidden: '숨김', myCollHide: '컬렉션 숨기기', myCollShow: '컬렉션 보이기', myCollEdit: '컬렉션 편집', myCollDelete: '컬렉션 삭제', myCollView: '보기', myCollEmpty: '아직 만든 컬렉션 페이지가 없습니다.', myCollNoPage: '컬렉션 페이지가 없는 내 NFT 그룹', myCollCreate: '페이지 만들기', myCollTaxons: '번호 {n}개', collHideConfirm: '이 컬렉션을 마켓플레이스 목록에서 숨길까요? NFT와 판매 등록은 그대로이며 언제든 다시 표시할 수 있습니다.', collHiddenMsg: '컬렉션이 마켓플레이스에서 숨겨졌습니다.', collShownMsg: '컬렉션이 다시 표시됩니다.' },
+            zh: { myCollTitle: '我的合集', myCollSub: '您创建的合集页面。隐藏的合集不再出现在市场目录中，其 NFT 不受影响。', myCollHidden: '已隐藏', myCollHide: '隐藏合集', myCollShow: '显示合集', myCollEdit: '编辑合集', myCollDelete: '删除合集', myCollView: '查看', myCollEmpty: '您还没有创建任何合集页面。', myCollNoPage: '尚无合集页面的 NFT 分组', myCollCreate: '创建页面', myCollTaxons: '{n} 个编号', collHideConfirm: '要在市场目录中隐藏此合集吗？其 NFT 和挂单保持不变，您可以随时重新显示。', collHiddenMsg: '合集已从市场隐藏。', collShownMsg: '合集已重新显示。' },
+            ru: { myCollTitle: 'Мои коллекции', myCollSub: 'Созданные вами страницы коллекций. Скрытые коллекции исчезают из каталога Маркетплейса; их NFT не меняются.', myCollHidden: 'Скрыта', myCollHide: 'Скрыть коллекцию', myCollShow: 'Показать коллекцию', myCollEdit: 'Изменить коллекцию', myCollDelete: 'Удалить коллекцию', myCollView: 'Открыть', myCollEmpty: 'Вы ещё не создали ни одной страницы коллекции.', myCollNoPage: 'Ваши группы NFT без страницы коллекции', myCollCreate: 'Создать страницу', myCollTaxons: 'номеров: {n}', collHideConfirm: 'Скрыть эту коллекцию из каталога Маркетплейса? Её NFT и лоты не изменятся, показать её снова можно в любой момент.', collHiddenMsg: 'Коллекция скрыта из Маркетплейса.', collShownMsg: 'Коллекция снова видна.' }
+        };
+        for (const l in NEWKEYS3) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS3[l]);
         for (const l in NEWKEYS2) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS2[l]);
         for (const l in NEWKEYS) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS[l]);
         EXTRA_I18N.en = Object.assign(EXTRA_I18N.en || {}, { collBack: '← Back', collItems: 'Items', collListed: 'For sale', collFloor: 'Floor', collOwners: 'Owners', collBy: 'Created by', collVerified: 'Verified collection', collEdit: 'Edit collection page', collCustomize: 'Create official page', collNew: '＋ Create collection page', collFeatured: 'Collections', collSearch: 'Search in this collection…', collListedOnly: 'For sale only', collEmpty: 'No items found in this collection yet.', collNotForSale: 'Not for sale', collLoading: 'Loading collection…', collTruncated: 'Showing the first {n} items.', collAutoNote: 'Grouped automatically by name. The issuer can create an official page with banner, logo and links.', collFormNew: 'Create collection page', collFormEdit: 'Edit collection page', collFormIntro: 'Group several of your NFTs under one collection with its own page, banner and links. Only the issuer wallet can create or edit it. You sign in with Xaman; no payment is made.', collName: 'Collection name', collDesc: 'Description', collTaxons: 'Collection numbers (taxons) included', collTaxonsHint: 'Tick every number that belongs to this collection: all their NFTs are grouped together, even if they were minted separately.', collTaxonExtra: 'Other numbers (comma-separated)', collNoTaxons: 'No NFTs found for your wallet as issuer. Type the numbers manually.', collLogo: 'Logo (CID or ipfs://…)', collBanner: 'Banner (CID or ipfs://…, wide image)', collSave: 'Sign & save', collCancel: 'Cancel', collDelete: 'Delete page', collDeleteConfirm: 'Delete this collection page? Your NFTs are not affected.', collSaved: 'Collection page saved.', collDeleted: 'Collection page deleted.', collSign: 'Sign in to save your collection page (no payment).', collBifrost: 'Collection pages currently require Xaman.', collVerify: 'Mark as verified', collUnverify: 'Remove verification', collNotYours: 'Only the issuer can edit this collection.', collNameReq: 'Enter a collection name.', collTaxonReq: 'Choose at least one valid collection number.' });
@@ -3477,6 +3555,7 @@
         function renderStore() { renderListSection('store', 'store-grid', activeFilterStore, 'sort-select-store', 'noStore'); }
         function renderMarketplace() { if (marketView === 'coll') return renderMarketCollections(); const cs = document.getElementById('coll-market'); if (cs) cs.classList.remove('hidden'); renderListSection('market', 'market-grid', activeFilterMarket, 'sort-select-market', 'noMarket'); }
         function renderMyHoldings() {
+            renderMyCollections();
             const container = document.getElementById('my-nfts-grid');
             if (!container) return;
             const t = translations[getCurrentLang()] || translations.en;
@@ -3946,7 +4025,7 @@
                 case 'mint-holdings': switchTab('mynfts'); break;
                 case 'coll-filter': setBrowseCollection(target, id, el.dataset.label); break;
                 case 'coll-open': openCollectionOf(id); break;
-                case 'coll-page': openCollectionPage(id, currentTab === 'store' ? 'store' : (currentTab === 'collection' ? undefined : 'market')); break;
+                case 'coll-page': openCollectionPage(id, ['store', 'mynfts'].includes(currentTab) ? currentTab : (currentTab === 'collection' ? undefined : 'market')); break;
                 case 'coll-back': switchTab((collPage && collPage.from) || 'market'); break;
                 case 'coll-new': openCollectionForm(null); break;
                 case 'coll-edit': openCollectionForm(collPage && collPage.profileId || null); break;
@@ -3955,6 +4034,12 @@
                 case 'coll-delete': deleteCollection(); break;
                 case 'coll-verify': verifyCollection(); break;
                 case 'market-view': setMarketView(id); break;
+                case 'mycoll-view': openCollectionPage('c:' + id, 'mynfts'); break;
+                case 'mycoll-edit': openCollectionForm(id); break;
+                case 'mycoll-hide': toggleCollectionHidden(id); break;
+                case 'mycoll-delete': deleteCollection(id); break;
+                case 'mycoll-mint': { const pr = collReg.byId.get(id); if (pr) mintIntoCollection(pr.taxons[0], pr.name); break; }
+                case 'mycoll-create': { const g = mySuggest[+id]; if (g) openCollectionForm(null, { name: g.name, taxons: [...g.taxons] }); break; }
                 case 'frame-preset': case 'frame-style': case 'frame-add': case 'frame-del': frameAction(action, id); break;
                 case 'coll-mint': { const cp = collPage, pr = cp && cp.profileId && collReg.byId.get(cp.profileId), tx = pr ? pr.taxons[0] : (cp && cp.editing ? (collFormBody().taxons[0] ?? nextTaxon()) : nextTaxon()); closeCollectionFormUi(); mintIntoCollection(tx, pr ? pr.name : (document.getElementById('cf-name') || {}).value); break; }
                 case 'mint-coll-create': mintCollCreate(); break;

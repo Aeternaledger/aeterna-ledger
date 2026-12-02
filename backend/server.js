@@ -621,7 +621,6 @@ app.get('/api/alchemy/progress/:address', rateLimit(120), wrap(async (req, res) 
 }));
 app.post('/api/alchemy/claim', rateLimit(120), wrap(async (req, res) => {
     const { account, recipeId } = req.body;
-    if (req.body.wallet === 'bifrost') throw new HttpError(400, 'Por ahora el reclamo requiere una firma de Xaman.');
     if (!isAddr(account)) throw new HttpError(400, 'Cuenta inválida.');
     const d = AL();
     if (!d.cfg.enabled) throw new HttpError(409, 'Alchemy no está disponible ahora.');
@@ -632,6 +631,10 @@ app.post('/api/alchemy/claim', rateLimit(120), wrap(async (req, res) => {
     if (r.ingredients.some(n => d.used[r.id + ':' + n])) throw new HttpError(409, 'Algún ingrediente ya se usó en esta receta.');
     const owned = await ownedNftIds(account, true);
     if (r.ingredients.some(n => !owned.has(n))) throw new HttpError(409, 'Aún no tienes todos los ingredientes en esta billetera.');
+    if (req.body.wallet === 'bifrost') {                    // Bifrost: firma de prueba en lugar de SignIn
+        await verifyWalletProof(account, 'alchemy-claim:' + r.id, req.body.proof);
+        return res.json({ success: true, wallet: 'bifrost', claimId: startAlchemyClaim(account, r.id) });
+    }
     const created = await createPayload({ TransactionType: 'SignIn' }, 'Aeterna Ledger: Alchemy claim', { signer: account });
     pendingClaim.set(created.uuid, { account, recipeId: r.id, ts: Date.now() });
     res.json({ success: true, ...created });
@@ -774,7 +777,6 @@ app.get('/api/collections/:id', rateLimit(120), wrap(async (req, res) => {
 }));
 async function collSignRequest(req, res, kind, id) {
     const { account } = req.body;
-    if (req.body.wallet === 'bifrost') throw new HttpError(400, 'Por ahora la gestión de colecciones requiere una firma de Xaman.');
     if (!isAddr(account)) throw new HttpError(400, 'Cuenta inválida.');
     const d = CL(), existing = id ? d.items[id] : null;
     if (id && !existing) throw new HttpError(404, 'Colección no encontrada.');
@@ -785,6 +787,11 @@ async function collSignRequest(req, res, kind, id) {
         checkTaxonConflicts(d, account, existing ? existing.id : null, fields.taxons);
         if (!existing && Object.values(d.items).filter(c => c.issuer === account).length >= 20) throw new HttpError(409, 'Un emisor puede tener hasta 20 colecciones.');
         if (!existing && Object.keys(d.items).length >= 2000) throw new HttpError(503, 'Registro de colecciones lleno.');
+    }
+    if (req.body.wallet === 'bifrost') {
+        await verifyWalletProof(account, `coll-${kind}:${existing ? existing.id : 'new'}`, req.body.proof);
+        const r = applyCollectionAction({ kind, account, id: existing ? existing.id : null, fields });
+        return res.json({ success: true, wallet: 'bifrost', collectionId: r.id, collectionDeleted: !!r.deleted });
     }
     const created = await createPayload({ TransactionType: 'SignIn' }, 'Aeterna Ledger: collection profile', { signer: account });
     pendingColl.set(created.uuid, { kind, account, id: existing ? existing.id : null, fields, ts: Date.now() });
@@ -830,6 +837,48 @@ app.get('/api/collection-items', rateLimit(120), wrap(async (req, res) => {
     const set = new Set(taxons);
     res.json({ success: true, items: r.list.filter(n => set.has(n.taxon)), truncated: r.truncated });
 }));
+
+/* ---------- Prueba de propiedad de la cuenta para Bifrost ----------
+   Bifrost (WalletConnect) no ofrece SignIn. La web le pide firmar —SIN enviar— una transacción AccountSet inofensiva e inválida
+   (Sequence 0, LastLedgerSequence 1: jamás puede validarse en el ledger) con un desafío de un solo uso en un Memo.
+   El servidor comprueba la firma criptográfica: solo quien controla la clave de la cuenta puede producirla. */
+const walletProofs = new Map();       // nonce -> { account, purpose, ts }
+setInterval(() => { const now = Date.now(); for (const [k, v] of walletProofs) if (now - v.ts > 6 * 60 * 1000) walletProofs.delete(k); }, 60 * 1000).unref();
+const hexU = s => Buffer.from(String(s), 'utf8').toString('hex').toUpperCase();
+const proofTxJson = (account, nonce, purpose) => ({ TransactionType: 'AccountSet', Account: account, Fee: '12', Sequence: 0, LastLedgerSequence: 1, SigningPubKey: '',
+    Memos: [{ Memo: { MemoType: hexU('aeterna/proof'), MemoData: hexU(nonce + '|' + purpose) } }] });
+app.post('/api/wallet-proof', rateLimit(60), wrap(async (req, res) => {
+    const { account, purpose } = req.body || {};
+    if (!isAddr(account)) throw new HttpError(400, 'Cuenta inválida.');
+    if (typeof purpose !== 'string' || !/^[\w:.-]{1,80}$/.test(purpose)) throw new HttpError(400, 'Propósito inválido.');
+    if (walletProofs.size > 5000) throw new HttpError(503, 'Servidor ocupado, inténtalo de nuevo.');
+    const nonce = crypto.randomBytes(16).toString('hex');
+    walletProofs.set(nonce, { account, purpose, ts: Date.now() });
+    res.json({ success: true, nonce, txjson: proofTxJson(account, nonce, purpose) });
+}));
+async function verifyWalletProof(account, purpose, proof) {
+    const bad = () => new HttpError(401, 'La firma de Bifrost no es válida o caducó. Inténtalo de nuevo.');
+    const nonce = proof && typeof proof.nonce === 'string' ? proof.nonce : '';
+    const rec = walletProofs.get(nonce); walletProofs.delete(nonce);                     // un solo uso
+    if (!rec || rec.account !== account || rec.purpose !== purpose || Date.now() - rec.ts > 5 * 60 * 1000) throw bad();
+    const tj = proof.tx_json && typeof proof.tx_json === 'object' ? { ...proof.tx_json } : null; if (!tj) throw bad();
+    delete tj.hash;
+    let signer = null;
+    try {
+        if (tj.TransactionType !== 'AccountSet' || tj.Account !== account || !tj.TxnSignature || !tj.SigningPubKey) throw 0;
+        const want = hexU(nonce + '|' + purpose);
+        if (!(tj.Memos || []).some(m => m && m.Memo && String(m.Memo.MemoData || '').toUpperCase() === want)) throw 0;
+        if (!xrpl.verifySignature(tj)) throw 0;
+        signer = xrpl.deriveAddress(tj.SigningPubKey);
+    } catch (e) { throw bad(); }
+    if (signer === account) return true;
+    try {                                                                                 // clave regular (RegularKey) de la cuenta
+        let rk = null;
+        await withClient(async client => { const r = await client.request({ command: 'account_info', account, ledger_index: 'validated' }); rk = r.result.account_data.RegularKey || null; });
+        if (rk && rk === signer) return true;
+    } catch (e) { /* sin acceso al ledger: no se acepta */ }
+    throw bad();
+}
 
 /* ---------- Salud ---------- */
 app.get('/', (req, res) => res.json({ ok: true, service: 'aeterna-ledger-backend' }));

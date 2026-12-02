@@ -348,6 +348,7 @@
                             <label id="mint-taxon-wrap" class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="mintTaxon"></span><input id="mint-taxon" type="number" min="0" max="4294967295" step="1" oninput="this.dataset.touched=1;mintRecalc()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs font-mono text-white focus:border-obsidian-gold outline-none"></label>
                         </div>
                         <p class="text-[10px] text-slate-500 -mt-2" data-i18n="mintTaxonHelp"></p>
+                        <div id="mint-coll-page" class="rounded-xl border border-obsidian-border bg-obsidian-dark/50 p-3 text-[11px] text-slate-300 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"></div>
                         <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="mintRoyalty"></span><input id="mint-royalty" type="number" min="0" max="50" step="0.1" value="5" oninput="mintRecalc()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs font-mono text-white focus:border-obsidian-gold outline-none"><span class="block text-[10px] text-slate-500" data-i18n="mintRoyaltyHelp"></span></label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <label class="flex items-start gap-3 cursor-pointer rounded-xl border border-obsidian-border bg-obsidian-dark/50 px-3 py-2.5 hover:border-obsidian-gold/40 transition"><input type="checkbox" id="mint-f-transferable" onchange="mintRecalc()" class="mt-0.5 accent-yellow-500"><span class="min-w-0"><span class="block text-xs text-slate-100" data-i18n="mintFlagTransferable"></span><span class="block text-[10px] text-slate-500 leading-snug" data-i18n="mintFlagTransferableHelp"></span></span></label>
@@ -2610,7 +2611,7 @@
             if (!s || sessionAccount(s) !== connectedAccount) { disconnectWallet(true); throw new FlowError('bifrost', T('bifrostError', { msg: 'session expired, reconnect your wallet' })); }
             wc.session = s; return s;
         }
-        async function bifrostSign(txjson, description) {
+        async function bifrostSign(txjson, description, opts) {
             const client = await getWcClient();
             const session = await ensureWcSession();
             document.getElementById('bifrost-sign-desc').textContent = description || T('bifrostSignDesc');
@@ -2618,7 +2619,7 @@
             const cancelP = new Promise((_, rej) => { wc.cancelSign = () => rej(new FlowError('cancelled')); });
             const timeoutP = new Promise((_, rej) => setTimeout(() => rej(new FlowError('timeout')), CONFIG.SIGN_TIMEOUT_MS));
             try {
-                const send = () => client.request({ topic: session.topic, chainId: WC_CHAIN, request: { method: 'xrpl_signTransaction', params: { tx_json: txjson, autofill: true, submit: true } } });
+                const send = () => client.request({ topic: session.topic, chainId: WC_CHAIN, request: { method: 'xrpl_signTransaction', params: { tx_json: txjson, autofill: !(opts && opts.proof), submit: !(opts && opts.proof) } } });
                 // Si el relay falla al PUBLICAR la solicitud, la billetera nunca la recibió: es seguro reintentar una vez
                 const sendRetry = send().catch(async e => { if (/publish/i.test((e && e.message) || '')) { await sleep(1500); return send(); } throw e; });
                 const result = await Promise.race([sendRetry, cancelP, timeoutP]);
@@ -2695,7 +2696,7 @@
             if (renderQueued) return; renderQueued = true;
             requestAnimationFrame(() => { renderQueued = false; renderAll(); });
         }
-        function renderAll() { renderStore(); renderMarketplace(); renderMyHoldings(); if (currentTab === 'collection' && typeof renderCollectionPage === 'function') renderCollectionPage(); if (currentTab === 'alchemy' && typeof renderAlchemy === 'function') renderAlchemy(); }
+        function renderAll() { renderStore(); renderMarketplace(); renderMyHoldings(); if (typeof renderCollStrip === 'function' && collReg.list.length) renderCollStrip(); if (currentTab === 'collection' && typeof renderCollectionPage === 'function') renderCollectionPage(); if (currentTab === 'alchemy' && typeof renderAlchemy === 'function') renderAlchemy(); }
 
         /* ----- Modelos 3D (GLB/GLTF) en el campo video / animation_url ----- */
         const MODEL_VIEWER_SRC = 'https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer-umd.min.js';
@@ -2882,7 +2883,7 @@
                     }
                 } catch (e) { console.warn('[collections]', e); }
                 finally { collReg.pending = null; }
-                try { renderAll(); renderCollStrip(); } catch (e) { console.warn(e); }
+                try { renderAll(); renderCollStrip(); if (typeof mel === 'function' && mel('mint-collection')) { refreshCollectionOptions(); mintRecalc(); } } catch (e) { console.warn(e); }
             })();
             return collReg.pending;
         }
@@ -2975,6 +2976,7 @@
         }
         /* ===== PÁGINA DE COLECCIÓN (banner, logo, redes, elementos que no desaparecen) ===== */
         let collPage = null, collTok = 0, collFormState = { taxons: null, loading: false };
+        const collT = Date.now();
         const HTTPS_RE = /^https:\/\//i;
         function collCtx(key) {
             const m = String(key || '').match(/^(c|n|t):(.*)$/); if (!m) return null;
@@ -2985,9 +2987,24 @@
             return { profile: null, issuer, taxons };
         }
         const collHue = s => { let h = 0; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) % 360; return h; };
+        /* Imagen de la colección: perfil → metadatos (collection.image / banner) → imagen del primer NFT. Nunca queda solo una letra si hay NFTs con imagen. */
+        function collArt(key, prof) {
+            let logo = (prof && prof.logo) || '', banner = (prof && prof.banner) || '', derived = false;
+            if (!logo || !banner) {
+                for (const n of nftIndex.values()) {
+                    const ci = collInfo(n); if (!ci || ci.key !== key) continue;
+                    const c = n.metaRaw && n.metaRaw.collection && typeof n.metaRaw.collection === 'object' ? n.metaRaw.collection : {};
+                    const cimg = c.image || c.logo || '';
+                    if (!logo) logo = cimg || n.img || '';
+                    if (!banner) { banner = c.banner || cimg || n.img || ''; derived = true; }
+                    if (logo && banner) break;
+                }
+            }
+            return { logo: logo || '', banner: banner || '', derived: derived && !(prof && prof.banner) };
+        }
         function collImg(raw, cls, alt) {
             const u = resolveMediaUrl(raw); if (!u) return '';
-            return `<img src="${esc(u)}" data-raw="${esc(raw)}" data-gw="0" data-t="${Date.now()}" loading="lazy" alt="${esc(alt || '')}" class="${cls}">`;
+            return `<img src="${esc(u)}" data-raw="${esc(raw)}" data-gw="0" data-t="${collT}" loading="lazy" alt="${esc(alt || '')}" class="${cls}">`;
         }
         const verifiedBadge = () => `<span title="${esc(T('collVerified'))}" aria-label="${esc(T('collVerified'))}" class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-sky-500 text-white flex-shrink-0"><svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>`;
         function openCollectionPage(key, from) {
@@ -3067,26 +3084,29 @@
             const name = prof ? prof.name : ((all.map(collInfo).find(c => c && c.name) || {}).name || (ctx && ctx.issuer ? '#' + [...(ctx.taxons)][0] : '…'));
             const desc = prof ? prof.description : (first ? String(first.metaRaw.collection.description || '').slice(0, 600) : '');
             const issuer = ctx && ctx.issuer, hue = collHue(cp.key);
-            const banner = prof && prof.banner ? collImg(prof.banner, 'absolute inset-0 w-full h-full object-cover', '') : '';
-            const logo = prof && prof.logo ? collImg(prof.logo, 'w-full h-full object-cover', name) : `<span class="text-2xl font-semibold text-white">${esc((name || '?').trim().charAt(0).toUpperCase())}</span>`;
+            const art = collArt(cp.key, prof);
+            const banner = art.banner ? (art.derived ? collImg(art.banner, 'absolute inset-0 w-full h-full object-cover blur-xl scale-125 opacity-60', '') + '<div class="absolute inset-0 bg-gradient-to-t from-obsidian-card via-transparent to-transparent"></div>' : collImg(art.banner, 'absolute inset-0 w-full h-full object-cover', '')) : '';
+            const logo = art.logo ? collImg(art.logo, 'w-full h-full object-cover', name) : `<span class="text-2xl font-semibold text-white">${esc((name || '?').trim().charAt(0).toUpperCase())}</span>`;
             const L = prof && prof.links || {}, LBL = { website: 'Website', x: 'X', discord: 'Discord', telegram: 'Telegram', instagram: 'Instagram' };
             const links = Object.keys(LBL).filter(k => L[k] && HTTPS_RE.test(L[k])).map(k => `<a href="${esc(L[k])}" target="_blank" rel="noopener noreferrer nofollow" class="text-[11px] font-ui text-slate-200 border border-obsidian-border hover:border-obsidian-gold/60 hover:text-obsidian-gold rounded-lg px-3 py-1.5 transition">${LBL[k]}</a>`).join('');
             const mine = connectedAccount && issuer === connectedAccount;
             const stat = (lbl, val) => `<div class="bg-obsidian-dark/60 border border-obsidian-border rounded-xl px-4 py-2.5 min-w-[5.5rem]"><span class="block text-[9px] uppercase tracking-wider text-slate-500 font-ui">${esc(lbl)}</span><span class="block text-sm text-white font-mono font-semibold">${esc(String(val))}</span></div>`;
             const adminBtn = prof && currentUserIsAdmin && adminState.token ? `<button type="button" data-action="coll-verify" class="text-[11px] font-ui text-sky-300 border border-sky-500/40 rounded-lg px-3 py-1.5 hover:bg-sky-500/10">${esc(T(prof.verified ? 'collUnverify' : 'collVerify'))}</button>` : '';
+            const mintBtn = mine ? `<button type="button" data-action="coll-mint" class="text-[11px] font-ui font-semibold text-black bg-obsidian-gold rounded-lg px-3 py-1.5 hover:brightness-110">${esc(T('collMintHere'))}</button>` : '';
             const ownerBtn = mine ? `<button type="button" data-action="coll-edit" class="text-[11px] font-ui font-semibold text-obsidian-gold border border-obsidian-gold/50 rounded-lg px-3 py-1.5 hover:bg-obsidian-gold/10">${esc(T(prof ? 'collEdit' : 'collCustomize'))}</button>` : '';
-            head.innerHTML = `<div class="rounded-2xl border border-obsidian-border bg-obsidian-card overflow-hidden">
+            const headHtml = `<div class="rounded-2xl border border-obsidian-border bg-obsidian-card overflow-hidden">
                 <div class="coll-banner relative h-36 sm:h-52" style="background-image: linear-gradient(135deg, hsl(${hue} 55% 22%), hsl(${(hue + 60) % 360} 60% 12%))">${banner}</div>
                 <div class="px-4 sm:px-8 pb-6">
                     <div class="-mt-10 sm:-mt-12 flex items-end gap-4"><div class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border-4 border-obsidian-card bg-obsidian-dark overflow-hidden flex items-center justify-center flex-shrink-0 shadow-lg">${logo}</div></div>
                     <div class="mt-3 flex flex-wrap items-start justify-between gap-3">
                         <div class="min-w-0"><h2 class="text-xl sm:text-2xl font-semibold text-white flex items-center gap-2 break-words">${esc(name)} ${prof && prof.verified ? verifiedBadge() : ''}</h2>
                             ${issuer ? `<p class="text-[11px] text-slate-400 font-ui mt-1">${esc(T('collBy'))} <a href="${esc(explorerAcct(issuer))}" target="_blank" rel="noopener noreferrer" class="font-mono text-obsidian-gold hover:underline">${esc(short(issuer, 6, 4))}</a></p>` : ''}</div>
-                        <div class="flex flex-wrap gap-2">${links}${ownerBtn}${adminBtn}</div></div>
+                        <div class="flex flex-wrap gap-2">${links}${mintBtn}${ownerBtn}${adminBtn}</div></div>
                     ${desc ? `<p class="text-sm text-slate-300 leading-relaxed mt-3 max-w-3xl break-words whitespace-pre-line">${esc(desc)}</p>` : ''}
                     ${prof ? '' : `<p class="text-[11px] text-slate-500 mt-3 font-ui">${esc(T('collAutoNote'))}</p>`}
                     <div class="mt-4 flex flex-wrap gap-2.5">${stat(T('collItems'), all.length)}${stat(T('collListed'), listed.length)}${stat(T('collFloor'), prices.length ? Math.min(...prices) + ' XRP' : '—')}${stat(T('collOwners'), owners.size)}</div>
                 </div></div>`;
+            if (head.dataset.html !== headHtml) { head.dataset.html = headHtml; head.innerHTML = headHtml; }
             const vis = collVisibleItems();
             grid.innerHTML = '';
             if (!vis.length) grid.innerHTML = cp.loading ? `<div class="col-span-full flex justify-center py-12"><div class="spinner"></div></div>` : emptyBox(all.length ? T('noResults') : T('collEmpty'));
@@ -3100,31 +3120,33 @@
             const box = document.getElementById('coll-strip-market'); if (!box) return;
             const list = [...collReg.list].sort((a, b) => (!!b.verified - !!a.verified) || (b.createdAt - a.createdAt)).slice(0, 12);
             const cards = list.map(c => {
-                const hue = collHue('c:' + c.id);
+                const hue = collHue('c:' + c.id), art = collArt('c:' + c.id, c);
                 return `<button type="button" data-action="coll-page" data-id="${esc('c:' + c.id)}" class="text-left flex-shrink-0 w-52 rounded-xl border border-obsidian-border bg-obsidian-card hover:border-obsidian-gold/50 overflow-hidden transition">
-                    <div class="coll-banner relative h-20" style="background-image: linear-gradient(135deg, hsl(${hue} 55% 22%), hsl(${(hue + 60) % 360} 60% 12%))">${c.banner ? collImg(c.banner, 'absolute inset-0 w-full h-full object-cover', '') : ''}</div>
-                    <div class="px-3 pb-3"><div class="-mt-5 w-10 h-10 rounded-lg border-2 border-obsidian-card bg-obsidian-dark overflow-hidden flex items-center justify-center text-sm font-semibold text-white">${c.logo ? collImg(c.logo, 'w-full h-full object-cover', c.name) : esc(c.name.charAt(0).toUpperCase())}</div>
+                    <div class="coll-banner relative h-20" style="background-image: linear-gradient(135deg, hsl(${hue} 55% 22%), hsl(${(hue + 60) % 360} 60% 12%))">${art.banner ? collImg(art.banner, 'absolute inset-0 w-full h-full object-cover' + (art.derived ? ' blur-md scale-110 opacity-70' : ''), '') : ''}</div>
+                    <div class="px-3 pb-3"><div class="-mt-5 w-10 h-10 rounded-lg border-2 border-obsidian-card bg-obsidian-dark overflow-hidden flex items-center justify-center text-sm font-semibold text-white">${art.logo ? collImg(art.logo, 'w-full h-full object-cover', c.name) : esc(c.name.charAt(0).toUpperCase())}</div>
                     <p class="mt-1.5 text-xs text-white font-medium truncate flex items-center gap-1.5">${esc(c.name)} ${c.verified ? verifiedBadge() : ''}</p><p class="text-[10px] text-slate-500 font-mono truncate">${esc(short(c.issuer, 6, 4))}</p></div></button>`;
             }).join('');
-            box.innerHTML = `<div class="space-y-2.5"><div class="flex items-center justify-between gap-3"><h3 class="text-[11px] uppercase tracking-widest text-slate-400 font-ui">${esc(T('collFeatured'))}</h3>
+            const stripHtml = `<div class="space-y-2.5"><div class="flex items-center justify-between gap-3"><h3 class="text-[11px] uppercase tracking-widest text-slate-400 font-ui">${esc(T('collFeatured'))}</h3>
                 <button type="button" data-action="coll-new" class="text-[11px] font-ui font-semibold text-obsidian-gold border border-obsidian-gold/40 rounded-lg px-3 py-1.5 hover:bg-obsidian-gold/10 transition">${esc(T('collNew'))}</button></div>
                 ${cards ? `<div class="flex gap-3 overflow-x-auto pb-2">${cards}</div>` : ''}</div>`;
+            if (box.dataset.html !== stripHtml) { box.dataset.html = stripHtml; box.innerHTML = stripHtml; }
         }
         /* --- Crear / editar el perfil (solo el emisor, firma SignIn con Xaman) --- */
         function closeCollectionFormUi() { const w = document.getElementById('coll-form-wrap'); if (w) { w.classList.add('hidden'); w.innerHTML = ''; } if (collPage) collPage.editing = false; }
         function closeCollectionForm() { closeCollectionFormUi(); if (collPage && !collPage.key) switchTab(collPage.from || 'market'); }
-        async function openCollectionForm(profileId) {
+        async function openCollectionForm(profileId, prefill) {
             if (!requireWallet()) return;
-            if (!collPage) collPage = { key: null, from: currentTab === 'store' ? 'store' : 'market', items: new Map(), loading: false, token: ++collTok };
+            if (!collPage || currentTab !== 'collection') collPage = { key: null, from: ['store', 'market', 'mint'].includes(currentTab) ? currentTab : 'market', items: new Map(), loading: false, token: ++collTok };
             const prof = profileId ? collReg.byId.get(profileId) : null;
             if (prof && prof.issuer !== connectedAccount) return showToast(T('collNotYours'), 'error');
             const ctx = collPage.key ? collCtx(collPage.key) : null;
             collPage.editing = true; collPage.formId = prof ? prof.id : null;
+            const own = ctx && ctx.issuer === connectedAccount;
             collPage.formPrefill = prof ? { name: prof.name, description: prof.description, logo: prof.logo, banner: prof.banner, ...prof.links, taxons: prof.taxons }
-                : { name: ctx && ctx.issuer === connectedAccount ? (document.querySelector('#coll-head h2') || {}).childNodes && document.querySelector('#coll-head h2').childNodes[0].textContent.trim() : '', taxons: ctx && ctx.issuer === connectedAccount ? [...ctx.taxons] : [] };
+                : { name: '', description: '', taxons: own ? [...ctx.taxons] : [], ...(prefill || {}) };
             if (!collPage.key) switchTab('collection');
-            renderCollectionPage(); renderCollForm();
-            collFormState = { taxons: null, loading: true };
+            renderCollectionPage(); collFormState = { taxons: null, loading: true }; renderCollForm();
+            { const w = document.getElementById('coll-form-wrap'); if (w && w.scrollIntoView) w.scrollIntoView({ behavior: 'smooth', block: 'start' }); const nm = document.getElementById('cf-name'); if (nm && nm.focus) nm.focus({ preventScroll: true }); }
             try {
                 const list = await fetchNftsByIssuer(connectedAccount), m = new Map();
                 list.filter(n => !n.burned).forEach(n => m.set(Number(n.taxon), (m.get(Number(n.taxon)) || 0) + 1));
@@ -3147,7 +3169,8 @@
             w.classList.remove('hidden');
             w.innerHTML = `<div class="rounded-2xl border border-obsidian-gold/30 bg-obsidian-card p-5 sm:p-6 space-y-4">
                 <div><h3 class="text-base text-white font-medium">${esc(T(cp.formId ? 'collFormEdit' : 'collFormNew'))}</h3><p class="text-[11px] text-slate-400 mt-1 leading-relaxed">${esc(T('collFormIntro'))}</p>
-                <p class="text-[10px] text-slate-500 font-mono mt-1 break-all">${esc(connectedAccount || '')}</p></div>
+                <p class="text-[10px] text-slate-500 font-mono mt-1 break-all">${esc(connectedAccount || '')}</p>
+                <p class="text-[10px] text-sky-300/90 mt-1">${esc(T('collNextTaxon', { n: nextTaxon() }))}</p></div>
                 ${inp('cf-name', 'name', T('collName'))}
                 <label class="block text-[11px] text-slate-400 font-ui">${esc(T('collDesc'))}<textarea id="cf-desc" rows="3" maxlength="600" class="mt-1 w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2 text-xs text-slate-200 outline-none focus:border-obsidian-gold/60">${val('cf-desc', 'description')}</textarea></label>
                 <div><p class="text-[11px] text-slate-400 font-ui">${esc(T('collTaxons'))}</p><p class="text-[10px] text-slate-500 mb-2">${esc(T('collTaxonsHint'))}</p>${taxHtml}
@@ -3155,6 +3178,7 @@
                 <div class="grid sm:grid-cols-2 gap-3">${inp('cf-logo', 'logo', T('collLogo'), 'bafy… / ipfs://…')}${inp('cf-banner', 'banner', T('collBanner'), 'bafy… / ipfs://…')}</div>
                 <div class="grid sm:grid-cols-2 gap-3">${inp('cf-website', 'website', 'Website', 'https://')}${inp('cf-x', 'x', 'X', 'https://x.com/…')}${inp('cf-discord', 'discord', 'Discord', 'https://discord.gg/…')}${inp('cf-telegram', 'telegram', 'Telegram', 'https://t.me/…')}${inp('cf-instagram', 'instagram', 'Instagram', 'https://instagram.com/…')}</div>
                 <div class="flex flex-wrap gap-2.5 pt-1"><button type="button" data-action="coll-save" class="btn-simple-yellow font-ui text-xs font-bold px-5 py-2.5 rounded-lg">${esc(T('collSave'))}</button>
+                <button type="button" data-action="coll-mint" class="text-xs font-ui text-obsidian-gold border border-obsidian-gold/40 rounded-lg px-4 py-2.5 hover:bg-obsidian-gold/10">${esc(T('collMintHere'))}</button>
                 <button type="button" data-action="coll-form-cancel" class="text-xs font-ui text-slate-300 border border-obsidian-border rounded-lg px-4 py-2.5 hover:border-slate-400">${esc(T('collCancel'))}</button>
                 ${cp.formId ? `<button type="button" data-action="coll-delete" class="ml-auto text-xs font-ui text-rose-300 border border-rose-500/40 rounded-lg px-4 py-2.5 hover:bg-rose-500/10">${esc(T('collDelete'))}</button>` : ''}</div></div>`;
         }
@@ -3167,12 +3191,11 @@
         }
         async function saveCollection() {
             if (!requireWallet()) return;
-            if (walletType !== 'xaman') return showToast(T('collBifrost'), 'warning');
             const body = collFormBody();
             if (!body.name) return showToast(T('collNameReq'), 'error');
             if (!body.taxons.length || body.taxons.some(n => !Number.isInteger(n) || n < 0)) return showToast(T('collTaxonReq'), 'error');
             try {
-                const signed = await signWithXaman({ endpoint: '/api/collections/save', body, description: T('collSign') });
+                const signed = await signAction({ endpoint: '/api/collections/save', body, purpose: 'coll-save:' + (body.id || 'new'), description: T(walletType === 'bifrost' ? 'proofSign' : 'collSign') });
                 const raw = signed.raw || {};
                 if (raw.collectionError || !raw.collectionId) return showToast(raw.collectionError || 'Error', 'error');
                 showToast(T('collSaved'), 'success');
@@ -3183,10 +3206,9 @@
         }
         async function deleteCollection() {
             if (!collPage || !collPage.formId || !requireWallet()) return;
-            if (walletType !== 'xaman') return showToast(T('collBifrost'), 'warning');
             if (!window.confirm(T('collDeleteConfirm'))) return;
             try {
-                const signed = await signWithXaman({ endpoint: `/api/collections/${encodeURIComponent(collPage.formId)}/delete`, body: { account: connectedAccount }, description: T('collSign') });
+                const signed = await signAction({ endpoint: `/api/collections/${encodeURIComponent(collPage.formId)}/delete`, body: { account: connectedAccount }, purpose: 'coll-delete:' + collPage.formId, description: T(walletType === 'bifrost' ? 'proofSign' : 'collSign') });
                 const raw = signed.raw || {};
                 if (raw.collectionError || !raw.collectionDeleted) return showToast(raw.collectionError || 'Error', 'error');
                 showToast(T('collDeleted'), 'success');
@@ -3202,6 +3224,64 @@
                 await loadCollectionRegistry(true); renderCollectionPage();
             } catch (e) { reportError(e); }
         }
+        function mintIntoCollection(taxon, name) {
+            switchTab('mint');
+            const sel = mel('mint-collection'); if (!sel) return;
+            const opt = [...sel.options].find(o => o.value === 't:' + taxon);
+            if (opt) sel.value = opt.value; else { sel.value = 'new'; mel('mint-taxon').value = String(taxon); mel('mint-taxon').dataset.touched = 1; }
+            mintState.collTouched = true; onCollectionChange(true);
+            if (name && !mel('mint-collection-name').value) mel('mint-collection-name').value = name;
+            mintRecalc(); window.scrollTo && window.scrollTo(0, 0);
+        }
+        function renderMintCollPage() {
+            const box = mel('mint-coll-page'); if (!box) return;
+            if (!connectedAccount) { box.innerHTML = `<p class="text-slate-400">${esc(T('mintCpConnect'))}</p>`; return; }
+            const t = getMintTaxon(), prof = Number.isFinite(t) ? collReg.byTaxon.get(connectedAccount + ':' + t) : null;
+            const btn = 'text-[11px] font-ui font-semibold text-obsidian-gold border border-obsidian-gold/40 rounded-lg px-3 py-1.5 hover:bg-obsidian-gold/10 transition';
+            const html = prof
+                ? `<p>✓ ${esc(T('mintCpIn', { name: prof.name }))}</p><button type="button" data-action="coll-page" data-id="${esc('c:' + prof.id)}" class="${btn}">${esc(T('collViewPage'))}</button>`
+                : `<p>${esc(T('mintCpNone'))}</p><button type="button" data-action="mint-coll-create" class="${btn}">${esc(T('collNew'))}</button>`;
+            if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
+        }
+        function mintCollCreate(src) {
+            const g = id => ((mel(id) || {}).value || '').trim();
+            const f = src || { name: g('mint-collection-name') || mintCollName(), description: g('mint-collection-desc'), logo: g('mint-collection-image'), website: g('mint-collection-site'), taxons: [getMintTaxon()] };
+            const prof = f.taxons.length ? collReg.byTaxon.get(connectedAccount + ':' + f.taxons[0]) : null;
+            if (prof) return openCollectionPage('c:' + prof.id, 'mint');
+            openCollectionForm(null, { name: f.name, description: f.description, logo: f.logo, website: f.website, taxons: f.taxons.filter(n => Number.isInteger(n)) });
+        }
+        function mintCollBtn(r) {
+            if (!r || r.taxon == null || !connectedAccount) return '';
+            const has = collReg.byTaxon.has(connectedAccount + ':' + r.taxon);
+            return `<button type="button" data-action="mint-success-coll" class="bg-obsidian-border hover:bg-slate-800 text-obsidian-gold border border-obsidian-gold/30 px-4 py-2.5 rounded-lg text-xs font-semibold transition">${esc(T(has ? 'collViewPage' : 'collNew'))}</button>`;
+        }
+        // Firma unificada para acciones sin transacción (reclamar, colecciones): Xaman con SignIn, Bifrost con firma de prueba (no se envía nada al ledger)
+        async function signAction({ endpoint, body, purpose, description }) {
+            if (walletType === 'bifrost') {
+                const proof = await walletProof(purpose, description);
+                const { res, data } = await backendFetch(endpoint, { method: 'POST', body: { ...body, wallet: 'bifrost', proof }, retry: false });
+                if (!res.ok) throw new FlowError('backend', data.error || `HTTP ${res.status}`);
+                return { raw: data };
+            }
+            return signWithXaman({ endpoint, body, description });
+        }
+        async function walletProof(purpose, description) {
+            const { res, data } = await backendFetch('/api/wallet-proof', { method: 'POST', body: { account: connectedAccount, purpose }, retry: false });
+            if (!res.ok || !data.txjson) throw new FlowError('backend', data.error || `HTTP ${res.status}`);
+            const out = await bifrostSign(data.txjson, description || T('proofSign'), { proof: true });
+            const tj = out.response && (out.response.tx_json || out.response);
+            if (!tj || !tj.TxnSignature) throw new FlowError('bifrost', T('bifrostNoSig'));
+            return { nonce: data.nonce, tx_json: tj };
+        }
+        const NEWKEYS = {
+            en: { collViewPage: 'View collection page', collMintHere: '＋ Mint NFTs in this collection', collNextTaxon: 'Next unused collection number: {n}. Use it for NFTs you have not minted yet.', mintCpNone: 'This collection has no page yet. Create one now: it works for NFTs you already minted and for the ones you are about to mint.', mintCpIn: 'This collection belongs to your page “{name}”. New NFTs appear there automatically.', mintCpConnect: 'Connect your wallet to link this collection to a collection page.', proofSign: 'Sign to prove you own this wallet. Nothing is sent to the ledger and no payment is made.', bifrostNoSig: 'Your wallet did not return a signature. Update Bifrost Wallet and try again.' },
+            es: { collViewPage: 'Ver página de la colección', collMintHere: '＋ Crear NFTs en esta colección', collNextTaxon: 'Próximo número de colección libre: {n}. Úsalo para NFTs que aún no has creado.', mintCpNone: 'Esta colección aún no tiene página. Créala ahora: sirve para NFTs que ya creaste y para los que estás a punto de crear.', mintCpIn: 'Esta colección pertenece a tu página «{name}». Los NFTs nuevos aparecen allí automáticamente.', mintCpConnect: 'Conecta tu billetera para vincular esta colección a una página de colección.', proofSign: 'Firma para demostrar que esta billetera es tuya. No se envía nada al ledger ni se realiza ningún pago.', bifrostNoSig: 'Tu billetera no devolvió una firma. Actualiza Bifrost Wallet e inténtalo de nuevo.' },
+            ja: { collViewPage: 'コレクションページを見る', collMintHere: '＋ このコレクションでNFTをミント', collNextTaxon: '次の未使用コレクション番号：{n}。まだミントしていないNFTに使えます。', mintCpNone: 'このコレクションにはまだページがありません。今すぐ作成できます。ミント済みのNFTにも、これからミントするNFTにも使えます。', mintCpIn: 'このコレクションはあなたのページ「{name}」に属しています。新しいNFTは自動的に表示されます。', mintCpConnect: 'ウォレットを接続すると、このコレクションをコレクションページにリンクできます。', proofSign: 'このウォレットの所有を証明するために署名してください。台帳には何も送信されず、支払いもありません。', bifrostNoSig: 'ウォレットから署名が返されませんでした。Bifrost Walletを更新して再試行してください。' },
+            ko: { collViewPage: '컬렉션 페이지 보기', collMintHere: '＋ 이 컬렉션에서 NFT 민팅', collNextTaxon: '다음 사용 가능한 컬렉션 번호: {n}. 아직 민팅하지 않은 NFT에 사용하세요.', mintCpNone: '이 컬렉션에는 아직 페이지가 없습니다. 지금 만드세요. 이미 민팅한 NFT와 앞으로 민팅할 NFT 모두에 적용됩니다.', mintCpIn: '이 컬렉션은 내 페이지 “{name}”에 속합니다. 새 NFT는 자동으로 표시됩니다.', mintCpConnect: '지갑을 연결하면 이 컬렉션을 컬렉션 페이지에 연결할 수 있습니다.', proofSign: '이 지갑의 소유를 증명하기 위해 서명하세요. 원장에는 아무것도 전송되지 않으며 결제도 없습니다.', bifrostNoSig: '지갑이 서명을 반환하지 않았습니다. Bifrost Wallet을 업데이트하고 다시 시도하세요.' },
+            zh: { collViewPage: '查看合集页面', collMintHere: '＋ 在此合集中铸造 NFT', collNextTaxon: '下一个未使用的合集编号：{n}。可用于尚未铸造的 NFT。', mintCpNone: '此合集还没有页面。现在就创建：既适用于已铸造的 NFT，也适用于即将铸造的 NFT。', mintCpIn: '此合集属于您的页面“{name}”。新 NFT 会自动显示在那里。', mintCpConnect: '连接钱包后，可将此合集关联到合集页面。', proofSign: '请签名以证明您拥有此钱包。不会向账本发送任何内容，也无需付款。', bifrostNoSig: '您的钱包未返回签名。请更新 Bifrost Wallet 后重试。' },
+            ru: { collViewPage: 'Страница коллекции', collMintHere: '＋ Создать NFT в этой коллекции', collNextTaxon: 'Следующий свободный номер коллекции: {n}. Используйте его для ещё не созданных NFT.', mintCpNone: 'У этой коллекции пока нет страницы. Создайте её сейчас: подходит и для уже созданных NFT, и для тех, что вы только создадите.', mintCpIn: 'Эта коллекция относится к вашей странице «{name}». Новые NFT появятся там автоматически.', mintCpConnect: 'Подключите кошелёк, чтобы связать эту коллекцию со страницей коллекции.', proofSign: 'Подпишите, чтобы подтвердить, что кошелёк принадлежит вам. В реестр ничего не отправляется, платёж не производится.', bifrostNoSig: 'Кошелёк не вернул подпись. Обновите Bifrost Wallet и повторите попытку.' }
+        };
+        for (const l in NEWKEYS) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS[l]);
         EXTRA_I18N.en = Object.assign(EXTRA_I18N.en || {}, { collBack: '← Back', collItems: 'Items', collListed: 'For sale', collFloor: 'Floor', collOwners: 'Owners', collBy: 'Created by', collVerified: 'Verified collection', collEdit: 'Edit collection page', collCustomize: 'Create official page', collNew: '＋ Create collection page', collFeatured: 'Collections', collSearch: 'Search in this collection…', collListedOnly: 'For sale only', collEmpty: 'No items found in this collection yet.', collNotForSale: 'Not for sale', collLoading: 'Loading collection…', collTruncated: 'Showing the first {n} items.', collAutoNote: 'Grouped automatically by name. The issuer can create an official page with banner, logo and links.', collFormNew: 'Create collection page', collFormEdit: 'Edit collection page', collFormIntro: 'Group several of your NFTs under one collection with its own page, banner and links. Only the issuer wallet can create or edit it. You sign in with Xaman; no payment is made.', collName: 'Collection name', collDesc: 'Description', collTaxons: 'Collection numbers (taxons) included', collTaxonsHint: 'Tick every number that belongs to this collection: all their NFTs are grouped together, even if they were minted separately.', collTaxonExtra: 'Other numbers (comma-separated)', collNoTaxons: 'No NFTs found for your wallet as issuer. Type the numbers manually.', collLogo: 'Logo (CID or ipfs://…)', collBanner: 'Banner (CID or ipfs://…, wide image)', collSave: 'Sign & save', collCancel: 'Cancel', collDelete: 'Delete page', collDeleteConfirm: 'Delete this collection page? Your NFTs are not affected.', collSaved: 'Collection page saved.', collDeleted: 'Collection page deleted.', collSign: 'Sign in to save your collection page (no payment).', collBifrost: 'Collection pages currently require Xaman.', collVerify: 'Mark as verified', collUnverify: 'Remove verification', collNotYours: 'Only the issuer can edit this collection.', collNameReq: 'Enter a collection name.', collTaxonReq: 'Choose at least one valid collection number.' });
         EXTRA_I18N.es = Object.assign(EXTRA_I18N.es || {}, { collBack: '← Volver', collItems: 'Elementos', collListed: 'En venta', collFloor: 'Precio mínimo', collOwners: 'Propietarios', collBy: 'Creada por', collVerified: 'Colección verificada', collEdit: 'Editar página de la colección', collCustomize: 'Crear página oficial', collNew: '＋ Crear página de colección', collFeatured: 'Colecciones', collSearch: 'Buscar en esta colección…', collListedOnly: 'Solo en venta', collEmpty: 'Aún no hay elementos en esta colección.', collNotForSale: 'No está en venta', collLoading: 'Cargando colección…', collTruncated: 'Mostrando los primeros {n} elementos.', collAutoNote: 'Agrupada automáticamente por nombre. El emisor puede crear una página oficial con banner, logo y enlaces.', collFormNew: 'Crear página de colección', collFormEdit: 'Editar página de colección', collFormIntro: 'Agrupa varios de tus NFTs en una colección con su propia página, banner y enlaces. Solo la billetera emisora puede crearla o editarla. Firmas con Xaman; no se realiza ningún pago.', collName: 'Nombre de la colección', collDesc: 'Descripción', collTaxons: 'Números de colección (taxons) incluidos', collTaxonsHint: 'Marca todos los números de esta colección: sus NFTs se agrupan juntos aunque se hayan creado por separado.', collTaxonExtra: 'Otros números (separados por comas)', collNoTaxons: 'No se encontraron NFTs de tu billetera como emisor. Escribe los números manualmente.', collLogo: 'Logo (CID o ipfs://…)', collBanner: 'Banner (CID o ipfs://…, imagen ancha)', collSave: 'Firmar y guardar', collCancel: 'Cancelar', collDelete: 'Eliminar página', collDeleteConfirm: '¿Eliminar esta página de colección? Tus NFTs no se ven afectados.', collSaved: 'Página de colección guardada.', collDeleted: 'Página de colección eliminada.', collSign: 'Firma para guardar tu página de colección (sin pago).', collBifrost: 'Las páginas de colección requieren Xaman por ahora.', collVerify: 'Marcar como verificada', collUnverify: 'Quitar verificación', collNotYours: 'Solo el emisor puede editar esta colección.', collNameReq: 'Escribe el nombre de la colección.', collTaxonReq: 'Elige al menos un número de colección válido.' });
         EXTRA_I18N.ja = Object.assign(EXTRA_I18N.ja || {}, { collBack: '← 戻る', collItems: 'アイテム', collListed: '出品中', collFloor: 'フロア価格', collOwners: '所有者', collBy: '作成者', collVerified: '認証済みコレクション', collEdit: 'コレクションページを編集', collCustomize: '公式ページを作成', collNew: '＋ コレクションページを作成', collFeatured: 'コレクション', collSearch: 'このコレクション内を検索…', collListedOnly: '出品中のみ', collEmpty: 'このコレクションにはまだアイテムがありません。', collNotForSale: '非売品', collLoading: 'コレクションを読み込み中…', collTruncated: '最初の{n}件を表示しています。', collAutoNote: '名前で自動的にグループ化されています。発行者はバナー・ロゴ・リンク付きの公式ページを作成できます。', collFormNew: 'コレクションページを作成', collFormEdit: 'コレクションページを編集', collFormIntro: '複数のNFTを、専用ページ・バナー・リンク付きの1つのコレクションにまとめます。作成・編集できるのは発行者のウォレットのみです。Xamanでサインインするだけで、支払いは発生しません。', collName: 'コレクション名', collDesc: '説明', collTaxons: '含めるコレクション番号（taxon）', collTaxonsHint: 'このコレクションに属する番号をすべて選択してください。別々にミントしたNFTもまとめて表示されます。', collTaxonExtra: 'その他の番号（カンマ区切り）', collNoTaxons: '発行者としてのNFTが見つかりません。番号を手入力してください。', collLogo: 'ロゴ（CIDまたはipfs://…）', collBanner: 'バナー（CIDまたはipfs://…、横長画像）', collSave: '署名して保存', collCancel: 'キャンセル', collDelete: 'ページを削除', collDeleteConfirm: 'このコレクションページを削除しますか？NFTには影響しません。', collSaved: 'コレクションページを保存しました。', collDeleted: 'コレクションページを削除しました。', collSign: 'コレクションページを保存するためにサインしてください（支払いなし）。', collBifrost: 'コレクションページは現在Xamanが必要です。', collVerify: '認証済みにする', collUnverify: '認証を解除', collNotYours: '発行者のみ編集できます。', collNameReq: 'コレクション名を入力してください。', collTaxonReq: '有効なコレクション番号を1つ以上選んでください。' });
@@ -3745,6 +3825,9 @@
                 case 'coll-save': saveCollection(); break;
                 case 'coll-delete': deleteCollection(); break;
                 case 'coll-verify': verifyCollection(); break;
+                case 'coll-mint': { const cp = collPage, pr = cp && cp.profileId && collReg.byId.get(cp.profileId), tx = pr ? pr.taxons[0] : (cp && cp.editing ? (collFormBody().taxons[0] ?? nextTaxon()) : nextTaxon()); closeCollectionFormUi(); mintIntoCollection(tx, pr ? pr.name : (document.getElementById('cf-name') || {}).value); break; }
+                case 'mint-coll-create': mintCollCreate(); break;
+                case 'mint-success-coll': { const r = mintState.last; if (r) mintCollCreate({ name: r.collName, description: r.collDesc, logo: r.collImg, website: r.collSite, taxons: [r.taxon] }); break; }
                 case 'browse-clear': clearBrowse(target); break;
                 case 'goto-mint': switchTab('mint'); break;
                 case 'retry-media': retryMedia(id); break;
@@ -4678,7 +4761,7 @@
             }
             for (const [t, c] of mintState.issuerTaxons) if (!map.has(t)) map.set(t, { taxon: t, name: '', count: c });
             const names = mintTaxonNames();
-            for (const e of map.values()) if (!e.name && names[connectedAccount + ':' + e.taxon]) e.name = names[connectedAccount + ':' + e.taxon];
+            for (const e of map.values()) { if (!e.name && names[connectedAccount + ':' + e.taxon]) e.name = names[connectedAccount + ':' + e.taxon]; const pr = collReg.byTaxon.get(connectedAccount + ':' + e.taxon); if (pr) e.name = pr.name; }
             return [...map.values()].sort((a, b) => a.taxon - b.taxon);
         }
         const nextTaxon = () => { const l = collectionList(); return l.length ? Math.max(...l.map(x => x.taxon)) + 1 : 1; };
@@ -4813,7 +4896,7 @@
             else if (f.image === null) setHtml('mint-image-status', `<span class="text-amber-300">${esc(T('mintImgBad'))}</span>`);
             else { setHtml('mint-image-status', `<span class="text-slate-500">${esc(T('mintChecking'))}</span>`); const tk = ++mintState.probeToken; probeTimer = setTimeout(() => probeImage(f.image, tk), 700); }
             mel('mint-submit').disabled = mintState.busy;
-            renderBatchSummary();
+            renderBatchSummary(); renderMintCollPage();
         }
         async function probeImage(ipfsUri, token) {
             for (let g = 0; g < CONFIG.IPFS_GATEWAYS.length; g++) {
@@ -5086,10 +5169,9 @@
         async function claimAlchemy(recipeId) {
             if (alchemy.claiming) return;
             if (!requireWallet()) return;
-            if (walletType !== 'xaman') return showToast(T('alBifrost'), 'warning');
             alchemy.claiming = true; alchemy.claimingId = recipeId; renderAlchemy();
             try {
-                const signed = await signWithXaman({ endpoint: '/api/alchemy/claim', body: { account: connectedAccount, recipeId }, description: T('alSign') });
+                const signed = await signAction({ endpoint: '/api/alchemy/claim', body: { account: connectedAccount, recipeId }, purpose: 'alchemy-claim:' + recipeId, description: T(walletType === 'bifrost' ? 'proofSign' : 'alSign') });
                 const raw = signed.raw || {};
                 if (raw.claimError || !raw.claimId) { showToast(raw.claimError || T('alFailed'), 'error'); return; }
                 showToast(T('alWaiting'), 'info');
@@ -5390,7 +5472,7 @@
             keepTaxons.set(v.taxon, (keepTaxons.get(v.taxon) || 0) + done);
             resetMintForm(true);
             mintState.issuerTaxons = keepTaxons; mintState.taxonFor = acct;
-            mintState.last = { batch: true, count: done, taxon: v.taxon, txs };
+            mintState.last = { batch: true, count: done, taxon: v.taxon, txs, collName: mel('mint-collection-name').value.trim(), collDesc: mel('mint-collection-desc').value.trim(), collImg: mel('mint-collection-image').value.trim(), collSite: mel('mint-collection-site').value.trim() };
             renderMintPage();
             if (remaining.length) { mel('mint-batch-uris').value = remaining.join('\n'); onBatchInput(); showToast(T('mintBatchPartial', { done, total: v.uris.length }), 'warning'); }
             else showToast(T('mintBatchOk', { n: done }), 'success');
@@ -5405,7 +5487,7 @@
                 <div><h3 class="text-lg text-white font-semibold">✅ ${esc(T('mintBatchSuccessTitle', { n: r.count }))}</h3><p class="text-xs text-slate-300 mt-1">${esc(T('mintBatchSuccessDesc', { t: r.taxon }))}</p></div>
                 <div class="text-[11px] font-mono space-y-1.5 text-slate-300">${(r.txs || []).map((h, i) => `<div class="flex items-center gap-2"><span class="text-slate-500">${esc(T('mintTxLbl'))} ${i + 1}</span><a href="${esc(explorerTx(h))}" target="_blank" rel="noopener noreferrer" class="truncate text-obsidian-gold hover:underline">${esc(short(h, 10, 8))}</a></div>`).join('')}</div>
                 <div class="flex flex-col sm:flex-row gap-2">
-                    <button data-action="mint-holdings" class="btn-xaman px-4 py-2.5 rounded-lg text-xs font-semibold">${esc(T('mintViewHoldings'))}</button>
+                    <button data-action="mint-holdings" class="btn-xaman px-4 py-2.5 rounded-lg text-xs font-semibold">${esc(T('mintViewHoldings'))}</button>${mintCollBtn(r)}
                     <button data-action="mint-another" class="bg-obsidian-border hover:bg-slate-800 text-slate-200 px-4 py-2.5 rounded-lg text-xs font-mono transition">${esc(T('mintAnother'))}</button>
                 </div></div>`;
             box.scrollIntoView && box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -5473,7 +5555,7 @@
                 renderMintPage();
                 if (!id) { showToast(T('mintPending'), 'warning'); return; }
                 if (v.category) Registry.add(id, { category: v.category, seller: acct });
-                mintState.last = { id, name: v.name, tx: signed.txHash || null };
+                mintState.last = { id, name: v.name, tx: signed.txHash || null, taxon: v.taxon, collName: mel('mint-collection-name').value.trim(), collDesc: mel('mint-collection-desc').value.trim(), collImg: mel('mint-collection-image').value.trim(), collSite: mel('mint-collection-site').value.trim() };
                 showToast(T('mintOk', { name: v.name }), 'success');
                 loadHoldings(true).then(() => { refreshCollectionOptions(); renderMintSuccess(); });
                 renderMintSuccess();
@@ -5495,6 +5577,7 @@
                 <div class="flex flex-col sm:flex-row gap-2">
                     <button data-action="mint-view" class="btn-xaman px-4 py-2.5 rounded-lg text-xs font-semibold">${esc(T('mintViewNft'))}</button>
                     <button data-action="mint-list" class="btn-buy px-4 py-2.5 rounded-lg text-xs font-bold">${esc(T('mintListNft'))}</button>
+                    ${mintCollBtn(r)}
                     <button data-action="mint-another" class="bg-obsidian-border hover:bg-slate-800 text-slate-200 px-4 py-2.5 rounded-lg text-xs font-mono transition">${esc(T('mintAnother'))}</button>
                 </div></div>`;
             box.scrollIntoView && box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });

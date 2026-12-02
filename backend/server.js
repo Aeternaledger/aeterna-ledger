@@ -447,8 +447,8 @@ function recipeState(r) {
 }
 function publicRecipe(r) {            // NUNCA incluye datos del premio hasta que se reclama (y entonces solo su NFTokenID)
     const c = claimFor(r.id);
-    const o = { id: r.id, name: r.name, teaser: r.teaser || '', ingredients: r.ingredients, status: recipeState(r), start: r.start || null, end: r.end || null };
-    if (c && c.state === 'minted') { o.winner = c.account; o.prizeNftId = c.nftokenId || null; o.prizeUri = c.metadataUri || null; }
+    const o = { id: r.id, name: r.name, teaser: r.teaser || '', ingredients: r.ingredients, status: recipeState(r), start: r.start || null, end: r.end || null, createdAt: r.createdAt || 0 };
+    if (c && c.state === 'minted') { o.winner = c.account; o.prizeNftId = c.nftokenId || null; o.prizeUri = c.metadataUri || null; o.claimedAt = c.mintedAt || c.ts || 0; }
     return o;
 }
 async function ownedNftIds(account, fresh) {
@@ -603,7 +603,7 @@ const adminRecipe = r => ({ ...r, status: recipeState(r), claim: claimFor(r.id) 
 app.get('/api/alchemy/config', rateLimit(120), wrap(async (req, res) => {
     const d = AL();
     if (!d.cfg.enabled) return res.json({ success: true, enabled: false, recipes: [] });
-    res.json({ success: true, enabled: true, now: Date.now(), recipes: Object.values(d.recipes).filter(r => r.active || claimFor(r.id)).sort((a, b) => a.createdAt - b.createdAt).map(publicRecipe) });
+    res.json({ success: true, enabled: true, now: Date.now(), recipes: Object.values(d.recipes).filter(r => r.active || claimFor(r.id)).sort((a, b) => b.createdAt - a.createdAt).map(publicRecipe) });
 }));
 app.get('/api/alchemy/progress/:address', rateLimit(120), wrap(async (req, res) => {
     if (!isAddr(req.params.address)) throw new HttpError(400, 'Dirección inválida.');
@@ -674,7 +674,9 @@ app.post('/api/admin/alchemy/recipe/:id/delete', rateLimit(120), wrap(async (req
     needAdmin(req);
     const d = AL(), r = d.recipes[req.params.id];
     if (!r) throw new HttpError(404, 'Receta no encontrada.');
-    if (claimFor(r.id)) throw new HttpError(409, 'Esta receta ya tiene un reclamo: no se puede borrar.');
+    const busy = Object.values(d.claims).find(c => c.recipeId === r.id && (c.state === 'processing' || c.state === 'unknown'));
+    if (busy) throw new HttpError(409, 'Hay un reclamo en curso o sin resolver en esta receta: libéralo primero en la tabla de reclamos.');
+    for (const c of Object.values(d.claims)) if (c.recipeId === r.id) c.recipeName = r.name;      // el historial de reclamos conserva el nombre
     delete d.recipes[r.id];
     for (const k of Object.keys(d.used)) if (k.startsWith(r.id + ':')) delete d.used[k];
     alchemyStore.save();
@@ -700,6 +702,133 @@ app.post('/api/admin/alchemy/claim/:id/release', rateLimit(120), wrap(async (req
     if (r) r.ingredients.forEach(n => { if (d.used[r.id + ':' + n] === c.id) delete d.used[r.id + ':' + n]; });
     alchemyStore.save();
     res.json({ success: true });
+}));
+
+/* ---------- COLECCIONES: perfil público (banner, logo, descripción y redes) ----------
+   Una colección agrupa uno o varios "taxon" de UN emisor (así "vampiro" no se parte en dos aunque cada NFT se creara con otro número).
+   Solo el emisor puede crearla o editarla: lo demuestra con una firma gratuita de Xaman (SignIn). Los NFTs de la colección se leen del ledger. */
+const collStore = jsonStore('collections', process.env.COLLECTIONS_FILE || path.join(__dirname, 'data', 'collections.json'));
+const CL = () => { const d = collStore.data; if (!d.items) d.items = {}; return d; };
+const pendingColl = new Map();            // uuid de SignIn -> acción de colección pendiente de firma
+const issuerNftCache = new Map();         // emisor -> { t, list, truncated }
+setInterval(() => { const now = Date.now(); for (const [k, v] of pendingColl) if (now - v.ts > 15 * 60 * 1000) pendingColl.delete(k); for (const [k, v] of issuerNftCache) if (now - v.t > 5 * 60 * 1000) issuerNftCache.delete(k); }, 5 * 60 * 1000).unref();
+const SOCIAL_HOSTS = { x: /^(?:www\.)?(?:x|twitter)\.com$/i, discord: /^(?:www\.)?(?:discord\.gg|discord\.com)$/i, telegram: /^(?:t\.me|telegram\.me|telegram\.org)$/i, instagram: /^(?:www\.)?instagram\.com$/i };
+function cleanUrl(v, kind) {
+    const s = typeof v === 'string' ? v.trim() : '';
+    if (!s) return '';
+    if (s.length > 200) throw new HttpError(400, `El enlace de ${kind} es demasiado largo.`);
+    let u; try { u = new URL(s); } catch (e) { throw new HttpError(400, `El enlace de ${kind} no es válido.`); }
+    if (u.protocol !== 'https:' || u.username || u.password) throw new HttpError(400, `El enlace de ${kind} debe empezar por https://`);
+    if (SOCIAL_HOSTS[kind] && !SOCIAL_HOSTS[kind].test(u.hostname)) throw new HttpError(400, `El enlace de ${kind} no pertenece a ese sitio.`);
+    return u.toString();
+}
+const slugify = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'coleccion';
+function parseCollection(body) {
+    const str = (v, max, req, label) => {
+        const s = typeof v === 'string' ? v.trim() : '';
+        if (req && !s) throw new HttpError(400, `Falta ${label}.`);
+        if (s.length > max) throw new HttpError(400, `${label} es demasiado largo (máx. ${max}).`);
+        return s;
+    };
+    const taxons = [...new Set((Array.isArray(body.taxons) ? body.taxons : []).map(Number))];
+    if (!taxons.length || taxons.length > 50 || taxons.some(n => !Number.isInteger(n) || n < 0 || n > 4294967295)) throw new HttpError(400, 'Elige de 1 a 50 números de colección (taxon) válidos.');
+    const img = (v, label) => { const x = normalizeMedia(v) || ''; if (x && !/^ipfs:\/\//i.test(x)) throw new HttpError(400, `${label} debe ser un CID o una dirección ipfs://…`); return x; };
+    return { name: str(body.name, 60, true, 'el nombre de la colección'), description: str(body.description, 600, false, 'la descripción'), taxons: taxons.sort((a, b) => a - b),
+        logo: img(body.logo, 'El logo'), banner: img(body.banner, 'El banner'),
+        links: { website: cleanUrl(body.website, 'web'), x: cleanUrl(body.x, 'x'), discord: cleanUrl(body.discord, 'discord'), telegram: cleanUrl(body.telegram, 'telegram'), instagram: cleanUrl(body.instagram, 'instagram') } };
+}
+function checkTaxonConflicts(d, issuer, selfId, taxons) {          // un taxon solo puede pertenecer a una colección del mismo emisor
+    for (const c of Object.values(d.items)) {
+        if (c.issuer !== issuer || c.id === selfId) continue;
+        const dup = c.taxons.find(x => taxons.includes(x));
+        if (dup !== undefined) throw new HttpError(409, `El número de colección ${dup} ya pertenece a "${c.name}".`);
+    }
+}
+const publicColl = c => ({ id: c.id, issuer: c.issuer, name: c.name, description: c.description || '', taxons: c.taxons, logo: c.logo || '', banner: c.banner || '', links: c.links || {}, verified: !!c.verified, createdAt: c.createdAt || 0 });
+function applyCollectionAction(p) {
+    const d = CL();
+    if (p.kind === 'delete') {
+        const c = d.items[p.id];
+        if (!c || c.issuer !== p.account) throw new HttpError(403, 'No eres el propietario de esta colección.');
+        delete d.items[p.id]; collStore.save(); return { id: p.id, deleted: true };
+    }
+    let c = p.id ? d.items[p.id] : null;
+    if (p.id && (!c || c.issuer !== p.account)) throw new HttpError(403, 'No eres el propietario de esta colección.');
+    checkTaxonConflicts(d, p.account, c ? c.id : null, p.fields.taxons);
+    if (!c) {
+        const base = slugify(p.fields.name); let id = base;
+        if (d.items[id]) id = base + '-' + p.account.slice(-4).toLowerCase();
+        for (let n = 2; d.items[id]; n++) id = base + '-' + n;
+        c = { id, issuer: p.account, createdAt: Date.now(), verified: false }; d.items[id] = c;
+    }
+    Object.assign(c, p.fields, { updatedAt: Date.now() });
+    collStore.save(); return { id: c.id };
+}
+app.get('/api/collections', rateLimit(120), wrap(async (req, res) => {
+    res.json({ success: true, collections: Object.values(CL().items).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 500).map(publicColl) });
+}));
+app.get('/api/collections/:id', rateLimit(120), wrap(async (req, res) => {
+    const c = /^[a-z0-9-]{1,60}$/.test(req.params.id) ? CL().items[req.params.id] : null;
+    if (!c) throw new HttpError(404, 'Colección no encontrada.');
+    res.json({ success: true, collection: publicColl(c) });
+}));
+async function collSignRequest(req, res, kind, id) {
+    const { account } = req.body;
+    if (req.body.wallet === 'bifrost') throw new HttpError(400, 'Por ahora la gestión de colecciones requiere una firma de Xaman.');
+    if (!isAddr(account)) throw new HttpError(400, 'Cuenta inválida.');
+    const d = CL(), existing = id ? d.items[id] : null;
+    if (id && !existing) throw new HttpError(404, 'Colección no encontrada.');
+    if (existing && existing.issuer !== account) throw new HttpError(403, 'Solo el emisor de la colección puede modificarla.');
+    let fields = null;
+    if (kind === 'save') {
+        fields = parseCollection(req.body);
+        checkTaxonConflicts(d, account, existing ? existing.id : null, fields.taxons);
+        if (!existing && Object.values(d.items).filter(c => c.issuer === account).length >= 20) throw new HttpError(409, 'Un emisor puede tener hasta 20 colecciones.');
+        if (!existing && Object.keys(d.items).length >= 2000) throw new HttpError(503, 'Registro de colecciones lleno.');
+    }
+    const created = await createPayload({ TransactionType: 'SignIn' }, 'Aeterna Ledger: collection profile', { signer: account });
+    pendingColl.set(created.uuid, { kind, account, id: existing ? existing.id : null, fields, ts: Date.now() });
+    res.json({ success: true, ...created });
+}
+app.post('/api/collections/save', rateLimit(60), wrap(async (req, res) => collSignRequest(req, res, 'save', typeof req.body.id === 'string' && req.body.id ? req.body.id : null)));
+app.post('/api/collections/:id/delete', rateLimit(60), wrap(async (req, res) => collSignRequest(req, res, 'delete', req.params.id)));
+app.post('/api/admin/collections/:id/verify', rateLimit(60), wrap(async (req, res) => {
+    adminFromReq(req);
+    const c = CL().items[req.params.id];
+    if (!c) throw new HttpError(404, 'Colección no encontrada.');
+    c.verified = !!req.body.verified; collStore.save();
+    res.json({ success: true, verified: c.verified });
+}));
+// NFTs de un emisor (todos, estén o no a la venta): así los elementos de una colección nunca "desaparecen"
+const decodeNftUri = u => { if (!u) return ''; const s = String(u); return /^([0-9A-Fa-f]{2})+$/.test(s) ? Buffer.from(s, 'hex').toString('utf8').slice(0, 300) : s.slice(0, 300); };
+async function issuerNfts(issuer) {
+    const c = issuerNftCache.get(issuer);
+    if (c && Date.now() - c.t < 90000) return c;
+    const list = []; let truncated = false;
+    try {
+        await withClient(async client => {
+            let marker, pages = 0;
+            do {
+                const r = await client.request({ command: 'nfts_by_issuer', issuer, limit: 400, ledger_index: 'validated', ...(marker ? { marker } : {}) });
+                for (const n of r.result.nfts || []) { if (n.is_burned) continue; list.push({ id: String(n.nft_id).toUpperCase(), taxon: n.nft_taxon, serial: n.nft_serial, owner: n.owner, uri: decodeNftUri(n.uri) }); }
+                marker = r.result.marker; pages++;
+            } while (marker && pages < 8);
+            if (marker) truncated = true;
+        });
+    } catch (e) { if (rippledError(e) !== 'actNotFound') throw e; }
+    const out = { t: Date.now(), list, truncated };
+    if (issuerNftCache.size < 300) issuerNftCache.set(issuer, out);
+    return out;
+}
+app.get('/api/collection-items', rateLimit(120), wrap(async (req, res) => {
+    const issuer = String(req.query.issuer || '');
+    if (!isAddr(issuer)) throw new HttpError(400, 'Emisor inválido.');
+    const taxons = String(req.query.taxons || '').split(',').filter(Boolean).map(Number);
+    if (!taxons.length || taxons.length > 50 || taxons.some(n => !Number.isInteger(n) || n < 0 || n > 4294967295)) throw new HttpError(400, 'Taxons inválidos.');
+    let r;
+    try { r = await issuerNfts(issuer); } catch (e) { throw new HttpError(502, 'No se pudo leer la lista de NFTs del emisor.'); }
+    const set = new Set(taxons);
+    res.json({ success: true, items: r.list.filter(n => set.has(n.taxon)), truncated: r.truncated });
 }));
 
 /* ---------- Salud ---------- */
@@ -965,6 +1094,13 @@ app.get('/api/check-status/:uuid', wrap(async (req, res) => {
             recordConnection(account, 'xaman', true);
             if (isAdminAccount(account)) adminToken = issueAdminSession(account);
         }
+        let collectionId = null, collectionError = null, collectionDeleted = false;
+        const pcl = pendingColl.get(req.params.uuid);
+        if (pcl) {                                              // perfil de colección (firma verificada del emisor)
+            pendingColl.delete(req.params.uuid);
+            if (pcl.account !== account) collectionError = 'La cuenta firmante no coincide.';
+            else { try { const r = applyCollectionAction(pcl); collectionId = r.id; collectionDeleted = !!r.deleted; } catch (e) { collectionError = e.message; } }
+        }
         let claimId = null, claimError = null;
         const pc = pendingClaim.get(req.params.uuid);
         if (pc) {                                               // reclamo de Alchemy (firma verificada)
@@ -972,7 +1108,7 @@ app.get('/api/check-status/:uuid', wrap(async (req, res) => {
             if (pc.account !== account) claimError = 'La cuenta firmante no coincide.';
             else { try { claimId = startAlchemyClaim(pc.account, pc.recipeId); } catch (e) { claimError = e.message; } }
         }
-        return res.json({ signed: true, expired: false, account, txHash: info.response.txid || null, isAdmin: isAdminAccount(account), adminApplied, adminToken, claimId, claimError });
+        return res.json({ signed: true, expired: false, account, txHash: info.response.txid || null, isAdmin: isAdminAccount(account), adminApplied, adminToken, claimId, claimError, collectionId, collectionError, collectionDeleted });
     }
     if (expired) return res.json({ signed: false, expired: true });
     if (cancelled || resolved) return res.json({ signed: false, expired: false, rejected: true });   // el usuario rechazó en Xaman

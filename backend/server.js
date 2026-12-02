@@ -742,6 +742,42 @@ function parseFrame(f) {
 const framePaymentTx = account => ({ TransactionType: 'Payment', Account: account, Destination: TREASURY_ADDRESS, Amount: FRAME_DROPS,
     Memos: [{ Memo: { MemoType: Buffer.from('aeterna/collection-frame', 'utf8').toString('hex').toUpperCase(), MemoData: Buffer.from('frame', 'utf8').toString('hex').toUpperCase() } }] });
 const framePayInflight = new Set();
+const FRAME_MEMO_TYPE = Buffer.from('aeterna/collection-frame', 'utf8').toString('hex').toUpperCase();
+const FRAME_CREDIT_DAYS = 7;                          // un pago del marco no usado sigue valiendo 7 días (se aplica solo al volver a guardar)
+/* xrpl.js 4 usa la API v2 de rippled: la transacción llega dentro de tx_json, el monto de un Payment como DeliverMax
+   y la fecha como close_time_iso. Esta función devuelve siempre la misma forma plana (también para respuestas v1). */
+function txView(r) {
+    if (!r || typeof r !== 'object') return null;
+    const base = r.tx_json || r.tx || r;
+    const tx = { ...base };
+    if (tx.Amount === undefined && tx.DeliverMax !== undefined) tx.Amount = tx.DeliverMax;
+    tx.hash = String(r.hash || base.hash || '').toUpperCase() || null;
+    tx.meta = r.meta !== undefined ? r.meta : base.meta;
+    tx.validated = r.validated !== undefined ? r.validated : base.validated;
+    let date = base.date !== undefined ? base.date : r.date;
+    if (date === undefined && r.close_time_iso) date = Math.floor(Date.parse(r.close_time_iso) / 1000) - RIPPLE_EPOCH;
+    tx.date = date;
+    return tx;
+}
+const hasFrameMemo = tx => (tx.Memos || []).some(m => m && m.Memo && String(m.Memo.MemoType || '').toUpperCase() === FRAME_MEMO_TYPE);
+function isFramePayment(tx, account) {
+    return !!tx && tx.TransactionType === 'Payment' && tx.Account === account && tx.Destination === TREASURY_ADDRESS && typeof tx.Amount === 'string'
+        && BigInt(tx.Amount) >= BigInt(FRAME_DROPS) && tx.meta && typeof tx.meta === 'object' && tx.meta.TransactionResult === 'tesSUCCESS'
+        && hasFrameMemo(tx) && Number.isFinite(Number(tx.date)) && (Date.now() / 1000 - (Number(tx.date) + RIPPLE_EPOCH)) < FRAME_CREDIT_DAYS * 86400;
+}
+// Pago del marco ya hecho por esta cuenta y aún no aplicado a ninguna colección (p. ej. si la verificación falló)
+async function findFrameCredit(account) {
+    if (!FRAME_ENABLED || !isAddr(TREASURY_ADDRESS)) return null;
+    const d = CL(); d.paid = d.paid || {};
+    try {
+        const r = await withClient(async client => (await client.request({ command: 'account_tx', account, limit: 200, forward: false })).result);
+        for (const e of r.transactions || []) {
+            const tx = txView(e);
+            if (tx && tx.hash && !d.paid[tx.hash] && !framePayInflight.has(tx.hash) && e.validated !== false && isFramePayment(tx, account)) return tx.hash;
+        }
+    } catch (e) { console.warn('[frame] búsqueda de pago previo:', e.message); }
+    return null;
+}
 async function verifyFramePayment(account, hash) {
     const bad = m => new HttpError(402, m || 'No se pudo verificar el pago del marco en el ledger.');
     if (!FRAME_ENABLED) throw new HttpError(503, 'El marco de color no está disponible ahora.');
@@ -753,13 +789,10 @@ async function verifyFramePayment(account, hash) {
     try {
         for (let i = 0; i < 10; i++) {
             let r = null;
-            try { r = await withClient(async client => (await client.request({ command: 'tx', transaction: hash })).result); }
-            catch (e) { if (rippledError(e) !== 'txnNotFound') throw bad(); }
+            try { r = txView(await withClient(async client => (await client.request({ command: 'tx', transaction: hash })).result)); }
+            catch (e) { if (rippledError(e) !== 'txnNotFound') { console.warn('[frame] consulta tx:', e.message); throw bad('No se pudo consultar el ledger. Vuelve a guardar en unos segundos: el pago no se pierde.'); } }
             if (r && r.validated) {
-                const ok = r.TransactionType === 'Payment' && r.Account === account && r.Destination === TREASURY_ADDRESS && typeof r.Amount === 'string'
-                    && BigInt(r.Amount) >= BigInt(FRAME_DROPS) && r.meta && r.meta.TransactionResult === 'tesSUCCESS'
-                    && (Date.now() / 1000 - (Number(r.date) + 946684800)) < 45 * 60;
-                if (!ok) throw bad();
+                if (!isFramePayment(r, account)) { console.warn('[frame] pago no válido:', hash, r.TransactionType, r.Account, r.Destination, r.Amount); throw bad(); }
                 return hash;
             }
             await new Promise(ok => setTimeout(ok, 2000));
@@ -846,17 +879,25 @@ async function collSignRequest(req, res, kind, id) {
     if (req.body.wallet === 'joey') {
         let paidTx = null;
         if (wantPay) {                                   // el propio pago firmado por la cuenta prueba la propiedad
-            if (!req.body.payTx) return res.json({ success: true, wallet: 'joey', needPayment: true, priceXrp: FRAME_PRICE_XRP, txjson: framePaymentTx(account) });
-            paidTx = await verifyFramePayment(account, req.body.payTx);
+            const purpose = `coll-${kind}:${existing ? existing.id : 'new'}`;
+            if (req.body.payTx) paidTx = await verifyFramePayment(account, req.body.payTx);
+            else {
+                const credit = await findFrameCredit(account);
+                if (!credit) return res.json({ success: true, wallet: 'joey', needPayment: true, priceXrp: FRAME_PRICE_XRP, txjson: framePaymentTx(account) });
+                if (!req.body.proof) return res.json({ success: true, wallet: 'joey', needProof: true, credit: true, purpose });
+                await verifyWalletProof(account, purpose, req.body.proof);       // el pago previo solo lo usa quien controla la cuenta
+                paidTx = await verifyFramePayment(account, credit);
+            }
         } else await verifyWalletProof(account, `coll-${kind}:${existing ? existing.id : 'new'}`, req.body.proof);
         const r = applyCollectionAction({ kind, account, id: existing ? existing.id : null, fields, paidTx });
         return res.json({ success: true, wallet: 'joey', collectionId: r.id, collectionDeleted: !!r.deleted });
     }
-    const created = wantPay
+    const creditTx = wantPay ? await findFrameCredit(account) : null;
+    const created = wantPay && !creditTx
         ? await createPayload({ TransactionType: 'Payment', Destination: TREASURY_ADDRESS, Amount: FRAME_DROPS, Memos: framePaymentTx(account).Memos }, 'Aeterna Ledger: collection frame', { signer: account })
         : await createPayload({ TransactionType: 'SignIn' }, 'Aeterna Ledger: collection profile', { signer: account });
-    pendingColl.set(created.uuid, { kind, account, id: existing ? existing.id : null, fields, ts: Date.now(), pay: wantPay });
-    res.json({ success: true, ...created });
+    pendingColl.set(created.uuid, { kind, account, id: existing ? existing.id : null, fields, ts: Date.now(), pay: wantPay && !creditTx, creditTx });
+    res.json({ success: true, ...created, ...(creditTx ? { credit: true } : {}) });
 }
 app.post('/api/collections/save', rateLimit(60), wrap(async (req, res) => collSignRequest(req, res, 'save', typeof req.body.id === 'string' && req.body.id ? req.body.id : null)));
 app.post('/api/collections/:id/hide', rateLimit(60), wrap(async (req, res) => collSignRequest(req, res, 'hide', req.params.id)));
@@ -1192,7 +1233,7 @@ app.post('/api/broker-settle', rateLimit(30), wrap(async (req, res) => {
             // a) la oferta de compra del usuario, validada en el ledger
             let r = null;
             for (let i = 0; i < 12 && !(r && r.validated); i++) {
-                try { r = (await client.request({ command: 'tx', transaction: txHash })).result; } catch (e) { if (rippledError(e) !== 'txnNotFound') throw e; }
+                try { r = txView((await client.request({ command: 'tx', transaction: txHash })).result); } catch (e) { if (rippledError(e) !== 'txnNotFound') throw e; }
                 if (!(r && r.validated)) await sleepMs(2000);
             }
             if (!(r && r.validated)) throw new HttpError(504, 'La oferta de compra aún no aparece validada. Inténtalo en unos segundos.');
@@ -1307,7 +1348,7 @@ app.get('/api/check-status/:uuid', wrap(async (req, res) => {
         if (pcl) {                                              // perfil de colección (firma verificada del emisor)
             pendingColl.delete(req.params.uuid);
             if (pcl.account !== account) collectionError = 'La cuenta firmante no coincide.';
-            else { try { if (pcl.pay) pcl.paidTx = await verifyFramePayment(account, info.response.txid); const r = applyCollectionAction(pcl); collectionId = r.id; collectionDeleted = !!r.deleted; } catch (e) { collectionError = e.message; } }
+            else { try { if (pcl.pay) pcl.paidTx = await verifyFramePayment(account, info.response.txid); else if (pcl.creditTx) pcl.paidTx = await verifyFramePayment(account, pcl.creditTx); const r = applyCollectionAction(pcl); collectionId = r.id; collectionDeleted = !!r.deleted; } catch (e) { collectionError = e.message; } }
         }
         let claimId = null, claimError = null;
         const pc = pendingClaim.get(req.params.uuid);

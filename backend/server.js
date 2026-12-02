@@ -907,7 +907,7 @@ app.get('/api/collection-items', rateLimit(120), wrap(async (req, res) => {
 const walletProofs = new Map();       // nonce -> { account, purpose, ts }
 setInterval(() => { const now = Date.now(); for (const [k, v] of walletProofs) if (now - v.ts > 6 * 60 * 1000) walletProofs.delete(k); }, 60 * 1000).unref();
 const hexU = s => Buffer.from(String(s), 'utf8').toString('hex').toUpperCase();
-const proofTxJson = (account, nonce, purpose) => ({ TransactionType: 'AccountSet', Account: account, Fee: '12', Sequence: 0, LastLedgerSequence: 1, SigningPubKey: '',
+const proofTxJson = (account, nonce, purpose) => ({ TransactionType: 'AccountSet', Account: account, Fee: '12', Sequence: 0, LastLedgerSequence: 1,
     Memos: [{ Memo: { MemoType: hexU('aeterna/proof'), MemoData: hexU(nonce + '|' + purpose) } }] });
 app.post('/api/wallet-proof', rateLimit(60), wrap(async (req, res) => {
     const { account, purpose } = req.body || {};
@@ -1060,6 +1060,7 @@ app.post('/api/mint-batch-payload', rateLimit(20), wrap(async (req, res) => {
         return bytes.toString('hex').toUpperCase();
     });
     const { taxon, flags, transferFee } = mintParams(req.body);
+    if (req.body.wallet === 'bifrost') throw new HttpError(400, 'Bifrost no firma transacciones Batch: la web mintea un NFT por firma.');
     if ((await batchEnabled()) === false) throw new HttpError(503, 'El mint por lotes (Batch) aún no está activo en la red XRP Ledger.');
     const batch = await withClient(client => buildMintBatch(client, account, uriHex, taxon, flags, transferFee));
     await respondTx(req, res, batch, `Aeterna Ledger: batch mint ${uriHex.length} NFTs`, { options: { signer: account }, extra: { count: uriHex.length } });
@@ -1104,6 +1105,19 @@ app.post('/api/buy-nft-offer', wrap(async (req, res) => {
     if (feeDrops > 0n && maxFee !== undefined && /^\d+$/.test(String(maxFee)) && feeDrops > BigInt(maxFee)) throw new HttpError(409, 'La comisión cambió. Actualiza la página e inténtalo de nuevo.');
 
     const priceXrp = xrpl.dropsToXrp(offer.Amount);
+    if (req.body.wallet === 'bifrost' && feeDrops > 0n) {
+        // Bifrost no firma Batch (documentación oficial). Modo BROKER nativo de XRPL: el comprador firma UNA oferta de compra
+        // estándar (precio + comisión) y el servidor ejecuta la venta en una sola transacción atómica cobrando la comisión.
+        const broker = brokerWallet();
+        const canBroker = broker && !offer.Destination && offer.Owner !== broker.classicAddress && buyerAccount !== broker.classicAddress;
+        if (!canBroker) feeDrops = 0n;   // tienda propia / oferta privada / sin clave del servidor: compra directa sin comisión
+        else {
+            const total = (BigInt(offer.Amount) + feeDrops).toString();
+            return res.json({ success: true, wallet: 'bifrost', brokered: true, sellOffer: offerIndex, feeDrops: feeDrops.toString(), totalDrops: total,
+                txjson: { TransactionType: 'NFTokenCreateOffer', Account: buyerAccount, Owner: offer.Owner, NFTokenID: offer.NFTokenID, Amount: total,
+                    Expiration: Math.floor(Date.now() / 1000) - RIPPLE_EPOCH + BROKER_OFFER_TTL } });
+        }
+    }
     if (feeDrops === 0n) {
         return respondTx(req, res, { TransactionType: 'NFTokenAcceptOffer', Account: buyerAccount, NFTokenSellOffer: offerIndex },
             `Aeterna Ledger: buy NFT for ${priceXrp} XRP`, { extra: { feeDrops: '0', totalDrops: offer.Amount } });
@@ -1130,6 +1144,82 @@ async function buildBuyBatch(client, buyer, offerIndex, feeDrops) {
         ]
     };
 }
+
+/* ---------- 5b. Compra con Bifrost en modo BROKER (XLS-20 brokered sale) ----------
+   1) el comprador firma en Bifrost una oferta de COMPRA (NFTokenCreateOffer) por precio + comisión, que caduca en 15 min;
+   2) aquí se verifica en el ledger y el servidor envía NFTokenAcceptOffer con la oferta de venta + la de compra
+      y NFTokenBrokerFee = comisión. Todo ocurre en UNA transacción: o se vende y se cobra, o no pasa nada.
+   La comisión llega a la cuenta broker (MINTING_ADDRESS) y se reenvía automáticamente a TREASURY_ADDRESS. */
+const BROKER_OFFER_TTL = 15 * 60;
+const brokerInflight = new Set();
+function brokerWallet() {
+    if (!MINTING_SECRET) return null;
+    try { const w = xrpl.Wallet.fromSeed(MINTING_SECRET); return (!MINTING_ADDRESS || w.classicAddress === MINTING_ADDRESS) ? w : null; } catch (e) { return null; }
+}
+async function submitSigned(client, wallet, tx) {
+    const signed = wallet.sign(await client.autofill(tx));
+    let result = null;
+    try { result = (await client.submitAndWait(signed.tx_blob)).result; }
+    catch (e) {
+        for (let i = 0; i < 6 && !result; i++) {
+            await sleepMs(2000);
+            try { const x = await client.request({ command: 'tx', transaction: signed.hash }); if (x.result.validated) result = x.result; } catch (e2) { /* aún no */ }
+        }
+        if (!result) { const err = new Error('resultado desconocido: ' + (e && e.message)); err.txHash = signed.hash; throw err; }
+    }
+    return { hash: result.hash || signed.hash, code: (result.meta || {}).TransactionResult };
+}
+app.post('/api/broker-settle', rateLimit(30), wrap(async (req, res) => {
+    const { buyerAccount, sellOffer } = req.body || {};
+    let txHash = req.body && req.body.txHash;
+    if (!isAddr(buyerAccount)) throw new HttpError(400, 'Cuenta compradora inválida.');
+    if (!HEX64.test(sellOffer || '')) throw new HttpError(400, 'Índice de oferta de venta inválido.');
+    if (!HEX64.test(txHash || '')) throw new HttpError(400, 'Falta el hash de la oferta de compra.');
+    txHash = txHash.toUpperCase();
+    const broker = brokerWallet();
+    if (!broker) throw new HttpError(503, 'El servidor no tiene configurada la cuenta broker (MINTING_SECRET).');
+    if (brokerInflight.has(txHash)) throw new HttpError(409, 'Esta compra ya se está procesando.');
+    brokerInflight.add(txHash);
+    try {
+        return await withClient(async client => {
+            // a) la oferta de compra del usuario, validada en el ledger
+            let r = null;
+            for (let i = 0; i < 12 && !(r && r.validated); i++) {
+                try { r = (await client.request({ command: 'tx', transaction: txHash })).result; } catch (e) { if (rippledError(e) !== 'txnNotFound') throw e; }
+                if (!(r && r.validated)) await sleepMs(2000);
+            }
+            if (!(r && r.validated)) throw new HttpError(504, 'La oferta de compra aún no aparece validada. Inténtalo en unos segundos.');
+            if (r.TransactionType !== 'NFTokenCreateOffer' || r.Account !== buyerAccount || !r.meta || r.meta.TransactionResult !== 'tesSUCCESS')
+                throw new HttpError(400, 'La transacción no es una oferta de compra válida de esta cuenta.');
+            let buyIndex = r.meta.offer_id || null;
+            for (const n of r.meta.AffectedNodes || []) { const c = n.CreatedNode; if (!buyIndex && c && c.LedgerEntryType === 'NFTokenOffer') buyIndex = c.LedgerIndex; }
+            if (!buyIndex) throw new HttpError(400, 'No se encontró la oferta de compra creada.');
+            const [buy, sell] = [await getOffer(client, buyIndex), await getOffer(client, sellOffer)];
+            if (!buy) throw new HttpError(410, 'La oferta de compra ya no existe (usada, cancelada o caducada).');
+            if (!sell) throw new HttpError(410, 'La oferta de venta ya no existe: el NFT se vendió o se retiró. Tu oferta de compra caduca sola en 15 minutos.');
+            // b) comprobaciones: mismo NFT, compra en XRP de esta cuenta, venta pública vigente, comisión correcta
+            if (buy.Owner !== buyerAccount || (buy.Flags & 1) || typeof buy.Amount !== 'string') throw new HttpError(400, 'Oferta de compra inválida.');
+            if (!(sell.Flags & 1) || typeof sell.Amount !== 'string' || isExpired(sell.Expiration) || (sell.Destination && sell.Destination !== broker.classicAddress))
+                throw new HttpError(409, 'La oferta de venta ya no es válida para esta compra.');
+            if (buy.NFTokenID !== sell.NFTokenID) throw new HttpError(400, 'Las ofertas no son del mismo NFT.');
+            const fee = calcFee(sell.Amount, FEE_BPS);
+            if (BigInt(buy.Amount) < BigInt(sell.Amount) + fee) throw new HttpError(409, 'El precio cambió. Tu oferta de compra caduca sola en 15 minutos; actualiza e inténtalo de nuevo.');
+            // c) venta atómica en modo broker
+            const out = await submitSigned(client, broker, { TransactionType: 'NFTokenAcceptOffer', Account: broker.classicAddress,
+                NFTokenSellOffer: sellOffer.toUpperCase(), NFTokenBuyOffer: buyIndex, ...(fee > 0n ? { NFTokenBrokerFee: fee.toString() } : {}) });
+            if (out.code !== 'tesSUCCESS') throw new HttpError(409, `XRPL rechazó la venta (${out.code}). No se movió nada; tu oferta de compra caduca sola en 15 minutos.`);
+            // d) reenviar la comisión a la tesorería (si es otra cuenta)
+            let forwarded = null;
+            if (fee > 0n && isAddr(TREASURY_ADDRESS) && TREASURY_ADDRESS !== broker.classicAddress) {
+                try { const f = await submitSigned(client, broker, { TransactionType: 'Payment', Account: broker.classicAddress, Destination: TREASURY_ADDRESS, Amount: fee.toString(),
+                    Memos: [{ Memo: { MemoType: Buffer.from('aeterna/fee', 'utf8').toString('hex').toUpperCase(), MemoData: Buffer.from(out.hash, 'utf8').toString('hex').toUpperCase() } }] });
+                    forwarded = f.code === 'tesSUCCESS' ? f.hash : null; if (!forwarded) console.warn('[broker] reenvío de comisión:', f.code); }
+                catch (e) { console.warn('[broker] reenvío de comisión falló:', e.message); }
+            }
+            res.json({ success: true, txHash: out.hash, nftokenId: buy.NFTokenID, feeDrops: fee.toString(), forwarded });
+        });
+    } finally { brokerInflight.delete(txHash); }
+}));
 
 /* ---------- 6. PUBLICAR EN VENTA (NFTokenCreateOffer, tfSellNFToken) ---------- */
 app.post('/api/list-nft-offer', wrap(async (req, res) => {

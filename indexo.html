@@ -2186,7 +2186,7 @@
         function feeBpsFor(it) {
             if (!FEE || !it) return 0;
             let bps = CONFIG.STORE_ACCOUNTS.includes(it.owner) ? FEE.storeBps : FEE.bps;
-            if (walletType === 'bifrost' && FEE.bifrostApplies === false) bps = 0;
+            if (walletType === 'bifrost' && (FEE.bifrostApplies === false || CONFIG.STORE_ACCOUNTS.includes(it.owner))) bps = 0;   // Bifrost: venta de la tienda sin comisión (el broker no puede ser el vendedor)
             if (connectedAccount && FEE.treasury && connectedAccount === FEE.treasury) bps = 0;
             return bps || 0;
         }
@@ -2218,7 +2218,7 @@
                 const description = feeDrops > 0n
                     ? T('scanToBuyFee', { title: it.title, price: l.xrp, fee: dropsToXrp(feeDrops.toString()), total: dropsToXrp((BigInt(l.drops) + feeDrops).toString()) })
                     : T('scanToBuy', { title: it.title, price: l.xrp });
-                const signed = await signTx({
+                const signed = await (walletType === 'bifrost' ? bifrostBuy : signTx)({
                     endpoint: '/api/buy-nft-offer',
                     body: { buyerAccount: connectedAccount, nftokenId: id, priceXRP: l.xrp, amountDrops: l.drops, ownerAccount: l.owner, offerIndex: l.index, sellOfferIndex: l.index, ...(FEE ? { maxFeeDrops: feeDrops.toString() } : {}) },
                     description,
@@ -2233,7 +2233,6 @@
                 if (out.ok) alchemyAfterTrade(id);
             } catch (e) {
                 reportError(e);
-                if (walletType === 'bifrost' && e && e.code === 'bifrost' && feeBpsFor(nftIndex.get(id)) > 0) showToast(T('feeBifrostHint'), 'warning');
             }
         }
 
@@ -2386,7 +2385,7 @@
             const entry = incoming.items.find(x => x.it.nftokenId === id && x.offerIndex === offerIndex);
             if (!entry) return;
             try {
-                const signed = await signTx({
+                const signed = await (walletType === 'bifrost' ? bifrostBuy : signTx)({
                     endpoint: '/api/buy-nft-offer',
                     body: { buyerAccount: connectedAccount, nftokenId: id, offerIndex, sellOfferIndex: offerIndex, priceXRP: '0', amountDrops: '0', ownerAccount: entry.from },
                     description: T('scanToAccept', { title: entry.it.title, from: short(entry.from) })
@@ -2647,6 +2646,10 @@
             } catch (e) {
                 if (e instanceof FlowError) throw e;
                 if (e && (e.code === 5000 || /reject|denied|cancel/i.test(e.message || ''))) throw new FlowError('rejected');
+                if (e && (e.code === -32602 || /invalid\s*params|unsupported transaction/i.test(e.message || ''))) {
+                    console.error('[bifrost] tx_json rechazado por la billetera:', txjson, e);
+                    throw new FlowError('bifrost', T('bifrostInvalidParams', { type: (txjson && txjson.TransactionType) || '?', msg: ((e && e.message) || '') + (e && e.data ? ' · ' + (typeof e.data === 'string' ? e.data : JSON.stringify(e.data)) : '') }));
+                }
                 throw new FlowError('bifrost', isRelayError(e) ? T('bifrostRelayRetry') : ((e && e.message) || String(e)));
             } finally { wc.cancelSign = null; show('bifrost-sign-modal', false); }
         }
@@ -2660,6 +2663,25 @@
                 return bifrostSign(data.txjson, description);
             }
             return signWithXaman({ endpoint, body, description, summary });
+        }
+
+        // Compra con Bifrost: si hay comisión, el servidor devuelve una OFERTA DE COMPRA (modo broker de XRPL) que se firma
+        // y después el servidor ejecuta la venta atómica. Sin comisión: NFTokenAcceptOffer directo, igual que antes.
+        async function bifrostBuy({ endpoint, body, description }) {
+            const { res, data } = await backendFetch(endpoint, { method: 'POST', body: { ...body, wallet: 'bifrost' } });
+            if (!res.ok || !data.txjson) throw new FlowError('backend', data.error || `HTTP ${res.status}`);
+            if (!data.brokered) return bifrostSign(data.txjson, description);
+            const signed = await bifrostSign(data.txjson, T('brokerSignDesc', { total: dropsToXrp(data.totalDrops) }));
+            if (!signed.txHash) throw new FlowError('bifrost', T('brokerNoHash'));
+            showToast(T('brokerSettling'), 'info');
+            try {
+                const r = await backendFetch('/api/broker-settle', { method: 'POST', body: { buyerAccount: connectedAccount, sellOffer: data.sellOffer, txHash: signed.txHash }, retry: false, timeout: 90000 });
+                if (!r.res.ok || !r.data.success) throw new FlowError('backend', r.data.error || `HTTP ${r.res.status}`);
+                return { account: connectedAccount, txHash: r.data.txHash, response: r.data };
+            } catch (e) {
+                if (e instanceof FlowError && e.code === 'backend') throw e;
+                return { account: connectedAccount, txHash: null };   // red caída: se comprueba el dueño en el ledger
+            }
         }
 
         async function refreshBalance() {
@@ -3486,6 +3508,15 @@
             zh: { myCollTitle: '我的合集', myCollSub: '您创建的合集页面。隐藏的合集不再出现在市场目录中，其 NFT 不受影响。', myCollHidden: '已隐藏', myCollHide: '隐藏合集', myCollShow: '显示合集', myCollEdit: '编辑合集', myCollDelete: '删除合集', myCollView: '查看', myCollEmpty: '您还没有创建任何合集页面。', myCollNoPage: '尚无合集页面的 NFT 分组', myCollCreate: '创建页面', myCollTaxons: '{n} 个编号', collHideConfirm: '要在市场目录中隐藏此合集吗？其 NFT 和挂单保持不变，您可以随时重新显示。', collHiddenMsg: '合集已从市场隐藏。', collShownMsg: '合集已重新显示。' },
             ru: { myCollTitle: 'Мои коллекции', myCollSub: 'Созданные вами страницы коллекций. Скрытые коллекции исчезают из каталога Маркетплейса; их NFT не меняются.', myCollHidden: 'Скрыта', myCollHide: 'Скрыть коллекцию', myCollShow: 'Показать коллекцию', myCollEdit: 'Изменить коллекцию', myCollDelete: 'Удалить коллекцию', myCollView: 'Открыть', myCollEmpty: 'Вы ещё не создали ни одной страницы коллекции.', myCollNoPage: 'Ваши группы NFT без страницы коллекции', myCollCreate: 'Создать страницу', myCollTaxons: 'номеров: {n}', collHideConfirm: 'Скрыть эту коллекцию из каталога Маркетплейса? Её NFT и лоты не изменятся, показать её снова можно в любой момент.', collHiddenMsg: 'Коллекция скрыта из Маркетплейса.', collShownMsg: 'Коллекция снова видна.' }
         };
+        const NEWKEYS4 = {
+            en: { bifrostInvalidParams: 'Bifrost refused the {type} transaction ({msg}). Update Bifrost Wallet to the latest version from the App Store / Google Play and try again.', brokerSignDesc: 'Sign a buy offer of {total} XRP (price + fee). The purchase is completed on XRPL in one atomic step; the offer expires in 15 minutes.', brokerSettling: 'Offer signed. Completing the purchase on XRPL…', brokerNoHash: 'The wallet did not return the transaction hash.' },
+            es: { bifrostInvalidParams: 'Bifrost rechazó la transacción {type} ({msg}). Actualiza Bifrost Wallet a la última versión desde App Store / Google Play e inténtalo de nuevo.', brokerSignDesc: 'Firma una oferta de compra de {total} XRP (precio + comisión). La compra se completa en XRPL en un solo paso atómico; la oferta caduca en 15 minutos.', brokerSettling: 'Oferta firmada. Completando la compra en XRPL…', brokerNoHash: 'La billetera no devolvió el hash de la transacción.' },
+            ja: { bifrostInvalidParams: 'Bifrost が {type} トランザクションを拒否しました（{msg}）。App Store / Google Play で Bifrost Wallet を最新版に更新して再試行してください。', brokerSignDesc: '{total} XRP（価格＋手数料）の購入オファーに署名してください。購入は XRPL 上で一括して完了し、オファーは15分で失効します。', brokerSettling: 'オファーに署名しました。XRPL で購入を完了しています…', brokerNoHash: 'ウォレットがトランザクションハッシュを返しませんでした。' },
+            ko: { bifrostInvalidParams: 'Bifrost가 {type} 트랜잭션을 거부했습니다 ({msg}). App Store / Google Play에서 Bifrost Wallet을 최신 버전으로 업데이트한 뒤 다시 시도하세요.', brokerSignDesc: '{total} XRP(가격 + 수수료) 구매 오퍼에 서명하세요. 구매는 XRPL에서 한 번에 원자적으로 완료되며 오퍼는 15분 후 만료됩니다.', brokerSettling: '오퍼 서명 완료. XRPL에서 구매를 완료하는 중…', brokerNoHash: '지갑이 트랜잭션 해시를 반환하지 않았습니다.' },
+            zh: { bifrostInvalidParams: 'Bifrost 拒绝了 {type} 交易（{msg}）。请在 App Store / Google Play 将 Bifrost Wallet 更新到最新版本后重试。', brokerSignDesc: '请签署 {total} XRP（价格 + 手续费）的购买报价。购买在 XRPL 上一次性原子完成；报价 15 分钟后失效。', brokerSettling: '报价已签署，正在 XRPL 上完成购买…', brokerNoHash: '钱包未返回交易哈希。' },
+            ru: { bifrostInvalidParams: 'Bifrost отклонил транзакцию {type} ({msg}). Обновите Bifrost Wallet до последней версии в App Store / Google Play и попробуйте снова.', brokerSignDesc: 'Подпишите предложение покупки на {total} XRP (цена + комиссия). Покупка завершается в XRPL одним атомарным шагом; предложение истекает через 15 минут.', brokerSettling: 'Предложение подписано. Завершаем покупку в XRPL…', brokerNoHash: 'Кошелёк не вернул хэш транзакции.' }
+        };
+        for (const l in NEWKEYS4) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS4[l]);
         for (const l in NEWKEYS3) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS3[l]);
         for (const l in NEWKEYS2) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS2[l]);
         for (const l in NEWKEYS) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS[l]);
@@ -5541,6 +5572,7 @@
         function planBatches(total) {
             if (!Number.isInteger(total) || total < 1) return [];
             if (total === 1) return [1];
+            if (walletType === 'bifrost') return Array.from({ length: total }, () => 1);   // Bifrost no firma Batch: un NFT por firma
             const n = Math.ceil(total / MINT_BATCH_MAX), base = Math.floor(total / n), rem = total % n;
             return Array.from({ length: n }, (_, i) => base + (i < rem ? 1 : 0));
         }

@@ -2742,7 +2742,7 @@
             const tx_list = txjsons.map(tx_json => ({ tx_json }));
             try {
                 const call = ext ? joeyCall(p, 'signTransactionBulk', { tx_list, submit: true, account: connectedAccount })
-                    : client.request({ topic: session.topic, chainId: WC_CHAIN, request: { method: 'xrpl_signTransactionBulk', params: { tx_list, submit: true } } });
+                    : client.request({ topic: session.topic, chainId: WC_CHAIN, request: { method: 'xrpl_signTransactionBulk', params: { txns: txjsons, submit: true } } });   // app móvil: 'txns' con transacciones sin envolver (docs Joey)
                 const r = await Promise.race([call, cancelP, timeoutP]);
                 const arr = Array.isArray(r) ? r : ((r && (r.tx_list || r.results || r.signedTxs || r.transactions)) || []);
                 const hashes = arr.map(x => x && (x.hash || (x.tx_json && x.tx_json.hash))).filter(Boolean);

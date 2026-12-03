@@ -175,6 +175,7 @@
                     <button onclick="filterCategory('Art & Creation', 'store', this)" class="cat-chip px-4 py-2 rounded-xl" id="chip-store-art">🎨 Art & Creation</button>
                 </div>
             </div>
+            <div id="coll-strip-store"></div>
             <div class="flex flex-col sm:flex-row gap-2.5 font-ui text-xs" data-toolbar="store">
                 <input id="search-store" type="search" autocomplete="off" spellcheck="false" oninput="onBrowseInput('store')" class="flex-1 min-w-0 bg-obsidian-card border border-obsidian-border rounded-lg px-3.5 py-2.5 text-slate-200 placeholder-slate-500 hover:border-obsidian-gold/40 focus:border-obsidian-gold outline-none transition">
                 <select id="coll-store" onchange="onCollectionFilter('store')" class="sm:w-72 bg-obsidian-card border border-obsidian-border text-slate-300 py-2.5 px-3 rounded-lg outline-none cursor-pointer hover:border-obsidian-gold/40 transition"><option value="ALL"></option></select>
@@ -3120,7 +3121,8 @@
         /* ===== PÁGINA DE COLECCIÓN (banner, logo, redes, elementos que no desaparecen) ===== */
         let collPage = null, collTok = 0, collFormState = { taxons: null, loading: false };
         const collT = Date.now();
-        let marketView = 'nft';
+        let marketView = 'nft', storeView = 'nft';
+        const isOfficialIssuer = a => !!a && (CONFIG.STORE_ACCOUNTS || []).includes(a);   // colecciones oficiales = emitidas por la cuenta de mint (Store)
         const FRAME_PRESETS = [
             { id: 'insta', name: 'Instagram', colors: ['#feda75', '#fa7e1e', '#d62976', '#962fbf', '#4f5bd5'] },
             { id: 'sunset', name: 'Sunset', colors: ['#ff9a3c', '#ff3d77', '#7a2cff'] },
@@ -3277,18 +3279,23 @@
         function onCollListedOnly() { if (!collPage) return; collPage.listedOnly = document.getElementById('coll-listed-only').checked; renderCollectionPage(); }
         /* --- Marketplace: conmutador NFTs / Colecciones + tarjetas de colección --- */
         function setMarketView(v) { marketView = v === 'coll' ? 'coll' : 'nft'; state.market.page = 1; renderCollStrip(); renderMarketplace(); }
+        function setStoreView(v) { storeView = v === 'coll' ? 'coll' : 'nft'; state.store.page = 1; renderCollStrip(); renderStore(); }
         function renderCollStrip() {
-            const box = document.getElementById('coll-strip-market'); if (!box) return;
-            const seg = (v, lbl) => `<button type="button" data-action="market-view" data-id="${v}" aria-pressed="${marketView === v}" class="px-4 py-2 text-xs font-ui font-semibold rounded-lg transition ${marketView === v ? 'bg-obsidian-gold text-black' : 'text-slate-300 hover:text-white'}">${esc(lbl)}</button>`;
-            const html = `<div class="flex flex-wrap items-center justify-between gap-3"><div class="inline-flex p-1 gap-1 rounded-xl bg-obsidian-card border border-obsidian-border" role="group" aria-label="${esc(T('viewNfts') + ' / ' + T('viewCollections'))}">${seg('nft', T('viewNfts'))}${seg('coll', T('viewCollections'))}</div>
-                <button type="button" data-action="coll-new" class="text-[11px] font-ui font-semibold text-obsidian-gold border border-obsidian-gold/40 rounded-lg px-3 py-2 hover:bg-obsidian-gold/10 transition">${esc(T('collNew'))}</button></div>`;
-            if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
+            const strip = (sec, view, canCreate) => {
+                const box = document.getElementById('coll-strip-' + sec); if (!box) return;
+                const seg = (v, lbl) => `<button type="button" data-action="${sec}-view" data-id="${v}" aria-pressed="${view === v}" class="px-4 py-2 text-xs font-ui font-semibold rounded-lg transition ${view === v ? 'bg-obsidian-gold text-black' : 'text-slate-300 hover:text-white'}">${esc(lbl)}</button>`;
+                const html = `<div class="flex flex-wrap items-center justify-between gap-3"><div class="inline-flex p-1 gap-1 rounded-xl bg-obsidian-card border border-obsidian-border" role="group" aria-label="${esc(T('viewNfts') + ' / ' + T('viewCollections'))}">${seg('nft', T('viewNfts'))}${seg('coll', T('viewCollections'))}</div>
+                    ${canCreate ? `<button type="button" data-action="coll-new" class="text-[11px] font-ui font-semibold text-obsidian-gold border border-obsidian-gold/40 rounded-lg px-3 py-2 hover:bg-obsidian-gold/10 transition">${esc(T('collNew'))}</button>` : ''}</div>`;
+                if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
+            };
+            strip('market', marketView, true);
+            strip('store', storeView, isOfficialIssuer(connectedAccount));   // en Store solo la cuenta oficial crea colecciones
         }
-        function marketCollections() {
+        function collGroups(items, profOk) {
             const groups = new Map(), all = [...nftIndex.values()];
             const add = (ci, it) => { let g = groups.get(ci.key); if (!g) { g = { key: ci.key, ci, items: [] }; groups.set(ci.key, g); } if (it) g.items.push(it); };
-            for (const n of state.market.items) { if (!n.listing) continue; const ci = collInfo(n); if (ci && !(ci.profile && ci.profile.hidden)) add(ci, n); }
-            for (const prof of collReg.list) if (!prof.hidden) add({ key: 'c:' + prof.id, name: prof.name, issuer: prof.issuer, taxon: prof.taxons[0], profile: prof });
+            for (const n of items) { if (!n.listing) continue; const ci = collInfo(n); if (ci && !(ci.profile && ci.profile.hidden)) add(ci, n); }
+            for (const prof of collReg.list) if (!prof.hidden && profOk(prof)) add({ key: 'c:' + prof.id, name: prof.name, issuer: prof.issuer, taxon: prof.taxons[0], profile: prof });
             const out = [];
             for (const g of groups.values()) {
                 const known = all.filter(n => { const ci = collInfo(n); return ci && ci.key === g.key; });
@@ -3301,12 +3308,15 @@
             }
             return out;
         }
+        // Store: solo colecciones oficiales (emisor = cuenta de mint). Marketplace: todas, incluidas las oficiales (reventas).
+        const storeCollections = () => collGroups(state.store.items, p => isOfficialIssuer(p.issuer)).filter(g => isOfficialIssuer(g.ci.issuer));
+        function marketCollections() { return collGroups(state.market.items, () => true); }
         function collectionCard(g) {
             const prof = g.ci.profile, art = collArt(g.key, prof), hue = collHue(g.key), fcss = frameCss(prof && prof.frame);
             const issuer = g.ci.issuer;
             const bg = `linear-gradient(135deg, hsl(${hue} 55% 22%), hsl(${(hue + 60) % 360} 60% 12%))`;
             const bImg = art.banner ? collImg(art.banner, 'absolute inset-0 w-full h-full object-cover' + (art.derived ? ' blur-md scale-110 opacity-70' : ''), '') : '';
-            const banner = `<div class="coll-banner relative h-28 overflow-hidden ${fcss ? 'rounded-[.7rem]' : ''}" style="background-image: ${bg}">${bImg}<span class="absolute top-2.5 right-2.5 bg-obsidian-dark/85 backdrop-blur text-obsidian-gold text-[10px] font-mono px-2 py-0.5 rounded border border-obsidian-gold/30">${esc(g.cat || T('uncategorized'))}</span></div>`;
+            const banner = `<div class="coll-banner relative h-28 overflow-hidden ${fcss ? 'rounded-[.7rem]' : ''}" style="background-image: ${bg}">${bImg}${isOfficialIssuer(issuer) ? `<span class="absolute top-2.5 left-2.5 bg-obsidian-gold text-black text-[10px] font-ui font-bold uppercase tracking-wider px-2 py-0.5 rounded">${esc(T('collOfficial'))}</span>` : ''}<span class="absolute top-2.5 right-2.5 bg-obsidian-dark/85 backdrop-blur text-obsidian-gold text-[10px] font-mono px-2 py-0.5 rounded border border-obsidian-gold/30">${esc(g.cat || T('uncategorized'))}</span></div>`;
             const logo = art.logo ? collImg(art.logo, 'w-full h-full object-cover', g.name) : `<span class="text-lg font-semibold text-white">${esc(g.name.trim().charAt(0).toUpperCase())}</span>`;
             const div = document.createElement('div');
             div.className = 'bg-obsidian-card border border-obsidian-border rounded-xl overflow-hidden hover:border-obsidian-gold/50 transition duration-300 flex flex-col justify-between';
@@ -3318,18 +3328,21 @@
                 <button type="button" data-action="coll-page" data-id="${esc(g.key)}" class="bg-obsidian-border hover:bg-slate-800 text-slate-200 font-medium px-3 py-1.5 rounded-lg text-[11px] transition">${esc(T('collViewBtn'))}</button></div>`;
             return div;
         }
-        function renderMarketCollections() {
-            const container = document.getElementById('market-grid'); if (!container) return;
-            updateStatus('market'); updateClearButton('market');
-            const cs = document.getElementById('coll-market'); if (cs) cs.classList.add('hidden');
-            const terms = queryTerms(browse.market.q), f = activeFilterMarket;
-            let list = marketCollections().filter(g => (f === 'ALL' || g.cats.includes(f)) && (!terms.length || terms.every(x => foldText([g.name, g.ci.issuer, g.cat].join(' ')).includes(x))));
-            list.sort((a, b) => (!!(b.ci.profile && b.ci.profile.verified) - !!(a.ci.profile && a.ci.profile.verified)) || (!!(b.ci.profile && b.ci.profile.frame) - !!(a.ci.profile && a.ci.profile.frame)) || b.count - a.count || a.name.localeCompare(b.name));
+        function renderCollectionsView(sec) {
+            const isStore = sec === 'store';
+            const container = document.getElementById(sec + '-grid'); if (!container) return;
+            updateStatus(sec); updateClearButton(sec);
+            const cs = document.getElementById('coll-' + sec); if (cs) cs.classList.add('hidden');
+            const terms = queryTerms(browse[sec].q), f = isStore ? activeFilterStore : activeFilterMarket;
+            let list = (isStore ? storeCollections() : marketCollections()).filter(g => (f === 'ALL' || g.cats.includes(f)) && (!terms.length || terms.every(x => foldText([g.name, g.ci.issuer, g.cat].join(' ')).includes(x))));
+            list.sort((a, b) => (!!(b.ci.profile && b.ci.profile.verified) - !!(a.ci.profile && a.ci.profile.verified)) || (isOfficialIssuer(b.ci.issuer) - isOfficialIssuer(a.ci.issuer)) || (!!(b.ci.profile && b.ci.profile.frame) - !!(a.ci.profile && a.ci.profile.frame)) || b.count - a.count || a.name.localeCompare(b.name));
             container.innerHTML = '';
-            if (!list.length) { container.innerHTML = state.market.loading ? `<div class="col-span-full flex justify-center py-12"><div class="spinner"></div></div>` : emptyBox(T('collNone')); renderPager('market', 0); return; }
-            paginate('market', list).forEach(g => container.appendChild(collectionCard(g)));
-            renderPager('market', list.length);
+            if (!list.length) { container.innerHTML = state[sec].loading ? `<div class="col-span-full flex justify-center py-12"><div class="spinner"></div></div>` : emptyBox(T(isStore ? 'collNoneStore' : 'collNone')); renderPager(sec, 0); return; }
+            paginate(sec, list).forEach(g => container.appendChild(collectionCard(g)));
+            renderPager(sec, list.length);
         }
+        function renderMarketCollections() { renderCollectionsView('market'); }
+        function renderStoreCollections() { renderCollectionsView('store'); }
         /* --- Crear / editar el perfil (solo el emisor, firma SignIn con Xaman) --- */
         function closeCollectionFormUi() { const w = document.getElementById('coll-form-wrap'); if (w) { w.classList.add('hidden'); w.innerHTML = ''; } if (collPage) collPage.editing = false; }
         function closeCollectionForm() { closeCollectionFormUi(); if (collPage && !collPage.key) switchTab(collPage.from || 'market'); }
@@ -3654,6 +3667,15 @@
             ru: { frameCreditFound: 'Найден уже сделанный, но не применённый платёж за рамку. Он будет использован сейчас, без повторного списания.', frameCreditSign: 'Подпишите, чтобы применить прежний платёж за рамку (без повторного списания, в леджер ничего не отправляется).', collLogoHint: 'Квадрат 400 × 400 px (мин. 350). JPG, PNG или WebP, до 1 МБ. Углы скругляются — держите объект по центру.', collBannerHint: '1500 × 500 px (3:1). JPG, PNG или WebP, до 2 МБ. На небольших экранах края обрезаются — текст и важные детали держите в центральной горизонтальной полосе.' }
         };
         for (const l in NEWKEYS6) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS6[l]);
+        const NEWKEYS8 = {
+            en: { collOfficial: 'Official', collNoneStore: 'No official collections yet.' },
+            es: { collOfficial: 'Oficial', collNoneStore: 'Aún no hay colecciones oficiales.' },
+            ja: { collOfficial: '公式', collNoneStore: '公式コレクションはまだありません。' },
+            ko: { collOfficial: '공식', collNoneStore: '아직 공식 컬렉션이 없습니다.' },
+            zh: { collOfficial: '官方', collNoneStore: '暂无官方合集。' },
+            ru: { collOfficial: 'Официальная', collNoneStore: 'Официальных коллекций пока нет.' }
+        };
+        for (const l in NEWKEYS8) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS8[l]);
         for (const l in NEWKEYS2) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS2[l]);
         for (const l in NEWKEYS) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS[l]);
         EXTRA_I18N.en = Object.assign(EXTRA_I18N.en || {}, { collBack: '← Back', collItems: 'Items', collListed: 'For sale', collFloor: 'Floor', collOwners: 'Owners', collBy: 'Created by', collVerified: 'Verified collection', collEdit: 'Edit collection page', collCustomize: 'Create official page', collNew: '＋ Create collection page', collFeatured: 'Collections', collSearch: 'Search in this collection…', collListedOnly: 'For sale only', collEmpty: 'No items found in this collection yet.', collNotForSale: 'Not for sale', collLoading: 'Loading collection…', collTruncated: 'Showing the first {n} items.', collAutoNote: 'Grouped automatically by name. The issuer can create an official page with banner, logo and links.', collFormNew: 'Create collection page', collFormEdit: 'Edit collection page', collFormIntro: 'Group several of your NFTs under one collection with its own page, banner and links. Only the issuer wallet can create or edit it. You sign in with Xaman; no payment is made.', collName: 'Collection name', collDesc: 'Description', collTaxons: 'Collection numbers (taxons) included', collTaxonsHint: 'Tick every number that belongs to this collection: all their NFTs are grouped together, even if they were minted separately.', collTaxonExtra: 'Other numbers (comma-separated)', collNoTaxons: 'No NFTs found for your wallet as issuer. Type the numbers manually.', collLogo: 'Logo (CID or ipfs://…)', collBanner: 'Banner (CID or ipfs://…, wide image)', collSave: 'Sign & save', collCancel: 'Cancel', collDelete: 'Delete page', collDeleteConfirm: 'Delete this collection page? Your NFTs are not affected.', collSaved: 'Collection page saved.', collDeleted: 'Collection page deleted.', collSign: 'Sign in to save your collection page (no payment).', collJoey: 'Collection pages currently require Xaman.', collVerify: 'Mark as verified', collUnverify: 'Remove verification', collNotYours: 'Only the issuer can edit this collection.', collNameReq: 'Enter a collection name.', collTaxonReq: 'Choose at least one valid collection number.' });
@@ -3719,7 +3741,7 @@
             paginate(sec, items).forEach(n => container.appendChild(listingCard(n, sec)));
             renderPager(sec, items.length);
         }
-        function renderStore() { renderListSection('store', 'store-grid', activeFilterStore, 'sort-select-store', 'noStore'); }
+        function renderStore() { if (storeView === 'coll') return renderStoreCollections(); { const cs = document.getElementById('coll-store'); if (cs) cs.classList.remove('hidden'); } renderListSection('store', 'store-grid', activeFilterStore, 'sort-select-store', 'noStore'); }
         function renderMarketplace() { if (marketView === 'coll') return renderMarketCollections(); const cs = document.getElementById('coll-market'); if (cs) cs.classList.remove('hidden'); renderListSection('market', 'market-grid', activeFilterMarket, 'sort-select-market', 'noMarket'); }
         function renderMyHoldings() {
             renderMyCollections();
@@ -4201,6 +4223,7 @@
                 case 'coll-delete': deleteCollection(); break;
                 case 'coll-verify': verifyCollection(); break;
                 case 'market-view': setMarketView(id); break;
+                case 'store-view': setStoreView(id); break;
                 case 'mycoll-view': openCollectionPage('c:' + id, 'mynfts'); break;
                 case 'mycoll-edit': openCollectionForm(id); break;
                 case 'mycoll-hide': toggleCollectionHidden(id); break;

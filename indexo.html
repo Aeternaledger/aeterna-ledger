@@ -316,6 +316,7 @@
                             <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="mintCollectionImage"></span><input id="mint-collection-image" type="text" autocomplete="off" spellcheck="false" placeholder="ipfs://bafy..." oninput="mintRecalc()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs font-mono text-white focus:border-obsidian-gold outline-none"></label>
                             <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="mintCollectionSite"></span><input id="mint-collection-site" type="url" placeholder="https://" oninput="mintRecalc()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs font-mono text-white focus:border-obsidian-gold outline-none"></label>
                         </div>
+                        <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="mintCollectionFamily"></span><input id="mint-collection-family" type="text" maxlength="80" autocomplete="off" data-i18n-ph="mintCollectionFamilyPh" oninput="mintRecalc()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs text-white focus:border-obsidian-gold outline-none"><span class="block text-[10px] text-slate-500" data-i18n="mintCollectionFamilyHint"></span></label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="mintExternal"></span><input id="mint-external" type="url" placeholder="https://" oninput="mintRecalc()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs font-mono text-white focus:border-obsidian-gold outline-none"></label>
                             <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="mintCreator"></span><input id="mint-creator" type="text" maxlength="80" oninput="mintRecalc()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs font-mono text-white focus:border-obsidian-gold outline-none"></label>
@@ -543,8 +544,8 @@
                     <a href="#about" data-action="open-about" id="footer-about-link" class="text-obsidian-gold hover:underline underline-offset-4">About</a>
                 </div>
                 <div class="flex items-center gap-2.5">
-                    <a id="social-x" href="https://x.com/" target="_blank" rel="noopener noreferrer" aria-label="Aeterna Ledger on X" class="w-9 h-9 rounded-full border border-obsidian-border flex items-center justify-center text-slate-400 hover:text-white hover:border-obsidian-gold/60 transition"><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12.6.75h2.454l-5.36 6.142L16 15.25h-4.937l-3.867-5.07-4.425 5.07H.316l5.733-6.57L0 .75h5.063l3.495 4.633L12.601.75Zm-.86 13.028h1.36L4.323 2.145H2.865z"/></svg></a>
-                    <a id="social-ig" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Aeterna Ledger on Instagram" class="w-9 h-9 rounded-full border border-obsidian-border flex items-center justify-center text-slate-400 hover:text-white hover:border-obsidian-gold/60 transition"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.2"/><circle cx="12" cy="12" r="4.1"/><circle cx="17.3" cy="6.7" r="1.15" fill="currentColor" stroke="none"/></svg></a>
+                    <a id="social-x" href="https://x.com/aeternaledger" target="_blank" rel="noopener noreferrer" aria-label="Aeterna Ledger on X" class="w-9 h-9 rounded-full border border-obsidian-border flex items-center justify-center text-slate-400 hover:text-white hover:border-obsidian-gold/60 transition"><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12.6.75h2.454l-5.36 6.142L16 15.25h-4.937l-3.867-5.07-4.425 5.07H.316l5.733-6.57L0 .75h5.063l3.495 4.633L12.601.75Zm-.86 13.028h1.36L4.323 2.145H2.865z"/></svg></a>
+                    <a id="social-ig" href="https://www.instagram.com/aeternaledger/" target="_blank" rel="noopener noreferrer" aria-label="Aeterna Ledger on Instagram" class="w-9 h-9 rounded-full border border-obsidian-border flex items-center justify-center text-slate-400 hover:text-white hover:border-obsidian-gold/60 transition"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.2"/><circle cx="12" cy="12" r="4.1"/><circle cx="17.3" cy="6.7" r="1.15" fill="currentColor" stroke="none"/></svg></a>
                 </div>
             </div>
         </div>
@@ -1166,7 +1167,7 @@
             // Aviso legal y pie de página. Completa ENTITY / CONTACT_EMAIL / JURISDICTION cuando los tengas (si están vacíos no se muestran).
             // TRADEMARK: usa '™' mientras la marca NO esté registrada; cambia a '®' solo cuando lo esté.
             LEGAL: { ENTITY: '', CONTACT_EMAIL: '', JURISDICTION: '', LAST_UPDATED: '2026-11-12', TRADEMARK: '™' },
-            SOCIAL: { X: 'https://x.com/', INSTAGRAM: 'https://www.instagram.com/' },   // reemplaza por tus perfiles cuando existan
+            SOCIAL: { X: 'https://x.com/aeternaledger', INSTAGRAM: 'https://www.instagram.com/aeternaledger/' },
             ROWS_PER_PAGE: 4,                 // filas de NFTs por página (4 columnas en escritorio)
             MAX_NFTS_SCAN: 800,               // límite de NFTs revisados por lista
             CONCURRENCY: 6,                   // consultas simultáneas a XRPL
@@ -3634,6 +3635,15 @@
             ru: { walletJoeyDesc: 'Приложение на телефоне (QR или прямая ссылка) или расширение браузера.', joeyScanTitle: 'Подключить Joey Wallet', joeySteps: 'Откройте Joey на телефоне, нажмите кнопку сканирования, отсканируйте этот код и одобрите подключение.', joeyCopy: 'Скопировать ссылку подключения', joeyLoading: 'Готовим защищённое подключение…', joeySignTitle: 'Подтвердите в Joey Wallet', joeySignDesc: 'Проверьте и одобрите запрос в Joey Wallet.', joeySignWarn: 'Если вы отменили здесь, отклоните запрос и в Joey.', joeyError: 'Ошибка Joey: {msg}', joeyNoXrpl: 'Joey не предоставил аккаунт XRPL.', joeyNoSig: 'Joey не вернул подпись.', walletNotConfigured: 'Мобильный Joey ещё не включён (нет Project ID WalletConnect). Расширение браузера работает.', joeyInvalidParams: 'Joey отклонил транзакцию {type} ({msg}). Обновите Joey Wallet до последней версии и попробуйте снова.', joeyExtBtn: 'Подключить через расширение Joey', joeyOr: 'или используйте приложение Joey на телефоне', joeyAppBtn: 'Открыть приложение Joey', joeyGet: 'Ещё нет Joey?', joeyBadge: 'Приложение · Расширение', joeyExtMissing: 'Расширение Joey в этом браузере не найдено. Установите его с joeywallet.xyz или используйте приложение Joey.', joeyWrongNetwork: 'Переключите Joey на XRPL Mainnet и попробуйте снова.', joeyReconnect: 'кошелёк больше не авторизует этот сайт, подключитесь снова', joeyBatchNotApplied: 'Пакет был отменён в XRPL: ничего не применено. NFT и средства не перемещались, кроме сетевой комиссии.', joeyBulkFailed: 'Транзакция {n} из {t} не прошла ({msg}). Предыдущие применены; проверьте Holdings.' }
         };
         for (const l in NEWKEYS5) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS5[l]);
+        const NEWKEYS7 = {
+            en: { mintCollectionFamily: 'Collection family / brand (optional)', mintCollectionFamilyPh: 'e.g. Aeterna Ledger', mintCollectionFamilyHint: 'The larger group or brand the collection belongs to. Saved as collection.family in the metadata.' },
+            es: { mintCollectionFamily: 'Familia / marca de la colección (opcional)', mintCollectionFamilyPh: 'p. ej. Aeterna Ledger', mintCollectionFamilyHint: 'El grupo mayor o la marca a la que pertenece la colección. Se guarda como collection.family en los metadatos.' },
+            ja: { mintCollectionFamily: 'コレクションのファミリー / ブランド（任意）', mintCollectionFamilyPh: '例: Aeterna Ledger', mintCollectionFamilyHint: 'コレクションが属する上位グループやブランド。メタデータの collection.family に保存されます。' },
+            ko: { mintCollectionFamily: '컬렉션 패밀리 / 브랜드 (선택)', mintCollectionFamilyPh: '예: Aeterna Ledger', mintCollectionFamilyHint: '컬렉션이 속한 상위 그룹 또는 브랜드입니다. 메타데이터에 collection.family로 저장됩니다.' },
+            zh: { mintCollectionFamily: '合集系列 / 品牌（可选）', mintCollectionFamilyPh: '例如 Aeterna Ledger', mintCollectionFamilyHint: '合集所属的上级系列或品牌，会以 collection.family 保存在元数据中。' },
+            ru: { mintCollectionFamily: 'Семейство / бренд коллекции (необязательно)', mintCollectionFamilyPh: 'напр. Aeterna Ledger', mintCollectionFamilyHint: 'Более крупная группа или бренд, к которому относится коллекция. Сохраняется в метаданных как collection.family.' }
+        };
+        for (const l in NEWKEYS7) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS7[l]);
         for (const l in NEWKEYS3) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS3[l]);
         const NEWKEYS6 = {
             en: { frameCreditFound: 'We found a frame payment you already made that was not applied yet. It will be used now, with no new charge.', frameCreditSign: 'Sign to apply your earlier frame payment (no new charge, nothing is sent to the ledger).', collLogoHint: 'Square, 400 × 400 px (min. 350). JPG, PNG or WebP, under 1 MB. Shown with rounded corners: keep the subject centred.', collBannerHint: '1500 × 500 px (3:1). JPG, PNG or WebP, under 2 MB. The edges are cropped on smaller screens: keep text and key details in the central horizontal band.' },
@@ -5197,21 +5207,26 @@
             const image = safeNorm(mel('mint-image').value), video = safeNorm(mel('mint-video').value);
             const name = mel('mint-name').value.trim(), desc = mel('mint-desc').value.trim(), cat = mel('mint-category').value;
             const ext = mel('mint-external').value.trim(), creator = mel('mint-creator').value.trim(), coll = mel('mint-collection-name').value.trim();
-            const collDesc = mel('mint-collection-desc').value.trim(), collSite = mel('mint-collection-site').value.trim();
+            const collDesc = mel('mint-collection-desc').value.trim(), collSite = mel('mint-collection-site').value.trim(), collFamily = ((mel('mint-collection-family') || {}).value || '').trim();
             const collImgRaw = mel('mint-collection-image').value.trim(), collImg = collImgRaw ? safeNorm(collImgRaw) : '';
-            return { image, video, name, desc, cat, ext, creator, coll, collDesc, collImg, collSite };
+            return { image, video, name, desc, cat, ext, creator, coll, collDesc, collImg, collSite, collFamily };
         }
         function buildMintMetadata(f) {
             if (!f.name || !f.image) return null;
             const m = { name: f.name.slice(0, 120) };
             if (f.desc) m.description = f.desc.slice(0, 1000);
             m.image = f.image;
-            if (f.video) m.animation_url = f.video;
+            if (f.video) {
+                m.animation_url = f.video;                     // nombre más extendido (Bithomp, marketplaces)
+                // copia en "video" para lectores de XRPL que buscan ese nombre; nunca para modelos 3D (GLB/GLTF)
+                if (!isModelUrl(f.video) && model3dCache.get(f.video) !== true) m.video = f.video;
+            }
             if (f.ext && /^https:\/\/[^\s<>"']+$/i.test(f.ext)) m.external_url = f.ext;
             if (f.creator) m.creator = f.creator.slice(0, 80);
             if (f.cat && f.cat !== UNCAT) m.category = f.cat;
             if (f.coll) {
                 m.collection = { name: f.coll.slice(0, 80) };
+                if (f.collFamily) m.collection.family = f.collFamily.slice(0, 80);   // "familia" o marca (propuestas XLS-24)
                 if (f.collDesc) m.collection.description = f.collDesc.slice(0, 500);
                 if (f.collImg) m.collection.image = f.collImg;
                 if (f.collSite && /^https:\/\/[^\s<>"']+$/i.test(f.collSite)) m.collection.website = f.collSite;
@@ -5323,7 +5338,7 @@
        
         function resetMintForm(keepSuccess) {
     clearTimeout(probeTimer); mintState.probeToken++;
-    ['mint-image','mint-video','mint-name','mint-desc','mint-external','mint-creator','mint-collection-name','mint-collection-desc','mint-collection-image','mint-collection-site','mint-batch-uris','mint-uri']
+    ['mint-image','mint-video','mint-name','mint-desc','mint-external','mint-creator','mint-collection-name','mint-collection-desc','mint-collection-image','mint-collection-site','mint-collection-family','mint-batch-uris','mint-uri']
         .forEach(i => { const e = mel(i); if (e) e.value = ''; });
     const set = (id, fn) => { const e = mel(id); if (e) fn(e); };
     set('mint-royalty', e => e.value = '5');

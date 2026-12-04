@@ -3842,6 +3842,15 @@
                 sharePreviewNote: 'В X, WhatsApp, Telegram и других сетях ссылка показывает превью с изображением и заголовком.' }
         };
         for (const l in NEWKEYS11) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS11[l]);
+        const NEWKEYS12 = {
+            en: { admAluPushOk: 'Xaman accepted the notification. If it does not appear on your phone, open Xaman → Events (bell icon) and check that Xaman is allowed to send notifications.', admAluPushNo: 'Xaman could not deliver it: the notification permission expired or was revoked. Sign anything on the site with Xaman (for example, enter Admin again) and try again.', admAluPushLink: 'You can also open this test request directly:' },
+            es: { admAluPushOk: 'Xaman aceptó la notificación. Si no aparece en tu teléfono, abre Xaman → Eventos (icono de la campana) y revisa que Xaman tenga permiso para enviar notificaciones.', admAluPushNo: 'Xaman no pudo entregarla: el permiso de notificaciones caducó o fue revocado. Firma cualquier cosa en la web con Xaman (por ejemplo, vuelve a entrar en Admin) e inténtalo de nuevo.', admAluPushLink: 'También puedes abrir esta solicitud de prueba directamente:' },
+            ja: { admAluPushOk: 'Xaman が通知を受け付けました。スマホに表示されない場合は、Xaman → イベント（ベルのアイコン）を開き、Xaman の通知許可を確認してください。', admAluPushNo: 'Xaman が通知を届けられませんでした。通知の許可が期限切れか取り消されています。サイトで Xaman を使って何かに署名し（例：Admin に入り直す）、もう一度お試しください。', admAluPushLink: 'このテストリクエストは直接開くこともできます：' },
+            ko: { admAluPushOk: 'Xaman이 알림을 접수했습니다. 휴대폰에 표시되지 않으면 Xaman → 이벤트(종 아이콘)를 열고 Xaman의 알림 권한을 확인하세요.', admAluPushNo: 'Xaman이 알림을 전달하지 못했습니다. 알림 권한이 만료되었거나 취소되었습니다. 사이트에서 Xaman으로 아무것이나 서명한 뒤(예: Admin 다시 입장) 다시 시도하세요.', admAluPushLink: '이 테스트 요청을 직접 열 수도 있습니다:' },
+            zh: { admAluPushOk: 'Xaman 已接收通知。如果手机上没有显示，请打开 Xaman → 事件（铃铛图标），并检查 Xaman 是否有发送通知的权限。', admAluPushNo: 'Xaman 无法送达：通知权限已过期或被撤销。请在网站上用 Xaman 签署任意内容（例如重新进入 Admin）后再试。', admAluPushLink: '你也可以直接打开这条测试请求：' },
+            ru: { admAluPushOk: 'Xaman принял уведомление. Если оно не появилось на телефоне, откройте Xaman → События (значок колокольчика) и проверьте, разрешены ли Xaman уведомления.', admAluPushNo: 'Xaman не смог доставить уведомление: разрешение истекло или было отозвано. Подпишите что-нибудь на сайте через Xaman (например, снова войдите в Admin) и попробуйте ещё раз.', admAluPushLink: 'Эту тестовую заявку также можно открыть напрямую:' }
+        };
+        for (const l in NEWKEYS12) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS12[l]);
         for (const l in NEWKEYS3) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS3[l]);
         const NEWKEYS6 = {
             en: { frameCreditFound: 'We found a frame payment you already made that was not applied yet. It will be used now, with no new charge.', frameCreditSign: 'Sign to apply your earlier frame payment (no new charge, nothing is sent to the ledger).', collLogoHint: 'Square, 400 × 400 px (min. 350). JPG, PNG or WebP, under 1 MB. Shown with rounded corners: keep the subject centred.', collBannerHint: '1500 × 500 px (3:1). JPG, PNG or WebP, under 2 MB. The edges are cropped on smaller screens: keep text and key details in the central horizontal band.' },
@@ -6354,7 +6363,13 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
             catch (e) { reportError(e); }
         }
         async function admAluPushTest() {
-            try { const { res, data } = await admAlApi('/api/admin/alchemy/push-test', {}); if (!res.ok) throw new FlowError('backend', data.error || `HTTP ${res.status}`); showToast(T('admAluPushSent'), 'success'); }
+            try {
+                const { res, data } = await admAlApi('/api/admin/alchemy/push-test', {});
+                if (!res.ok) throw new FlowError('backend', data.error || `HTTP ${res.status}`);
+                if (data.pushed) showToast(T('admAluPushOk'), 'success');
+                else { showToast(T('admAluPushNo'), 'warning'); await loadAdminAlchemy(); }
+                if (data.link) { const box = document.getElementById('adm-alu'); if (box) { const p = document.createElement('p'); p.className = 'text-[11px] text-slate-400'; p.innerHTML = `${esc(T('admAluPushLink'))} <a href="${esc(data.link)}" target="_blank" rel="noopener noreferrer" class="text-obsidian-gold underline">xumm.app</a>`; box.appendChild(p); } }
+            }
             catch (e) { reportError(e); }
         }
         async function adminAlchemyToggle() {

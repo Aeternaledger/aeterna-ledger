@@ -1635,10 +1635,18 @@ async function notifyAdminReview(r, test) {
     const d = AL();
     if (!adminPushActive()) return { pushed: false, reason: 'token' };
     const label = test ? 'Aeterna Ledger: test notification (sign or reject, nothing changes)' : `Alchemy: approve "${r.name}" by ${r.owner.slice(0, 6)}…${r.owner.slice(-4)}? Sign = approve · Reject = decline`;
-    const created = await xumm.payload.create({ txjson: { TransactionType: 'SignIn' }, user_token: d.adminPush.token, options: { expire: 1440, signer: d.adminPush.account }, custom_meta: { instruction: label.slice(0, 200) } });
-    if (!created || !created.uuid) throw new Error('Xaman no creó la notificación.');
+    const created = await xumm.payload.create({ txjson: { TransactionType: 'SignIn' }, user_token: d.adminPush.token, options: { expire: 1440, signer: d.adminPush.account }, custom_meta: { instruction: label.slice(0, 200) } }, true);
+    if (!created || !created.uuid) {
+        const msg = (created && created.error && (created.error.reference || created.error.message || created.error.code)) || 'sin respuesta';
+        console.warn('[alchemy-user] Xaman rechazó la notificación:', JSON.stringify(created && created.error || created));
+        throw new Error('Xaman no creó la notificación (' + msg + ').');
+    }
+    if (!created.pushed) {                                   // Xaman no pudo enviar el aviso: permiso caducado o revocado → pedir una nueva firma
+        console.warn('[alchemy-user] Xaman no entregó la notificación push (pushed: false): se descarta el permiso guardado');
+        d.adminPush = null; alchemyStore.save();
+    }
     if (!test) { d.reviewPush = d.reviewPush || {}; d.reviewPush[created.uuid] = r.id; r.lastPushAt = Date.now(); alchemyStore.save(); }
-    return { pushed: !!created.pushed, uuid: created.uuid };
+    return { pushed: !!created.pushed, uuid: created.uuid, link: (created.next && created.next.always) || null };
 }
 function reviewAlu(r, decision, note, by) {
     if (!isUserRecipe(r)) throw new HttpError(404, 'Receta no encontrada.');

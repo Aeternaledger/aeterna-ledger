@@ -1675,6 +1675,73 @@ app.post('/api/admin/alchemy/push-test', rateLimit(10), wrap(async (req, res) =>
     res.json({ success: true, ...(await notifyAdminReview(null, true)) });
 }));
 
+/* ---------- 11. ENLACES PARA COMPARTIR con vista previa (Open Graph) ----------
+   /s/n/<NFTokenID> · /s/c/<colección> · /s/r/<receta>: devuelven una página mínima con la imagen, el título y la descripción
+   que X, WhatsApp, Telegram, Facebook… muestran al pegar el enlace, y redirigen a la persona a la web (#nft= / #collection= / #recipe=).
+   Nunca se aceptan textos ni imágenes desde el enlace: todo sale del ledger o del registro del servidor (sin vistas previas falsas). */
+const SHARE_SITE_URL = process.env.SHARE_SITE_URL || 'https://aeternaledger.com/indexo.html';
+const SHARE_ASSETS = (process.env.SHARE_ASSETS_URL || 'https://aeternaledger.com').replace(/\/+$/, '');
+const SHARE_GATEWAYS = (process.env.SHARE_IPFS_GATEWAYS || 'https://ipfs.orbitor.dev/ipfs/,https://w3s.link/ipfs/').split(',').map(x => x.trim()).filter(Boolean);
+const shareCache = new Map();
+setInterval(() => { const now = Date.now(); for (const [k, v] of shareCache) if (now > v.exp) shareCache.delete(k); }, 10 * 60 * 1000).unref();
+const escHtml = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clip = (v, n) => { const s = String(v || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
+const asIpfs = u => { u = String(u || '').trim(); if (/^(baf[a-z0-9]{40,}|Qm[1-9A-HJ-NP-Za-km-z]{44})(\/.*)?$/.test(u)) return 'ipfs://' + u; return u; };
+const shareImg = u => { u = asIpfs(u); if (u.startsWith('ipfs://')) return SHARE_GATEWAYS[0] + u.slice(7).replace(/^ipfs\//, ''); return /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : ''; };
+async function fetchJsonQuick(url, ms) {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+    try { const r = await fetch(url, { signal: ac.signal, headers: { Accept: 'application/json' } }); if (!r.ok) return null; const txt = await r.text(); return txt.length > 300000 ? null : JSON.parse(txt); }
+    catch (e) { return null; } finally { clearTimeout(t); }
+}
+async function nftShareData(id) {
+    let uri = '';
+    try { const r = await withClient(client => client.request({ command: 'nft_info', nft_id: id })); uri = r.result && r.result.uri ? Buffer.from(String(r.result.uri), 'hex').toString('utf8') : ''; } catch (e) { /* nodo sin nft_info */ }
+    uri = asIpfs(uri);
+    let meta = null;
+    if (uri.startsWith('ipfs://')) { for (const g of SHARE_GATEWAYS) { meta = await fetchJsonQuick(g + uri.slice(7), 3500); if (meta) break; } }
+    else if (/^https:\/\//i.test(uri)) meta = await fetchJsonQuick(uri, 3500);
+    const m = meta && typeof meta === 'object' ? meta : {};
+    const coll = m.collection && typeof m.collection === 'object' ? m.collection.name : (typeof m.collection === 'string' ? m.collection : '');
+    const name = clip(m.name || m.title || ('NFT ' + id.slice(0, 8) + '…' + id.slice(-6)), 90);
+    return { title: coll ? `${name} · ${clip(coll, 50)}` : name, desc: clip(m.description || 'A unique XLS-20 NFT on the XRP Ledger · Aeterna Ledger', 200),
+        image: shareImg(m.image || m.image_url || ''), large: true };
+}
+async function shareData(kind, id) {
+    const key = kind + ':' + id, c = shareCache.get(key);
+    if (c && Date.now() < c.exp) return c.v;
+    let v = null;
+    if (kind === 'n') v = await nftShareData(id);
+    else if (kind === 'c') {
+        const it = CL().items[id];
+        if (it && !it.hidden) v = { title: `${clip(it.name, 80)} · Collection`, desc: clip(it.description || `NFT collection on the XRP Ledger by ${it.issuer.slice(0, 6)}…${it.issuer.slice(-4)} · Aeterna Ledger`, 200),
+            image: shareImg(it.banner) || shareImg(it.logo), large: true };
+    } else if (kind === 'r') {
+        const d = AL(), r = d.recipes[id];
+        if (d.cfg.enabled && r && (r.active || claimFor(r.id))) v = { title: `⚗ ${clip(r.name, 80)} · Alchemy`, desc: clip(r.teaser || 'Gather every ingredient and unlock a secret NFT on the XRP Ledger.', 200), image: `${SHARE_ASSETS}/alchemy-share.jpg`, large: true, fixed: true };
+    }
+    if (!v) v = { title: 'Aeterna Ledger · Open NFT Marketplace on XRP Ledger', desc: 'Collections & unique on-chain assets · Native XLS-20', image: '', large: true };
+    shareCache.set(key, { v, exp: Date.now() + (v.image || v.fixed ? 30 : 5) * 60 * 1000 });
+    return v;
+}
+app.get('/s/:k/:id', rateLimit(240), wrap(async (req, res) => {
+    const k = req.params.k, raw = String(req.params.id || '');
+    const id = k === 'n' ? raw.toUpperCase() : raw;
+    const ok = (k === 'n' && HEX64.test(id)) || (k === 'c' && /^[\w-]{1,40}$/.test(id)) || (k === 'r' && /^[a-f0-9]{6,24}$/.test(id));
+    const target = ok ? `${SHARE_SITE_URL}#${k === 'n' ? 'nft' : k === 'c' ? 'collection' : 'recipe'}=${encodeURIComponent(id)}` : SHARE_SITE_URL;
+    const v = ok ? await shareData(k, id) : await shareData('x', 'x');
+    const img = v.image || `${SHARE_ASSETS}/share-card.jpg`, self = `${(String(req.get('x-forwarded-proto') || req.protocol).split(',')[0].trim())}://${req.get('host')}${req.originalUrl}`;
+    res.set('Cache-Control', 'public, max-age=600');
+    res.type('html').send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escHtml(v.title)}</title><meta name="description" content="${escHtml(v.desc)}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Aeterna Ledger"><meta property="og:url" content="${escHtml(self)}">
+<meta property="og:title" content="${escHtml(v.title)}"><meta property="og:description" content="${escHtml(v.desc)}"><meta property="og:image" content="${escHtml(img)}">
+${v.image && !v.fixed ? '' : '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'}
+<meta name="twitter:card" content="${v.large ? 'summary_large_image' : 'summary'}"><meta name="twitter:title" content="${escHtml(v.title)}"><meta name="twitter:description" content="${escHtml(v.desc)}"><meta name="twitter:image" content="${escHtml(img)}">
+<link rel="canonical" href="${escHtml(target)}"><meta http-equiv="refresh" content="0;url=${escHtml(target)}"><meta name="theme-color" content="#070A0F">
+</head><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#070A0F;color:#e2e8f0;font-family:system-ui,sans-serif">
+<a href="${escHtml(target)}" style="color:#D4AF37">${escHtml(v.title)} — Aeterna Ledger</a><script>location.replace(${JSON.stringify(target).replace(/</g, '\\u003c')});</script></body></html>`);
+}));
+
 /* ---------- 6. PUBLICAR EN VENTA (NFTokenCreateOffer, tfSellNFToken) ---------- */
 app.post('/api/list-nft-offer', wrap(async (req, res) => {
     const { sellerAccount, nftokenId } = req.body;

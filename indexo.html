@@ -35,6 +35,24 @@
         /* Menú principal: icono + etiqueta blanca sobre fondo oscuro; la sección activa va en amarillo con subrayado */
         .nav-btn { flex-shrink: 0; display: inline-flex; align-items: center; gap: .55rem; padding: .65rem 1rem .7rem; background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: .5rem .5rem 0 0; color: #ffffff; font-weight: 600; font-size: .92rem; letter-spacing: .01em; white-space: nowrap; cursor: pointer; transition: color .2s, border-color .2s, background .2s, box-shadow .2s; }
         .nav-btn.hidden { display: none; }
+        /* ---- Compartir ---- */
+        .share-shell { background: linear-gradient(135deg, rgba(212,175,55,.65), rgba(139,92,246,.45) 45%, rgba(59,130,246,.55)); padding: 1px; border-radius: 1.6rem; box-shadow: 0 30px 80px -20px rgba(0,0,0,.85), 0 0 60px -20px rgba(212,175,55,.35); }
+        .share-panel { background: radial-gradient(120% 80% at 50% 0%, rgba(59,130,246,.10), transparent 60%), linear-gradient(180deg, #0D131F, #070A0F); border-radius: calc(1.6rem - 1px); }
+        .share-btn { display: flex; flex-direction: column; align-items: center; gap: .45rem; padding: .7rem .3rem; border-radius: 1rem; color: #cbd5e1; font-size: .72rem; transition: background .2s, transform .2s, color .2s; }
+        .share-btn:hover { background: rgba(255,255,255,.05); color: #fff; transform: translateY(-2px); }
+        .share-btn:focus-visible { outline: 2px solid #D4AF37; outline-offset: 2px; }
+        .share-ico { width: 3.1rem; height: 3.1rem; border-radius: 999px; display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), 0 8px 18px -8px var(--sh, rgba(0,0,0,.6)); transition: box-shadow .2s, transform .2s; }
+        .share-btn:hover .share-ico { box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), 0 12px 26px -8px var(--sh, rgba(0,0,0,.6)); transform: scale(1.06); }
+        .share-ico svg { width: 1.35rem; height: 1.35rem; fill: #fff; }
+        .share-trigger { display: inline-flex; align-items: center; gap: .4rem; border-radius: .6rem; border: 1px solid rgba(212,175,55,.45); color: #f5d77a; background: linear-gradient(180deg, rgba(212,175,55,.14), rgba(212,175,55,.04)); font-weight: 600; transition: background .2s, box-shadow .2s, transform .2s; }
+        .share-trigger:hover { background: linear-gradient(180deg, rgba(212,175,55,.26), rgba(212,175,55,.08)); box-shadow: 0 0 0 3px rgba(212,175,55,.12), 0 6px 18px -6px rgba(212,175,55,.55); transform: translateY(-1px); }
+        .share-trigger svg { width: 1em; height: 1em; }
+        .share-trigger.round { width: 2.1rem; height: 2.1rem; justify-content: center; padding: 0; border-radius: 999px; }
+        @keyframes shareIn { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+        .share-anim { animation: shareIn .28s cubic-bezier(.2,.8,.2,1); }
+        @keyframes alPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(212,175,55,0); } 50% { box-shadow: 0 0 0 4px rgba(212,175,55,.45); } }
+        .al-highlight { animation: alPulse 1.2s ease-in-out 3; border-color: rgba(212,175,55,.7) !important; }
+        @media (prefers-reduced-motion: reduce) { .share-anim, .al-highlight { animation: none; } .share-btn, .share-trigger { transition: none; } }
         .nav-btn svg { width: 1.4rem; height: 1.4rem; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
         .nav-btn:hover { color: #fde047; background: rgba(250,204,21,.08); }
         .nav-btn.nav-active { color: #facc15; border-bottom-color: #facc15; box-shadow: 0 10px 14px -12px rgba(250,204,21,.9); }
@@ -625,7 +643,8 @@
                             <h3 id="detail-title" class="text-lg font-bold text-white"></h3>
                             <span id="detail-category-tag" class="text-[10px] text-obsidian-gold block mt-0.5"></span>
                         </div>
-                        <button onclick="closeDetails()" class="text-slate-400 hover:text-white text-xl font-bold p-1">&times;</button>
+                        <div class="flex items-center gap-2"><button type="button" id="detail-share" data-action="share-nft" data-id="" class="share-trigger round" aria-label="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg></button>
+                        <button onclick="closeDetails()" class="text-slate-400 hover:text-white text-xl font-bold p-1">&times;</button></div>
                     </div>
                     <!-- DESCRIPTION OPTIONAL -->
                     <div id="detail-desc-box">
@@ -3275,7 +3294,7 @@
                     <div class="mt-3 flex flex-wrap items-start justify-between gap-3">
                         <div class="min-w-0"><h2 class="text-xl sm:text-2xl font-semibold text-white flex items-center gap-2 break-words">${esc(name)} ${prof && prof.verified ? verifiedBadge() : ''}</h2>
                             ${issuer ? `<p class="text-[11px] text-slate-400 font-ui mt-1">${esc(T('collBy'))} <a href="${esc(explorerAcct(issuer))}" target="_blank" rel="noopener noreferrer" class="font-mono text-obsidian-gold hover:underline">${esc(short(issuer, 6, 4))}</a></p>` : ''}</div>
-                        <div class="flex flex-wrap gap-2">${links}${mintBtn}${ownerBtn}${adminBtn}</div></div>
+                        <div class="flex flex-wrap gap-2">${prof && !prof.hidden ? shareTriggerHtml('share-coll', prof.id, 'text-[11px] px-3 py-1.5') : ''}${links}${mintBtn}${ownerBtn}${adminBtn}</div></div>
                     ${desc ? `<p class="text-sm text-slate-300 leading-relaxed mt-3 max-w-3xl break-words whitespace-pre-line">${esc(desc)}</p>` : ''}
                     ${prof ? '' : `<p class="text-[11px] text-slate-500 mt-3 font-ui">${esc(T('collAutoNote'))}</p>`}
                     <div class="mt-4 flex flex-wrap gap-2.5">${stat(T('collItems'), all.length)}${stat(T('collListed'), listed.length)}${stat(T('collFloor'), prices.length ? Math.min(...prices) + ' XRP' : '—')}${stat(T('collOwners'), owners.size)}</div>
@@ -3337,7 +3356,7 @@
                 <h4 class="mt-2 text-sm font-medium text-white flex items-center gap-1.5 min-w-0"><span class="truncate">${esc(g.name)}</span>${prof && prof.verified ? verifiedBadge() : ''}</h4>
                 <p class="text-[10px] text-slate-500 font-mono truncate mt-1">${esc(T('collBy'))}: ${issuer ? `<a href="${esc(explorerAcct(issuer))}" target="_blank" rel="noopener noreferrer" class="hover:text-obsidian-gold hover:underline">${esc(short(issuer, 8, 4))}</a>` : '—'}</p></div></div>
                 <div class="p-4 pt-2 flex justify-between items-center gap-2 border-t border-obsidian-border/60 mt-2"><span class="text-[11px] font-mono text-obsidian-gold">${esc(T('collCardNfts', { n: g.count }))}</span>
-                <button type="button" data-action="coll-page" data-id="${esc(g.key)}" class="bg-obsidian-border hover:bg-slate-800 text-slate-200 font-medium px-3 py-1.5 rounded-lg text-[11px] transition">${esc(T('collViewBtn'))}</button></div>`;
+                <div class="flex items-center gap-2">${g.ci.profile ? shareTriggerHtml('share-coll', g.ci.profile.id, '', true) : ''}<button type="button" data-action="coll-page" data-id="${esc(g.key)}" class="bg-obsidian-border hover:bg-slate-800 text-slate-200 font-medium px-3 py-1.5 rounded-lg text-[11px] transition">${esc(T('collViewBtn'))}</button></div></div>`;
             return div;
         }
         function renderCollectionsView(sec) {
@@ -3552,6 +3571,7 @@
                         <button type="button" data-action="mycoll-edit" data-id="${id}" class="${btn} text-obsidian-gold border-obsidian-gold/40 hover:bg-obsidian-gold/10">${esc(T('myCollEdit'))}</button>
                         <button type="button" data-action="mycoll-hide" data-id="${id}" class="${btn} text-slate-200 border-obsidian-border hover:border-slate-400">${esc(T(c.hidden ? 'myCollShow' : 'myCollHide'))}</button>
                         <button type="button" data-action="mycoll-delete" data-id="${id}" class="${btn} text-rose-300 border-rose-500/40 hover:bg-rose-500/10">${esc(T('myCollDelete'))}</button>
+                        <button type="button" data-action="share-coll" data-id="${id}" class="${btn} col-span-2 share-trigger justify-center">${SHARE_GLYPH} ${esc(T('shareBtn'))}</button>
                         <button type="button" data-action="mycoll-mint" data-id="${id}" class="${btn} col-span-2 text-slate-200 border-obsidian-border hover:border-obsidian-gold/50">${esc(T('collMintHere'))}</button></div></div>`;
             }).join('');
             const sug = mySuggest.map((g, i) => `<div class="flex items-center justify-between gap-3 bg-obsidian-card border border-dashed border-obsidian-border rounded-xl px-4 py-3"><div class="min-w-0"><p class="text-sm text-white truncate">${esc(g.name || '#' + [...g.taxons][0])}</p><p class="text-xs text-slate-400">${esc(T('collCardNfts', { n: g.count }))}</p></div><button type="button" data-action="mycoll-create" data-id="${i}" class="text-sm font-ui font-semibold text-obsidian-gold border border-obsidian-gold/40 rounded-lg px-3 py-1.5 hover:bg-obsidian-gold/10 whitespace-nowrap">${esc(T('myCollCreate'))}</button></div>`).join('');
@@ -3795,6 +3815,33 @@
             ru: { admAlPExisting: 'Уже созданный NFT в качестве приза (необязательно · NFTokenID)', admAlPExistingHint: 'Если заполнить это поле, победитель получит этот NFT через предложение за 0 XRP и ничего нового не создаётся — поля ниже не нужны. NFT должен находиться на аккаунте минта и не быть призом другого рецепта.' }
         };
         for (const l in NEWKEYS10) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS10[l]);
+        const NEWKEYS11 = {
+            en: { shareBtn: 'Share', shareTitle: 'Share', shareKindNft: 'NFT', shareKindColl: 'Collection', shareKindRecipe: 'Alchemy recipe', shareBy: 'by {a}', shareRecipeSub: 'Gather the ingredients, unlock the secret',
+                shareTextNft: '✨ Discover “{name}” on Aeterna Ledger', shareTextColl: '🌌 Explore the “{name}” collection on Aeterna Ledger', shareTextRecipe: '⚗️ Can you complete the Alchemy recipe “{name}”? Gather the ingredients and unlock a secret NFT',
+                shareCopy: 'Copy link', shareCopied: 'Copied', shareMore: 'More options…', shareStory: 'Image for Instagram & Stories', shareStoryShort: 'Instagram', shareStoryMaking: 'Creating your image…', shareStoryReady: 'Image saved: share it on Instagram or your Stories.',
+                sharePreviewNote: 'The link shows a preview with the image and title on X, WhatsApp, Telegram and other networks.' },
+            es: { shareBtn: 'Compartir', shareTitle: 'Compartir', shareKindNft: 'NFT', shareKindColl: 'Colección', shareKindRecipe: 'Receta de Alchemy', shareBy: 'por {a}', shareRecipeSub: 'Reúne los ingredientes, desbloquea el secreto',
+                shareTextNft: '✨ Descubre «{name}» en Aeterna Ledger', shareTextColl: '🌌 Explora la colección «{name}» en Aeterna Ledger', shareTextRecipe: '⚗️ ¿Puedes completar la receta de Alchemy «{name}»? Reúne los ingredientes y desbloquea un NFT secreto',
+                shareCopy: 'Copiar enlace', shareCopied: 'Copiado', shareMore: 'Más opciones…', shareStory: 'Imagen para Instagram e Historias', shareStoryShort: 'Instagram', shareStoryMaking: 'Creando tu imagen…', shareStoryReady: 'Imagen guardada: compártela en Instagram o en tus Historias.',
+                sharePreviewNote: 'El enlace muestra una vista previa con imagen y título en X, WhatsApp, Telegram y otras redes.' },
+            ja: { shareBtn: 'シェア', shareTitle: 'シェア', shareKindNft: 'NFT', shareKindColl: 'コレクション', shareKindRecipe: 'Alchemy レシピ', shareBy: '作成者 {a}', shareRecipeSub: '材料を集めて、秘密を解き放とう',
+                shareTextNft: '✨ Aeterna Ledger で「{name}」を見つけよう', shareTextColl: '🌌 Aeterna Ledger のコレクション「{name}」を探索しよう', shareTextRecipe: '⚗️ Alchemy レシピ「{name}」を完成できる？材料を集めて秘密の NFT を手に入れよう',
+                shareCopy: 'リンクをコピー', shareCopied: 'コピーしました', shareMore: 'その他…', shareStory: 'Instagram・ストーリー用画像', shareStoryShort: 'Instagram', shareStoryMaking: '画像を作成中…', shareStoryReady: '画像を保存しました。Instagram やストーリーでシェアしてください。',
+                sharePreviewNote: 'リンクは X、WhatsApp、Telegram などで画像とタイトル付きのプレビューを表示します。' },
+            ko: { shareBtn: '공유', shareTitle: '공유', shareKindNft: 'NFT', shareKindColl: '컬렉션', shareKindRecipe: 'Alchemy 레시피', shareBy: '제작자 {a}', shareRecipeSub: '재료를 모아 비밀을 풀어보세요',
+                shareTextNft: '✨ Aeterna Ledger에서 “{name}”을(를) 만나보세요', shareTextColl: '🌌 Aeterna Ledger의 “{name}” 컬렉션을 둘러보세요', shareTextRecipe: '⚗️ Alchemy 레시피 “{name}”을(를) 완성할 수 있나요? 재료를 모아 비밀 NFT를 열어보세요',
+                shareCopy: '링크 복사', shareCopied: '복사됨', shareMore: '더 보기…', shareStory: 'Instagram·스토리용 이미지', shareStoryShort: 'Instagram', shareStoryMaking: '이미지를 만드는 중…', shareStoryReady: '이미지를 저장했습니다. Instagram이나 스토리에 공유하세요.',
+                sharePreviewNote: '링크를 X, WhatsApp, Telegram 등에 올리면 이미지와 제목이 있는 미리보기가 표시됩니다.' },
+            zh: { shareBtn: '分享', shareTitle: '分享', shareKindNft: 'NFT', shareKindColl: '合集', shareKindRecipe: 'Alchemy 配方', shareBy: '创作者 {a}', shareRecipeSub: '集齐材料，解锁秘密',
+                shareTextNft: '✨ 在 Aeterna Ledger 发现「{name}」', shareTextColl: '🌌 在 Aeterna Ledger 探索「{name}」合集', shareTextRecipe: '⚗️ 你能完成 Alchemy 配方「{name}」吗？集齐材料，解锁神秘 NFT',
+                shareCopy: '复制链接', shareCopied: '已复制', shareMore: '更多选项…', shareStory: 'Instagram 与快拍图片', shareStoryShort: 'Instagram', shareStoryMaking: '正在生成图片…', shareStoryReady: '图片已保存：分享到 Instagram 或你的快拍。',
+                sharePreviewNote: '在 X、WhatsApp、Telegram 等平台分享时，链接会显示带图片和标题的预览。' },
+            ru: { shareBtn: 'Поделиться', shareTitle: 'Поделиться', shareKindNft: 'NFT', shareKindColl: 'Коллекция', shareKindRecipe: 'Рецепт Alchemy', shareBy: 'автор {a}', shareRecipeSub: 'Соберите ингредиенты — откройте секрет',
+                shareTextNft: '✨ Откройте «{name}» на Aeterna Ledger', shareTextColl: '🌌 Исследуйте коллекцию «{name}» на Aeterna Ledger', shareTextRecipe: '⚗️ Сможете завершить рецепт Alchemy «{name}»? Соберите ингредиенты и откройте секретный NFT',
+                shareCopy: 'Копировать ссылку', shareCopied: 'Скопировано', shareMore: 'Другие варианты…', shareStory: 'Изображение для Instagram и Stories', shareStoryShort: 'Instagram', shareStoryMaking: 'Создаём изображение…', shareStoryReady: 'Изображение сохранено: поделитесь им в Instagram или Stories.',
+                sharePreviewNote: 'В X, WhatsApp, Telegram и других сетях ссылка показывает превью с изображением и заголовком.' }
+        };
+        for (const l in NEWKEYS11) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS11[l]);
         for (const l in NEWKEYS3) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS3[l]);
         const NEWKEYS6 = {
             en: { frameCreditFound: 'We found a frame payment you already made that was not applied yet. It will be used now, with no new charge.', frameCreditSign: 'Sign to apply your earlier frame payment (no new charge, nothing is sent to the ledger).', collLogoHint: 'Square, 400 × 400 px (min. 350). JPG, PNG or WebP, under 1 MB. Shown with rounded corners: keep the subject centred.', collBannerHint: '1500 × 500 px (3:1). JPG, PNG or WebP, under 2 MB. The edges are cropped on smaller screens: keep text and key details in the central horizontal band.' },
@@ -4227,6 +4274,7 @@
             const token = ++detailToken;
             lastHistory = null; detailMediaKey = ''; detailMetaOpen = false; adminFormFor = null;
             renderDetails(nft);
+            { const sb = document.getElementById('detail-share'); if (sb) { sb.dataset.id = id; sb.setAttribute('aria-label', T('shareBtn')); } }
             document.getElementById('detail-history-list').innerHTML = `<div class="text-slate-500">${esc(T('loadingHistory'))}</div>`;
             document.getElementById('detail-history-toggle').classList.add('hidden');
             const modal = document.getElementById('details-modal'); modal.classList.remove('hidden'); modal.classList.add('flex');
@@ -4259,6 +4307,7 @@
         function closeDetails() {
             detailToken++;
             const m = document.getElementById('details-modal'); m.classList.add('hidden'); m.classList.remove('flex');
+            if (/^#nft=/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
             currentActiveDetailNft = null;
         }
         function copyToClipboard(text) {
@@ -4376,6 +4425,14 @@
                 case 'goto-mint': switchTab('mint'); break;
                 case 'retry-media': retryMedia(id); break;
                 case 'al-claim': claimAlchemy(id); break;
+                case 'share-nft': shareNft(id); break;
+                case 'share-coll': shareCollection(id); break;
+                case 'share-recipe': shareRecipe(id); break;
+                case 'share-go': shareGo(el.dataset.p); break;
+                case 'share-copy': shareCopy(); break;
+                case 'share-native': shareNative(); break;
+                case 'share-story': shareStory(); break;
+                case 'share-close': closeShare(); break;
                 case 'alu-toggle': aluToggleForm(); break;
                 case 'alu-pick': aluPick(el.dataset.kind, id); break;
                 case 'alu-auth': aluAuthorize(); break;
@@ -4448,11 +4505,12 @@
             try { fetch(BACKEND_URL + '/health', { mode: 'no-cors' }).catch(() => {}); } catch (e) {}
             loadStore(true);
             loadCollectionRegistry().then(openCollectionFromHash);
+            openShareTargetFromHash();
             loadFeeInfo();
             loadAlchemyConfig();
             loadMediaOverrides();
             if (location.hash === '#legal') openLegal();
-            window.addEventListener('hashchange', () => { if (location.hash === '#legal') openLegal(); else closeLegal(); });
+            window.addEventListener('hashchange', () => { if (location.hash === '#legal') openLegal(); else closeLegal(); if (/^#(nft|recipe)=/.test(location.hash)) openShareTargetFromHash(); else if (/^#collection=/.test(location.hash) && collReg.byId.size) openCollectionFromHash(); });
         });
 
         /* =====================================================================
@@ -5698,7 +5756,7 @@
             return `<article class="rounded-2xl border border-obsidian-border bg-obsidian-card/60 p-4 sm:p-6 space-y-4" data-al-recipe="${esc(r.id)}">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="min-w-0"><h3 class="text-lg text-white font-medium break-words">${esc(r.name)}</h3>${alOriginHtml(r)}${r.teaser ? `<p class="text-xs text-slate-400 mt-0.5 break-words">${esc(r.teaser)}</p>` : ''}</div>
-                    <div class="flex items-center gap-2 flex-shrink-0"><span class="text-[10px] font-ui uppercase tracking-wider border rounded px-2 py-0.5 ${chipCls}">${esc(T(AL_STATUS[r.status] || 'alStOpen'))}</span>
+                    <div class="flex items-center gap-2 flex-shrink-0">${shareTriggerHtml('share-recipe', r.id, '', true)}<span class="text-[10px] font-ui uppercase tracking-wider border rounded px-2 py-0.5 ${chipCls}">${esc(T(AL_STATUS[r.status] || 'alStOpen'))}</span>
                     ${connectedAccount && prog && r.status === 'open' ? `<span class="text-[10px] font-ui text-slate-400">${esc(T('alProgress', { n: have, t: total }))}</span>` : ''}</div></div>
                 ${alCountdownHtml(r)}
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
@@ -5914,6 +5972,7 @@
                     ${r.review === 'rejected' && r.reviewNote ? `<p class="text-[11px] text-rose-200/80">${esc(r.reviewNote)}</p>` : ''}</div>
                     <div class="flex flex-wrap gap-2 flex-shrink-0">
                     ${canPublish ? `<button type="button" data-action="alu-publish" data-id="${esc(r.id)}" ${busy ? 'disabled' : ''} class="btn-buy px-4 py-2 rounded-lg text-xs font-bold ${busy ? 'opacity-60' : ''}">${esc(T('aluPublish', { p: price }))}</button>` : ''}
+                    ${r.published && !r.withdrawn && !r.prizeLost ? shareTriggerHtml('share-recipe', r.id, 'text-xs px-3 py-2') : ''}
                     ${canWithdraw ? `<button type="button" data-action="alu-withdraw" data-id="${esc(r.id)}" ${busy ? 'disabled' : ''} class="text-xs font-ui text-slate-300 border border-obsidian-border rounded-lg px-3 py-2 hover:border-rose-400/60 hover:text-rose-200 transition">${esc(T('aluWithdraw'))}</button>` : ''}</div></div>`;
             }).join('') + '</div>';
         }
@@ -5966,6 +6025,198 @@
                 ${connectedAccount && u.open ? aluFormHtml() : ''}
                 ${connectedAccount ? aluMineHtml() : ''}</section>`;
             if (keep) { const e = document.getElementById(keep); if (e) { e.focus(); try { const n = e.value.length; e.setSelectionRange && e.setSelectionRange(n, n); } catch (x) {} } }
+        }
+const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"},"telegram":{"hex":"26A5E4","path":"M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"},"whatsapp":{"hex":"25D366","path":"M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"},"facebook":{"hex":"0866FF","path":"M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"},"reddit":{"hex":"FF4500","path":"M12 0C5.373 0 0 5.373 0 12c0 3.314 1.343 6.314 3.515 8.485l-2.286 2.286C.775 23.225 1.097 24 1.738 24H12c6.627 0 12-5.373 12-12S18.627 0 12 0Zm4.388 3.199c1.104 0 1.999.895 1.999 1.999 0 1.105-.895 2-1.999 2-.946 0-1.739-.657-1.947-1.539v.002c-1.147.162-2.032 1.15-2.032 2.341v.007c1.776.067 3.4.567 4.686 1.363.473-.363 1.064-.58 1.707-.58 1.547 0 2.802 1.254 2.802 2.802 0 1.117-.655 2.081-1.601 2.531-.088 3.256-3.637 5.876-7.997 5.876-4.361 0-7.905-2.617-7.998-5.87-.954-.447-1.614-1.415-1.614-2.538 0-1.548 1.255-2.802 2.803-2.802.645 0 1.239.218 1.712.585 1.275-.79 2.881-1.291 4.64-1.365v-.01c0-1.663 1.263-3.034 2.88-3.207.188-.911.993-1.595 1.959-1.595Zm-8.085 8.376c-.784 0-1.459.78-1.506 1.797-.047 1.016.64 1.429 1.426 1.429.786 0 1.371-.369 1.418-1.385.047-1.017-.553-1.841-1.338-1.841Zm7.406 0c-.786 0-1.385.824-1.338 1.841.047 1.017.634 1.385 1.418 1.385.785 0 1.473-.413 1.426-1.429-.046-1.017-.721-1.797-1.506-1.797Zm-3.703 4.013c-.974 0-1.907.048-2.77.135-.147.015-.241.168-.183.305.483 1.154 1.622 1.964 2.953 1.964 1.33 0 2.47-.81 2.953-1.964.057-.137-.037-.29-.184-.305-.863-.087-1.795-.135-2.769-.135Z"},"linkedin":{"hex":"0A66C2","path":"M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"},"bluesky":{"hex":"0285FF","path":"M12 10.8c-1.087-2.114-4.046-6.053-6.798-7.995C2.566.944 1.561 1.266.902 1.565.139 1.908 0 3.08 0 3.768c0 .69.378 5.65.624 6.479.815 2.736 3.713 3.66 6.383 3.364.136-.02.275-.039.415-.056-.138.022-.276.04-.415.056-3.912.58-7.387 2.005-2.83 7.078 5.013 5.19 6.87-1.113 7.823-4.308.953 3.195 2.05 9.271 7.733 4.308 4.267-4.308 1.172-6.498-2.74-7.078a8.741 8.741 0 0 1-.415-.056c.14.017.279.036.415.056 2.67.297 5.568-.628 6.383-3.364.246-.828.624-5.79.624-6.478 0-.69-.139-1.861-.902-2.206-.659-.298-1.664-.62-4.3 1.24C16.046 4.748 13.087 8.687 12 10.8Z"},"threads":{"hex":"000000","path":"M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32L7.734 7.847c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.216.094.321.142 1.49.7 2.58 1.761 3.154 3.07.797 1.82.871 4.79-1.548 7.158-1.85 1.81-4.094 2.628-7.277 2.65Zm1.003-11.69c-.242 0-.487.007-.739.021-1.836.103-2.98.946-2.916 2.143.067 1.256 1.452 1.839 2.784 1.767 1.224-.065 2.818-.543 3.086-3.71a10.5 10.5 0 0 0-2.215-.221z"},"instagram":{"hex":"FF0069","path":"M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"}};
+        /* ===== COMPARTIR ===== */
+        const SHARE_GLYPH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>';
+        function shareTriggerHtml(action, id, cls, round) {
+            return round ? `<button type="button" data-action="${action}" data-id="${esc(id)}" class="share-trigger round" aria-label="${esc(T('shareBtn'))}" title="${esc(T('shareBtn'))}">${SHARE_GLYPH}</button>`
+                : `<button type="button" data-action="${action}" data-id="${esc(id)}" class="share-trigger ${cls || 'text-xs px-3 py-1.5'}">${SHARE_GLYPH}<span>${esc(T('shareBtn'))}</span></button>`;
+        }
+        const shareState = { cur: null };
+        const shareLink = (k, id) => `${BACKEND_URL}/s/${k}/${encodeURIComponent(id)}`;
+        const potionArt = () => { const im = document.querySelector('.al-art img'); return im ? im.src : ''; };
+        function shareNft(id) {
+            const it = nftIndex.get(String(id).toUpperCase()) || { nftokenId: id, title: short(id, 8, 6) };
+            const ci = collInfo(it), coll = ci && ci.name ? ci.name : '';
+            shareOpen({ k: 'n', id: it.nftokenId, kind: T('shareKindNft'), title: it.title || short(id, 8, 6), sub: coll || (it.category && it.category !== UNCAT ? it.category : 'XLS-20 · XRP Ledger'),
+                img: it.img || '', text: T('shareTextNft', { name: it.title || 'NFT' }) });
+        }
+        function shareCollection(pid) {
+            const prof = collReg.byId.get(pid); if (!prof) return;
+            const art = collArt('c:' + prof.id, prof);
+            shareOpen({ k: 'c', id: prof.id, kind: T('shareKindColl'), title: prof.name, sub: T('shareBy', { a: short(prof.issuer, 6, 4) }), img: art.logo || art.banner || '', banner: art.banner || '',
+                text: T('shareTextColl', { name: prof.name }) });
+        }
+        function shareRecipe(rid) {
+            const r = (alchemy.recipes || []).find(x => x.id === rid) || (alchemy.u && alchemy.u.mine || []).find(x => x.id === rid);
+            if (!r) return;
+            shareOpen({ k: 'r', id: r.id, kind: T('shareKindRecipe'), title: r.name, sub: r.teaser || T('shareRecipeSub'), img: potionArt(), recipe: true, text: T('shareTextRecipe', { name: r.name }) });
+        }
+        function shareEnsureModal() {
+            if (document.getElementById('share-modal')) return;
+            const m = document.createElement('div');
+            m.id = 'share-modal'; m.className = 'fixed inset-0 z-[70] hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-black/75 backdrop-blur-md';
+            m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'share-title');
+            m.addEventListener('click', e => { if (e.target === m) closeShare(); });
+            document.body.appendChild(m);
+            document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.classList.contains('hidden')) closeShare(); });
+        }
+        const SHARE_NETS = [
+            { p: 'x', label: 'X', bg: '#000000', url: s => `https://x.com/intent/post?text=${encodeURIComponent(s.text)}&url=${encodeURIComponent(s.url)}` },
+            { p: 'whatsapp', label: 'WhatsApp', bg: '#25D366', url: s => `https://wa.me/?text=${encodeURIComponent(s.text + ' ' + s.url)}` },
+            { p: 'telegram', label: 'Telegram', bg: '#26A5E4', url: s => `https://t.me/share/url?url=${encodeURIComponent(s.url)}&text=${encodeURIComponent(s.text)}` },
+            { p: 'facebook', label: 'Facebook', bg: '#0866FF', url: s => `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(s.url)}` },
+            { p: 'reddit', label: 'Reddit', bg: '#FF4500', url: s => `https://www.reddit.com/submit?url=${encodeURIComponent(s.url)}&title=${encodeURIComponent(s.text)}` },
+            { p: 'linkedin', label: 'LinkedIn', bg: '#0A66C2', url: s => `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(s.url)}` },
+            { p: 'bluesky', label: 'Bluesky', bg: '#0285FF', url: s => `https://bsky.app/intent/compose?text=${encodeURIComponent(s.text + ' ' + s.url)}` },
+            { p: 'threads', label: 'Threads', bg: '#101010', url: s => `https://www.threads.net/intent/post?text=${encodeURIComponent(s.text + ' ' + s.url)}` },
+            { p: 'email', label: 'Email', bg: 'linear-gradient(135deg,#475569,#1e293b)', url: s => `mailto:?subject=${encodeURIComponent(s.title + ' · Aeterna Ledger')}&body=${encodeURIComponent(s.text + '\n\n' + s.url)}` }
+        ];
+        const netIcon = p => p === 'email' ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1.4 2L12 12.2 19.6 7H4.4zM20 8.6l-7.4 5.1a1 1 0 0 1-1.2 0L4 8.6V17h16V8.6z"/></svg>'
+            : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SHARE_ICONS[p].path}"/></svg>`;
+        function shareOpen(s) {
+            shareEnsureModal();
+            s.url = shareLink(s.k, s.id);
+            s.text = s.text + ' #XRPL #NFT #AeternaLedger';
+            shareState.cur = s;
+            const thumb = s.img ? resolveMediaUrl(s.img) : '';
+            const ig = SHARE_ICONS.instagram;
+            const m = document.getElementById('share-modal');
+            m.innerHTML = `<div class="share-shell share-anim w-full sm:max-w-[30rem] max-h-[92vh] overflow-y-auto rounded-b-none sm:rounded-[1.6rem]"><div class="share-panel p-5 sm:p-6 space-y-5 rounded-b-none sm:rounded-[calc(1.6rem-1px)]">
+                <div class="flex items-center justify-between"><h3 id="share-title" class="text-[11px] font-ui font-semibold uppercase tracking-[0.28em] text-obsidian-gold">${esc(T('shareTitle'))}</h3>
+                    <button type="button" data-action="share-close" class="w-8 h-8 rounded-full grid place-items-center text-slate-400 hover:text-white hover:bg-white/10 transition" aria-label="${esc(T('cancel'))}">✕</button></div>
+                <div class="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[.03] p-3">
+                    <div class="w-20 h-20 rounded-xl overflow-hidden flex-shrink-0 bg-black grid place-items-center ring-1 ring-obsidian-gold/40 shadow-lg shadow-black/50">${thumb ? `<img src="${esc(thumb)}" data-raw="${esc(s.img)}" data-gw="0" alt="" class="w-full h-full object-${s.recipe ? 'contain p-1' : 'cover'}">` : '<span class="text-2xl">✦</span>'}</div>
+                    <div class="min-w-0 space-y-1"><span class="inline-block text-[9px] font-ui font-bold uppercase tracking-[0.2em] ${s.recipe ? 'text-[#8BE85A] bg-[#47B71F]/15 border-[#47B71F]/40' : 'text-obsidian-gold bg-obsidian-gold/10 border-obsidian-gold/30'} border rounded px-1.5 py-0.5">${esc(s.kind)}</span>
+                        <p class="text-base text-white font-medium leading-snug line-clamp-2 break-words">${esc(s.title)}</p><p class="text-xs text-slate-400 line-clamp-1">${esc(s.sub)}</p></div></div>
+                <div class="grid grid-cols-4 sm:grid-cols-5 gap-1">${SHARE_NETS.map(n => `<button type="button" data-action="share-go" data-p="${n.p}" class="share-btn" style="--sh:${n.bg.startsWith('#') ? n.bg + '88' : 'rgba(0,0,0,.6)'}"><span class="share-ico" style="background:${n.bg}">${netIcon(n.p)}</span>${esc(n.label)}</button>`).join('')}
+                    <button type="button" data-action="share-story" class="share-btn" style="--sh:#FF006988"><span class="share-ico" style="background:radial-gradient(circle at 30% 107%,#fdf497 0%,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285AEB 90%)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ig.path}"/></svg></span>${esc(T('shareStoryShort'))}</button></div>
+                <div class="flex items-center gap-2 rounded-xl border border-white/10 bg-black/40 p-1.5 pl-3">
+                    <span class="flex-1 min-w-0 truncate text-[11px] font-mono text-slate-400" id="share-url">${esc(s.url)}</span>
+                    <button type="button" data-action="share-copy" id="share-copy-btn" class="flex-shrink-0 text-xs font-ui font-semibold text-black bg-obsidian-gold hover:brightness-110 rounded-lg px-3.5 py-2 transition">${esc(T('shareCopy'))}</button></div>
+                <div class="grid ${navigator.share ? 'grid-cols-2' : 'grid-cols-1'} gap-2">
+                    <button type="button" data-action="share-story" class="rounded-xl px-4 py-3 text-xs font-ui font-semibold text-white bg-gradient-to-r from-[#d6249f] via-[#fd5949] to-[#fdbb2d] hover:brightness-110 transition shadow-lg shadow-pink-900/30">✦ ${esc(T('shareStory'))}</button>
+                    ${navigator.share ? `<button type="button" data-action="share-native" class="rounded-xl px-4 py-3 text-xs font-ui font-semibold text-slate-100 border border-white/15 hover:bg-white/5 transition">${esc(T('shareMore'))}</button>` : ''}</div>
+                <p class="text-[10px] text-slate-500 text-center leading-relaxed">${esc(T('sharePreviewNote'))}</p></div></div>`;
+            m.classList.remove('hidden'); m.classList.add('flex');
+            const panel = m.querySelector('.share-panel'); if (panel) { panel.setAttribute('tabindex', '-1'); panel.style.outline = 'none'; setTimeout(() => panel.focus(), 30); }
+        }
+        function closeShare() { const m = document.getElementById('share-modal'); if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } }
+        function shareGo(p) {
+            const s = shareState.cur, n = SHARE_NETS.find(x => x.p === p); if (!s || !n) return;
+            const url = n.url(s);
+            if (p === 'email') { location.href = url; return; }
+            window.open(url, '_blank', 'noopener,noreferrer,width=640,height=720');
+        }
+        async function shareCopy() {
+            const s = shareState.cur; if (!s) return;
+            let ok = false;
+            try { await navigator.clipboard.writeText(s.url); ok = true; } catch (e) {
+                try { const ta = document.createElement('textarea'); ta.value = s.url; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch (e2) {}
+            }
+            const b = document.getElementById('share-copy-btn');
+            if (ok && b) { b.textContent = '✓ ' + T('shareCopied'); setTimeout(() => { if (b.isConnected) b.textContent = T('shareCopy'); }, 1800); }
+            if (!ok) showToast(s.url, 'info');
+        }
+        async function shareNative() {
+            const s = shareState.cur; if (!s || !navigator.share) return;
+            try { await navigator.share({ title: s.title + ' · Aeterna Ledger', text: s.text, url: s.url }); } catch (e) { /* cancelado */ }
+        }
+        // ---- Imagen vertical 1080×1920 para Instagram / Stories (con QR del enlace) ----
+        const loadImg = (src, cors) => new Promise(res => { if (!src) return res(null); const im = new Image(); if (cors) im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = src; setTimeout(() => res(null), 9000); });
+        async function storyMedia(s) {
+            if (s.recipe) return loadImg(s.img, false);                                   // ilustración propia (data:)
+            for (let gw = 0; gw < (String(s.img).startsWith('ipfs://') || /^(baf|Qm)/.test(String(s.img)) ? CONFIG.IPFS_GATEWAYS.length : 1); gw++) {
+                const im = await loadImg(resolveMediaUrl(s.img, gw), true);
+                if (im) return im;
+            }
+            return null;
+        }
+        function wrapLines(ctx, text, maxW, maxLines) {
+            const words = String(text || '').split(/\s+/), lines = []; let line = '';
+            for (const w of words) { const t2 = line ? line + ' ' + w : w; if (ctx.measureText(t2).width > maxW && line) { lines.push(line); line = w; } else line = t2; }
+            if (line) lines.push(line);
+            if (lines.length > maxLines) { lines.length = maxLines; let l = lines[maxLines - 1]; while (ctx.measureText(l + '…').width > maxW && l.length) l = l.slice(0, -1); lines[maxLines - 1] = l + '…'; }
+            return lines;
+        }
+        async function drawStory(s, withMedia) {
+            const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
+            const x = c.getContext('2d');
+            const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0b1220'); bg.addColorStop(1, '#070A0F'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+            const glow = (cx, cy, r, col) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); };
+            glow(W / 2, 760, 720, s.recipe ? 'rgba(71,183,31,.30)' : 'rgba(59,130,246,.28)'); glow(W, H, 700, s.recipe ? 'rgba(168,85,247,.25)' : 'rgba(212,175,55,.16)');
+            let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+            for (let i = 0; i < 260; i++) { x.globalAlpha = .15 + rnd() * .6; x.fillStyle = rnd() < .08 ? '#E9CF7A' : '#DCE6F5'; x.beginPath(); x.arc(rnd() * W, rnd() * H, rnd() < .1 ? 2.2 : 1.1, 0, 6.283); x.fill(); }
+            x.globalAlpha = 1;
+            x.strokeStyle = 'rgba(212,175,55,.35)'; x.lineWidth = 2; x.beginPath(); x.roundRect ? x.roundRect(36, 36, W - 72, H - 72, 48) : x.rect(36, 36, W - 72, H - 72); x.stroke();
+            const logo = await loadImg((document.querySelector('header img') || {}).src, false);
+            if (logo) { const lw = 150, lh = lw * logo.height / logo.width; x.shadowColor = 'rgba(59,130,246,.7)'; x.shadowBlur = 30; x.drawImage(logo, W / 2 - lw / 2, 120, lw, lh); x.shadowBlur = 0; }
+            x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '600 34px system-ui, -apple-system, Segoe UI, sans-serif';
+            x.letterSpacing = '12px'; x.fillText('AETERNA LEDGER', W / 2 + 6, 300); x.letterSpacing = '0px';
+            x.fillStyle = s.recipe ? '#8BE85A' : '#D4AF37'; x.font = '700 26px ui-monospace, Menlo, monospace'; x.letterSpacing = '10px'; x.fillText(String(s.kind).toUpperCase(), W / 2 + 5, 372); x.letterSpacing = '0px';
+            const S = 760, ix = (W - S) / 2, iy = 430;
+            x.save(); x.shadowColor = s.recipe ? 'rgba(71,183,31,.55)' : 'rgba(212,175,55,.45)'; x.shadowBlur = 60;
+            x.fillStyle = '#000'; x.beginPath(); x.roundRect ? x.roundRect(ix, iy, S, S, 44) : x.rect(ix, iy, S, S); x.fill(); x.restore();
+            const media = withMedia ? await storyMedia(s) : null;
+            x.save(); x.beginPath(); x.roundRect ? x.roundRect(ix, iy, S, S, 44) : x.rect(ix, iy, S, S); x.clip();
+            if (media) {
+                const r = Math.max(S / media.width, S / media.height), cover = !s.recipe;
+                const sc = cover ? r : Math.min(S / media.width, S / media.height) * .92, w2 = media.width * sc, h2 = media.height * sc;
+                x.drawImage(media, ix + (S - w2) / 2, iy + (S - h2) / 2, w2, h2);
+            } else {
+                const g = x.createLinearGradient(ix, iy, ix + S, iy + S); g.addColorStop(0, '#1e1b4b'); g.addColorStop(1, '#0f172a'); x.fillStyle = g; x.fillRect(ix, iy, S, S);
+                x.fillStyle = 'rgba(212,175,55,.9)'; x.font = '200 220px system-ui, sans-serif'; x.fillText('✦', W / 2, iy + S / 2 + 80);
+            }
+            x.restore();
+            x.strokeStyle = s.recipe ? 'rgba(135,231,83,.75)' : 'rgba(212,175,55,.8)'; x.lineWidth = 4; x.beginPath(); x.roundRect ? x.roundRect(ix, iy, S, S, 44) : x.rect(ix, iy, S, S); x.stroke();
+            x.fillStyle = '#fff'; x.font = '600 66px system-ui, -apple-system, Segoe UI, sans-serif';
+            const lines = wrapLines(x, s.title, W - 180, 2); lines.forEach((l, i) => x.fillText(l, W / 2, 1300 + i * 80));
+            x.fillStyle = '#94a3b8'; x.font = '400 34px system-ui, sans-serif';
+            x.fillText(wrapLines(x, s.sub, W - 200, 1)[0] || '', W / 2, 1300 + lines.length * 80 + 10);
+            try {                                                                   // QR con el enlace para abrirlo desde la historia
+                await loadScript(CONFIG.QR_LIB);
+                const q = window.qrcode(0, 'M'); q.addData(s.url); q.make();
+                const n = q.getModuleCount(), box = 250, cell = Math.floor((box - 40) / n), qs = cell * n, bx = W / 2 - box / 2, by = 1500;
+                x.fillStyle = '#fff'; x.beginPath(); x.roundRect ? x.roundRect(bx, by, box, box, 28) : x.rect(bx, by, box, box); x.fill();
+                x.fillStyle = '#070A0F'; const ox = bx + (box - qs) / 2, oy = by + (box - qs) / 2;
+                for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect(ox + k * cell, oy + r * cell, cell, cell);
+            } catch (e) { /* sin QR */ }
+            x.fillStyle = '#D4AF37'; x.font = '600 28px ui-monospace, Menlo, monospace'; x.letterSpacing = '6px'; x.fillText('AETERNALEDGER.COM', W / 2 + 3, 1830); x.letterSpacing = '0px';
+            return c;
+        }
+        async function shareStory() {
+            const s = shareState.cur; if (!s) return;
+            showToast(T('shareStoryMaking'), 'info');
+            let blob = null;
+            try { const c = await drawStory(s, true); blob = await new Promise(r => c.toBlob(r, 'image/png')); }
+            catch (e) { blob = null; }                                              // imagen sin CORS: se dibuja sin la foto
+            if (!blob) { try { const c = await drawStory(s, false); blob = await new Promise(r => c.toBlob(r, 'image/png')); } catch (e) { return showToast(T('alFailed'), 'error'); } }
+            const name = 'aeterna-' + (s.title || 'share').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) + '.png';
+            const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
+            if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+                try { await navigator.share({ files: [file], text: s.text + ' ' + s.url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+            }
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+            setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+            showToast(T('shareStoryReady'), 'success');
+        }
+        // ---- Enlaces directos: #nft=<id> abre el detalle · #recipe=<id> abre Alchemy en esa receta ----
+        async function openShareTargetFromHash() {
+            const h = location.hash;
+            let m = h.match(/^#nft=([0-9A-Fa-f]{64})$/);
+            if (m) { openDetailsModal(m[1].toUpperCase()); return; }
+            m = h.match(/^#recipe=([a-f0-9]{6,24})$/);
+            if (!m) return;
+            if (!alchemy.enabled) await loadAlchemyConfig();
+            if (!alchemy.enabled || !alchemy.recipes.some(r => r.id === m[1])) return;
+            switchTab('alchemy');
+            for (let i = 0; i < 40; i++) {
+                const el = document.querySelector(`[data-al-recipe="${m[1]}"]`);
+                if (el) { const past = el.closest('details'); if (past) past.open = true; if (el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('al-highlight'); setTimeout(() => el.classList.remove('al-highlight'), 4000); break; }
+                await sleep(250);
+            }
+            try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
         }
         function pollAlchemyClaim(id) {
             return (async () => {

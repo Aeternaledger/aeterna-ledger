@@ -53,6 +53,19 @@
         @keyframes alPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(212,175,55,0); } 50% { box-shadow: 0 0 0 4px rgba(212,175,55,.45); } }
         .al-highlight { animation: alPulse 1.2s ease-in-out 3; border-color: rgba(212,175,55,.7) !important; }
         @media (prefers-reduced-motion: reduce) { .share-anim, .al-highlight { animation: none; } .share-btn, .share-trigger { transition: none; } }
+        /* ---- Admin: textos más grandes y con más contraste ---- */
+        #view-admin .text-\[9px\] { font-size: 11px !important; letter-spacing: .06em; }
+        #view-admin .text-\[10px\] { font-size: 12px !important; }
+        #view-admin .text-\[11px\] { font-size: 13px !important; }
+        #view-admin .text-xs { font-size: 13.5px !important; }
+        #view-admin .text-sm { font-size: 15px !important; }
+        #view-admin .text-slate-600 { color: #8b9ab0 !important; }
+        #view-admin .text-slate-500 { color: #a3b1c4 !important; }
+        #view-admin .text-slate-400 { color: #c3cddb !important; }
+        #view-admin .text-slate-300 { color: #e2e8f0 !important; }
+        #view-admin svg text { fill: #a3b1c4; font-size: 11.5px; }
+        #admin-stats .truncate, #admin-kpis .truncate { white-space: normal; overflow: visible; text-overflow: clip; }
+        #view-admin input, #view-admin select, #view-admin textarea { color: #f1f5f9; }
         .nav-btn svg { width: 1.4rem; height: 1.4rem; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
         .nav-btn:hover { color: #fde047; background: rgba(250,204,21,.08); }
         .nav-btn.nav-active { color: #facc15; border-bottom-color: #facc15; box-shadow: 0 10px 14px -12px rgba(250,204,21,.9); }
@@ -3881,6 +3894,15 @@
             zh: { stTitle: '平台统计', stSub: '只统计在本网站签名并在账本上核实的交易。国家为大致估计（依据设备时区，不保存 IP）。', stMints: '已铸造 NFT', stMintsSub: '累计：{n}', stVolume: '市场交易额', stVolumeSub: '{n} 笔购买', stRevenue: '平台收入', stRevenueSub: '边框 {f} · Alchemy {a} · 手续费 {m}', stUsers: '活跃钱包', stUsersSub: '已知国家：{n}', stCounter: '公开铸造计数器', stCounterDesc: '在 Mint 页面顶部显示已铸造 NFT 总数。', stCounterOn: '计数器已在 Mint 显示。', stCounterOff: '计数器已隐藏。', stCountries: '各国用户', stColCountry: '国家', stColUsers: '钱包', stColConn: '连接', stColNew: '新用户', stUnknown: '未知', stCountriesNote: '期间内活跃的钱包。连接按每次钱包登录计数。新用户 = 在此期间首次连接。', stRanking: '最活跃的钱包', stCsv: '导出 CSV', stCsvWait: '正在准备 CSV…', stColAddr: '钱包', stColTx: '交易', stColMinted: '铸造', stColBought: '购买', stColPaid: '支付 XRP', stColSold: '售出 XRP', stColHeld: '持有 NFT', stPaidTip: 'NFT {n} XRP · 手续费 {f} XRP', stAdmin: '管理员', stNoData: '此期间暂无数据。', stRankNote: '按活跃度排序（连接 + 交易）。“持有 NFT”实时读取自账本。CSV 包含期间内所有钱包。', mintCounterLbl: '在 Aeterna Ledger 铸造的 NFT' },
             ru: { stTitle: 'Статистика платформы', stSub: 'Учитываются только транзакции, подписанные на этом сайте и проверенные в леджере. Страна приблизительная (по часовому поясу устройства; IP не сохраняется).', stMints: 'Создано NFT', stMintsSub: 'За всё время: {n}', stVolume: 'Объём маркетплейса', stVolumeSub: 'Покупок: {n}', stRevenue: 'Доход платформы', stRevenueSub: 'Рамки {f} · Alchemy {a} · Комиссии {m}', stUsers: 'Активные кошельки', stUsersSub: 'Страна известна: {n}', stCounter: 'Публичный счётчик минта', stCounterDesc: 'Показывает общее число созданных NFT вверху раздела Mint.', stCounterOn: 'Счётчик теперь виден в Mint.', stCounterOff: 'Счётчик скрыт.', stCountries: 'Пользователи по странам', stColCountry: 'Страна', stColUsers: 'Кошельки', stColConn: 'Подключения', stColNew: 'Новые', stUnknown: 'Неизвестно', stCountriesNote: 'Кошельки, активные в периоде. Подключения — каждый вход с кошельком. Новые — первое подключение в этом периоде.', stRanking: 'Самые активные кошельки', stCsv: 'Экспорт CSV', stCsvWait: 'Готовим CSV…', stColAddr: 'Кошелёк', stColTx: 'Транзакции', stColMinted: 'Создано', stColBought: 'Куплено', stColPaid: 'Оплачено XRP', stColSold: 'Продано XRP', stColHeld: 'NFT на счёте', stPaidTip: 'NFT {n} XRP · комиссии {f} XRP', stAdmin: 'админ', stNoData: 'За этот период данных пока нет.', stRankNote: 'По активности (подключения + транзакции). «NFT на счёте» читается из леджера в реальном времени. CSV содержит все кошельки периода.', mintCounterLbl: 'NFT, созданных на Aeterna Ledger' },
         };
+        const NEWKEYS16 = {
+            en: { stColVisits: 'Visits', stColNoWallet: 'No wallet', stCountriesNote2: 'Visits: one per browser session (wallet or not). No wallet = visits without a connected wallet. Wallets and connections: wallet sign-ins in the period. New = first connection ever.', stAudience: 'Audience', stVisits: 'Visits', stVisitsSub: '{n} first-time visitors', stNoWallet: 'Visits without wallet', stNoWalletSub: '{n} visits only browsing', stReturning: 'Returning wallets', stReturningSub: '{n} new in this period', stRet7: 'Come back within 7 days', stRet30: 'Come back within 30 days', stRetSub: '{b} of {c} wallets', stAudienceNote: 'Return rate: wallets that connected again (at least 12 h after their first time) within 7 or 30 days. Counted over the whole history; your admin visits are not counted.', stFunnel: 'Sales funnel', stFViews: 'NFT views', stFViewed: 'Different NFTs viewed', stFListed: 'Listed for sale', stFSold: 'Sold', stFConv: 'Of the NFTs viewed, {p} were sold.', stTopViewed: 'Most viewed', stViews: '{n} views', stSold: 'Sold', stListed: 'Listed', stFunnelNote: 'Views = NFT detail opened (once per NFT and visit). Listed and sold count NFTs, from sales made on this website.', stTopColls: 'Best-selling collections', stColColl: 'Collection', stColSales: 'Sales', stColBuyers: 'Buyers', stColVolume: 'Volume XRP', stColAvg: 'Avg. price', stNoSales: 'No sales in this period yet.', stCollNote: 'Grouped by issuer and taxon. Highlight the top ones in the Store.' },
+            es: { stColVisits: 'Visitas', stColNoWallet: 'Sin billetera', stCountriesNote2: 'Visitas: una por sesión del navegador (con o sin billetera). Sin billetera = visitas sin conectar billetera. Billeteras y conexiones: inicios de sesión con billetera en el periodo. Nuevos = primera conexión de su historia.', stAudience: 'Audiencia', stVisits: 'Visitas', stVisitsSub: '{n} visitantes por primera vez', stNoWallet: 'Visitas sin billetera', stNoWalletSub: '{n} visitas solo mirando', stReturning: 'Billeteras que vuelven', stReturningSub: '{n} nuevas en este periodo', stRet7: 'Vuelven antes de 7 días', stRet30: 'Vuelven antes de 30 días', stRetSub: '{b} de {c} billeteras', stAudienceNote: 'Tasa de retorno: billeteras que se conectaron de nuevo (al menos 12 h después de la primera vez) dentro de 7 o 30 días. Se calcula sobre toda la historia; tus visitas de admin no se cuentan.', stFunnel: 'Embudo de ventas', stFViews: 'Vistas de NFT', stFViewed: 'NFTs distintos vistos', stFListed: 'Puestos a la venta', stFSold: 'Vendidos', stFConv: 'De los NFTs vistos, el {p} se vendió.', stTopViewed: 'Más vistos', stViews: '{n} vistas', stSold: 'Vendido', stListed: 'En venta', stFunnelNote: 'Vista = abrir el detalle de un NFT (una vez por NFT y visita). En venta y vendidos cuentan NFTs, según las operaciones hechas en esta web.', stTopColls: 'Colecciones más vendidas', stColColl: 'Colección', stColSales: 'Ventas', stColBuyers: 'Compradores', stColVolume: 'Volumen XRP', stColAvg: 'Precio medio', stNoSales: 'Aún no hay ventas en este periodo.', stCollNote: 'Agrupadas por emisor y taxon. Destaca las primeras en la Tienda.' },
+            ja: { stColVisits: '訪問', stColNoWallet: 'ウォレットなし', stCountriesNote2: '訪問：ブラウザのセッションごとに 1 回（ウォレットの有無を問わず）。ウォレットなし＝未接続の訪問。ウォレットと接続：期間内のウォレットでのサインイン。新規＝初めての接続。', stAudience: 'オーディエンス', stVisits: '訪問', stVisitsSub: '初めての訪問者 {n}', stNoWallet: 'ウォレットなしの訪問', stNoWalletSub: '閲覧のみ {n} 件', stReturning: 'リピートしたウォレット', stReturningSub: 'この期間の新規 {n}', stRet7: '7 日以内に再訪', stRet30: '30 日以内に再訪', stRetSub: '{c} 中 {b} ウォレット', stAudienceNote: '再訪率：初回から 12 時間以上後、7 日または 30 日以内に再接続したウォレット。全履歴で計算し、管理者の訪問は含みません。', stFunnel: '販売ファネル', stFViews: 'NFT の閲覧', stFViewed: '閲覧された NFT（種類）', stFListed: '出品', stFSold: '販売済み', stFConv: '閲覧された NFT のうち {p} が売れました。', stTopViewed: '最も閲覧された', stViews: '閲覧 {n}', stSold: '販売済み', stListed: '出品中', stFunnelNote: '閲覧＝NFT の詳細を開く（NFT と訪問ごとに 1 回）。出品と販売はこのサイトでの取引の NFT 数です。', stTopColls: '売れ筋コレクション', stColColl: 'コレクション', stColSales: '販売数', stColBuyers: '購入者', stColVolume: '取引量 XRP', stColAvg: '平均価格', stNoSales: 'この期間の販売はまだありません。', stCollNote: '発行者とタクソンでグループ化。上位をストアで紹介しましょう。' },
+            ko: { stColVisits: '방문', stColNoWallet: '지갑 없음', stCountriesNote2: '방문: 브라우저 세션당 1회(지갑 유무 무관). 지갑 없음 = 지갑 미연결 방문. 지갑과 접속: 기간 내 지갑 로그인. 신규 = 첫 접속.', stAudience: '방문자', stVisits: '방문', stVisitsSub: '첫 방문자 {n}', stNoWallet: '지갑 없는 방문', stNoWalletSub: '구경만 한 방문 {n}', stReturning: '재방문 지갑', stReturningSub: '이 기간 신규 {n}', stRet7: '7일 내 재방문', stRet30: '30일 내 재방문', stRetSub: '{c}개 중 {b}개 지갑', stAudienceNote: '재방문율: 첫 접속 후 12시간 이상 지나 7일 또는 30일 내에 다시 접속한 지갑. 전체 기록 기준이며 관리자 방문은 제외됩니다.', stFunnel: '판매 퍼널', stFViews: 'NFT 조회', stFViewed: '조회된 NFT(종류)', stFListed: '판매 등록', stFSold: '판매 완료', stFConv: '조회된 NFT 중 {p}가 판매되었습니다.', stTopViewed: '가장 많이 본 NFT', stViews: '조회 {n}', stSold: '판매됨', stListed: '판매 중', stFunnelNote: '조회 = NFT 상세 열기(NFT·방문당 1회). 판매 등록과 판매 완료는 이 웹사이트 거래 기준 NFT 수입니다.', stTopColls: '가장 많이 팔린 컬렉션', stColColl: '컬렉션', stColSales: '판매', stColBuyers: '구매자', stColVolume: '거래량 XRP', stColAvg: '평균가', stNoSales: '이 기간에는 아직 판매가 없습니다.', stCollNote: '발행자와 택슨으로 묶었습니다. 상위 컬렉션을 스토어에서 강조하세요.' },
+            zh: { stColVisits: '访问', stColNoWallet: '无钱包', stCountriesNote2: '访问：每个浏览器会话计一次（无论是否连接钱包）。无钱包 = 未连接钱包的访问。钱包与连接：期间内的钱包登录。新用户 = 首次连接。', stAudience: '受众', stVisits: '访问', stVisitsSub: '首次访客 {n}', stNoWallet: '无钱包访问', stNoWalletSub: '仅浏览的访问 {n}', stReturning: '回访钱包', stReturningSub: '本期新增 {n}', stRet7: '7 天内回访', stRet30: '30 天内回访', stRetSub: '{c} 个钱包中 {b} 个', stAudienceNote: '回访率：首次连接 12 小时后、7 天或 30 天内再次连接的钱包。按全部历史计算，不含管理员访问。', stFunnel: '销售漏斗', stFViews: 'NFT 浏览', stFViewed: '被浏览的不同 NFT', stFListed: '挂单出售', stFSold: '已售出', stFConv: '被浏览的 NFT 中有 {p} 已售出。', stTopViewed: '浏览最多', stViews: '{n} 次浏览', stSold: '已售', stListed: '出售中', stFunnelNote: '浏览 = 打开 NFT 详情（每个 NFT 每次访问计一次）。挂单与售出按本网站交易的 NFT 计数。', stTopColls: '最畅销合集', stColColl: '合集', stColSales: '销量', stColBuyers: '买家', stColVolume: '交易额 XRP', stColAvg: '均价', stNoSales: '此期间暂无销售。', stCollNote: '按发行人和 taxon 分组。可在商店中重点展示排名靠前的合集。' },
+            ru: { stColVisits: 'Визиты', stColNoWallet: 'Без кошелька', stCountriesNote2: 'Визиты: один за сеанс браузера (с кошельком или без). Без кошелька = визиты без подключения. Кошельки и подключения: входы с кошельком за период. Новые = первое подключение.', stAudience: 'Аудитория', stVisits: 'Визиты', stVisitsSub: 'Новых посетителей: {n}', stNoWallet: 'Визиты без кошелька', stNoWalletSub: 'Только просмотр: {n}', stReturning: 'Вернувшиеся кошельки', stReturningSub: 'Новых в периоде: {n}', stRet7: 'Возвращаются за 7 дней', stRet30: 'Возвращаются за 30 дней', stRetSub: '{b} из {c} кошельков', stAudienceNote: 'Возврат: кошельки, подключившиеся снова (не раньше чем через 12 ч после первого раза) в течение 7 или 30 дней. По всей истории; ваши визиты админа не учитываются.', stFunnel: 'Воронка продаж', stFViews: 'Просмотры NFT', stFViewed: 'Разных NFT просмотрено', stFListed: 'Выставлено на продажу', stFSold: 'Продано', stFConv: 'Из просмотренных NFT продано {p}.', stTopViewed: 'Самые просматриваемые', stViews: 'Просмотров: {n}', stSold: 'Продан', stListed: 'В продаже', stFunnelNote: 'Просмотр = открытие карточки NFT (раз за NFT и визит). Выставленные и проданные — NFT по операциям на этом сайте.', stTopColls: 'Самые продаваемые коллекции', stColColl: 'Коллекция', stColSales: 'Продажи', stColBuyers: 'Покупатели', stColVolume: 'Объём XRP', stColAvg: 'Средняя цена', stNoSales: 'За этот период продаж пока нет.', stCollNote: 'Сгруппировано по эмитенту и таксону. Продвигайте лидеров в Магазине.' },
+        };
+        for (const l in NEWKEYS16) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS16[l]);
         for (const l in NEWKEYS15) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS15[l]);
         for (const l in NEWKEYS13) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS13[l]);
         for (const l in NEWKEYS3) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS3[l]);
@@ -4310,6 +4332,7 @@
         function toggleHistoryMode() { historyShowAll = !historyShowAll; if (lastHistory) renderHistory(lastHistory.events, lastHistory.ok); }
 
         async function openDetailsModal(nftokenId) {
+            statsReportView(nftokenId);
             const id = String(nftokenId).toUpperCase();
             const nft = nftIndex.get(id) || makeItem({ nftokenId: id });
             const token = ++detailToken;
@@ -4974,18 +4997,50 @@
                 + kpiCard(T('stUsers'), fmtN(d.users || 0), T('stUsersSub', { n: fmtN(knownUsers) }))
                 + counter + `</div>`;
             // Países
-            const maxU = Math.max(1, ...d.countries.map(c => c.users));
+            const th = (k, right) => `<th class="py-2 pr-3 font-normal${right ? ' text-right' : ''}">${esc(T(k))}</th>`;
+            const maxU = Math.max(1, ...d.countries.map(c => Math.max(c.users, c.visits || 0)));
             const countries = d.countries.length
-                ? `<div class="overflow-x-auto"><table class="w-full text-left text-[11px] font-mono"><thead><tr class="text-slate-500 uppercase tracking-wider text-[9px]"><th class="py-2 pr-3 font-normal">${esc(T('stColCountry'))}</th><th class="py-2 pr-3 font-normal w-1/3"></th><th class="py-2 pr-3 font-normal text-right">${esc(T('stColUsers'))}</th><th class="py-2 pr-3 font-normal text-right">${esc(T('stColConn'))}</th><th class="py-2 font-normal text-right">${esc(T('stColNew'))}</th></tr></thead><tbody class="divide-y divide-obsidian-border/50">`
-                    + d.countries.slice(0, 40).map(c => `<tr class="text-slate-300"><td class="py-2 pr-3 whitespace-nowrap"><span class="text-base align-middle mr-1.5" aria-hidden="true">${flagOf(c.c)}</span>${esc(countryName(c.c))}</td>
-                        <td class="py-2 pr-3"><div class="h-1.5 rounded-full bg-obsidian-border overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-blue-500 to-obsidian-gold" style="width:${Math.max(2, Math.round(c.users * 100 / maxU))}%"></div></div></td>
-                        <td class="py-2 pr-3 text-right text-white">${fmtN(c.users)}</td><td class="py-2 pr-3 text-right">${fmtN(c.conn)}</td><td class="py-2 text-right ${c.newUsers ? 'text-emerald-300' : 'text-slate-500'}">${fmtN(c.newUsers)}</td></tr>`).join('')
-                    + `</tbody></table></div><p class="text-[10px] text-slate-500 leading-relaxed">${esc(T('stCountriesNote'))}</p>`
+                ? `<div class="overflow-x-auto"><table class="w-full text-left text-[11px] font-mono"><thead><tr class="text-slate-500 uppercase tracking-wider text-[9px]"><th class="py-2 pr-3 font-normal">${esc(T('stColCountry'))}</th><th class="py-2 pr-3 font-normal text-right">${esc(T('stColVisits'))}</th><th class="py-2 pr-3 font-normal text-right">${esc(T('stColNoWallet'))}</th><th class="py-2 pr-3 font-normal text-right">${esc(T('stColUsers'))}</th><th class="py-2 pr-3 font-normal text-right">${esc(T('stColConn'))}</th><th class="py-2 font-normal text-right">${esc(T('stColNew'))}</th></tr></thead><tbody class="divide-y divide-obsidian-border/50">`
+                    + d.countries.slice(0, 40).map(c => `<tr class="text-slate-300"><td class="py-2 pr-3 whitespace-nowrap"><span class="text-base align-middle mr-1.5" aria-hidden="true">${flagOf(c.c)}</span>${esc(countryName(c.c))}<div class="mt-1 h-1 w-24 rounded-full bg-obsidian-border overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-blue-500 to-obsidian-gold" style="width:${Math.max(3, Math.round(Math.max(c.users, c.visits || 0) * 100 / maxU))}%"></div></div></td>
+                        <td class="py-2 pr-3 text-right text-white">${fmtN(c.visits || 0)}</td><td class="py-2 pr-3 text-right">${fmtN(c.noWallet || 0)}</td><td class="py-2 pr-3 text-right text-white">${fmtN(c.users)}</td><td class="py-2 pr-3 text-right">${fmtN(c.conn)}</td><td class="py-2 text-right ${c.newUsers ? 'text-emerald-300' : 'text-slate-500'}">${fmtN(c.newUsers)}</td></tr>`).join('')
+                    + `</tbody></table></div><p class="text-[10px] text-slate-500 leading-relaxed">${esc(T('stCountriesNote2'))}</p>`
                 : `<p class="text-xs font-mono text-slate-500 text-center py-4">${esc(T('stNoData'))}</p>`;
+            // Audiencia: visitas, sin billetera y retorno
+            const v = d.visits || { total: 0, newVisitors: 0, noWallet: 0 }, au = d.audience || {}, pct = (a, b) => b ? Math.round(a * 100 / b) : null;
+            const meter = (p, color) => p === null ? '' : `<div class="mt-2 h-1.5 rounded-full bg-obsidian-border overflow-hidden" aria-hidden="true"><div class="h-full ${color}" style="width:${p}%"></div></div>`;
+            const r7 = au.d7 || { cohort: 0, back: 0 }, r30 = au.d30 || { cohort: 0, back: 0 }, pNo = pct(v.noWallet, v.total), p7 = pct(r7.back, r7.cohort), p30 = pct(r30.back, r30.cohort);
+            const audience = `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">`
+                + kpiCard(T('stVisits'), fmtN(v.total), T('stVisitsSub', { n: fmtN(v.newVisitors) }))
+                + kpiCard(T('stNoWallet'), pNo === null ? '—' : pNo + '%', T('stNoWalletSub', { n: fmtN(v.noWallet) }), meter(pNo, 'bg-amber-400'))
+                + kpiCard(T('stReturning'), fmtN(au.returning || 0), T('stReturningSub', { n: fmtN(au.fresh || 0) }))
+                + kpiCard(T('stRet7'), p7 === null ? '—' : p7 + '%', T('stRetSub', { b: fmtN(r7.back), c: fmtN(r7.cohort) }), meter(p7, 'bg-emerald-400'))
+                + kpiCard(T('stRet30'), p30 === null ? '—' : p30 + '%', T('stRetSub', { b: fmtN(r30.back), c: fmtN(r30.cohort) }), meter(p30, 'bg-emerald-400'))
+                + `</div><p class="text-[10px] text-slate-500 leading-relaxed">${esc(T('stAudienceNote'))}</p>`;
+            // Embudo de ventas
+            const f = d.funnel || { views: 0, viewed: 0, listed: 0, sold: 0, viewedSold: 0 };
+            const steps = [[T('stFViews'), f.views, 'from-sky-500 to-blue-600'], [T('stFViewed'), f.viewed, 'from-blue-500 to-indigo-500'], [T('stFListed'), f.listed, 'from-indigo-500 to-violet-500'], [T('stFSold'), f.sold, 'from-amber-400 to-obsidian-gold']];
+            const fMax = Math.max(1, ...steps.map(x => x[1]));
+            const rate = (a, b) => b ? Math.round(a * 1000 / b) / 10 + '%' : '—';
+            const funnel = `<div class="space-y-2.5">${steps.map(([label, n, g], i) => `<div class="space-y-1"><div class="flex items-baseline justify-between gap-2 text-[11px]"><span class="text-slate-300">${esc(label)}</span><span class="font-mono text-white">${fmtN(n)}${i === 3 && f.listed ? ` <span class="text-slate-400">· ${esc(rate(f.sold, f.listed))}</span>` : i === 2 && f.viewed ? ` <span class="text-slate-400">· ${esc(rate(f.listed, f.viewed))}</span>` : ''}</span></div><div class="h-3 rounded-md bg-obsidian-border/60 overflow-hidden"><div class="h-full rounded-md bg-gradient-to-r ${g}" style="width:${n ? Math.max(2, Math.round(n * 100 / fMax)) : 0}%"></div></div></div>`).join('')}</div>
+                <p class="text-[11px] text-slate-300">${esc(T('stFConv', { p: rate(f.viewedSold, f.viewed) }))}</p>`;
+            const tv = d.topViewed || [];
+            const topViewed = tv.length ? `<div class="space-y-2"><h4 class="text-[10px] font-mono uppercase tracking-[0.14em] text-slate-500">${esc(T('stTopViewed'))}</h4>${tv.map(x => `<button type="button" data-action="st-nft" data-id="${esc(x.id)}" class="w-full flex items-center gap-3 rounded-lg border border-obsidian-border/70 hover:border-obsidian-gold/50 bg-obsidian-dark/40 px-2.5 py-2 text-left transition">
+                    ${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy" class="w-9 h-9 rounded-md object-cover bg-obsidian-border flex-none">` : `<span class="w-9 h-9 rounded-md bg-obsidian-border flex-none grid place-items-center text-slate-500">✦</span>`}
+                    <span class="min-w-0 flex-1"><span class="block text-xs text-white truncate">${esc(x.name || short(x.id, 8, 6))}</span><span class="block text-[10px] font-mono text-slate-400">${esc(T('stViews', { n: fmtN(x.views) }))}</span></span>
+                    ${x.sold ? `<span class="text-[9px] font-mono uppercase text-obsidian-gold border border-obsidian-gold/40 rounded px-1.5 py-0.5">${esc(T('stSold'))}</span>` : x.listed ? `<span class="text-[9px] font-mono uppercase text-violet-200 border border-violet-400/40 rounded px-1.5 py-0.5">${esc(T('stListed'))}</span>` : ''}</button>`).join('')}</div>` : '';
+            // Colecciones más vendidas
+            const cl = d.collections || [], cMax = Math.max(1, ...cl.map(c => c.volume));
+            const collName = c => c.name || c.metaName || T('mintCollectionOpt', { n: c.taxon });
+            const collections = cl.length
+                ? `<div class="overflow-x-auto"><table class="w-full text-left text-[11px] font-mono"><thead><tr class="text-slate-500 uppercase tracking-wider text-[9px]"><th class="py-2 pr-3 font-normal">#</th>${th('stColColl')}${th('stColSales', 1)}${th('stColBuyers', 1)}${th('stColVolume', 1)}${th('stColAvg', 1)}</tr></thead><tbody class="divide-y divide-obsidian-border/50">`
+                    + cl.map((c, i) => `<tr class="text-slate-300"><td class="py-2 pr-3 ${i < 3 ? 'text-obsidian-gold' : 'text-slate-500'}">${i + 1}</td>
+                        <td class="py-2 pr-3 min-w-[12rem]">${c.collId ? `<button type="button" data-action="st-coll" data-id="${esc(c.collId)}" class="text-obsidian-gold hover:underline text-left">${esc(collName(c))}</button>` : `<span class="text-white">${esc(collName(c))}</span>`}<span class="block text-[10px] text-slate-500">${esc(short(c.issuer, 6, 4))} · taxon ${esc(String(c.taxon))}</span><div class="mt-1 h-1 rounded-full bg-obsidian-border overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-amber-400 to-obsidian-gold" style="width:${Math.max(3, Math.round(c.volume * 100 / cMax))}%"></div></div></td>
+                        <td class="py-2 pr-3 text-right">${fmtN(c.sales)}</td><td class="py-2 pr-3 text-right">${fmtN(c.buyers)}</td><td class="py-2 pr-3 text-right text-white">${fmtXrp(c.volume)}</td><td class="py-2 text-right">${fmtXrp(c.sales ? c.volume / c.sales : 0)}</td></tr>`).join('')
+                    + `</tbody></table></div>`
+                : `<p class="text-xs font-mono text-slate-500 text-center py-4">${esc(T('stNoSales'))}</p>`;
             // Ranking
             const rows = d.ranking, shown = rows.slice(0, statsState.shown);
             const held = a => a in statsState.held ? (statsState.held[a] === null ? '—' : esc(String(statsState.held[a]))) : '<span class="text-slate-600">…</span>';
-            const th = (k, right) => `<th class="py-2 pr-3 font-normal${right ? ' text-right' : ''}">${esc(T(k))}</th>`;
             const ranking = rows.length
                 ? `<div class="overflow-x-auto"><table class="w-full text-left text-[11px] font-mono"><thead><tr class="text-slate-500 uppercase tracking-wider text-[9px]"><th class="py-2 pr-3 font-normal">#</th>${th('stColAddr')}${th('stColConn', 1)}${th('stColTx', 1)}${th('stColMinted', 1)}${th('stColBought', 1)}${th('stColPaid', 1)}${th('stColSold', 1)}${th('stColHeld', 1)}</tr></thead><tbody class="divide-y divide-obsidian-border/50">`
                     + shown.map((u, i) => `<tr class="text-slate-300"><td class="py-2 pr-3 ${i < 3 ? 'text-obsidian-gold' : 'text-slate-500'}">${i + 1}</td>
@@ -4995,10 +5050,14 @@
                     + `</tbody></table></div>${rows.length > shown.length ? `<div class="pt-1 text-center"><button type="button" data-action="st-more" class="text-[11px] font-mono text-slate-300 hover:text-white underline">${esc(T('showMore'))}</button></div>` : ''}`
                 : `<p class="text-xs font-mono text-slate-500 text-center py-4">${esc(T('stNoData'))}</p>`;
             const rankHead = `<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm text-white font-medium">🏆 ${esc(T('stRanking'))}</h3><button type="button" data-action="st-csv" class="bg-obsidian-card border border-obsidian-border hover:border-obsidian-gold/50 text-slate-200 px-3 py-1.5 rounded-lg text-[11px] font-mono transition">⬇ ${esc(T('stCsv'))}</button></div>`;
+            const h3 = txt => `<h3 class="text-sm text-white font-medium">${txt}</h3>`;
             box.innerHTML = statsCard(head, kpis, 'border-obsidian-gold/25')
-                + `<div class="grid grid-cols-1 xl:grid-cols-5 gap-6">`
-                + statsCard(`<h3 class="text-sm text-white font-medium">🌍 ${esc(T('stCountries'))}</h3>`, countries, 'xl:col-span-2')
-                + statsCard(rankHead, ranking + `<p class="text-[10px] text-slate-500 leading-relaxed">${esc(T('stRankNote'))}</p>`, 'xl:col-span-3') + `</div>`;
+                + statsCard(h3('👥 ' + esc(T('stAudience'))), audience)
+                + `<div class="grid grid-cols-1 xl:grid-cols-2 gap-6">`
+                + statsCard(h3('🌍 ' + esc(T('stCountries'))), countries)
+                + statsCard(h3('🧭 ' + esc(T('stFunnel'))), funnel + topViewed + `<p class="text-[10px] text-slate-500 leading-relaxed">${esc(T('stFunnelNote'))}</p>`) + `</div>`
+                + statsCard(h3('💎 ' + esc(T('stTopColls'))), collections + `<p class="text-[10px] text-slate-500 leading-relaxed">${esc(T('stCollNote'))}</p>`)
+                + statsCard(rankHead, ranking + `<p class="text-[10px] text-slate-500 leading-relaxed">${esc(T('stRankNote'))}</p>`);
         }
         async function toggleMintCounter() {
             const d = statsState.data; if (!d || !adminState.token) return;
@@ -5025,7 +5084,25 @@
             if (a === 'st-counter') toggleMintCounter();
             else if (a === 'st-csv') exportStatsCsv();
             else if (a === 'st-more') { statsState.shown += 25; renderAdminStats(); loadStatsHoldings(); }
+            else if (a === 'st-nft') openDetailsModal(b.dataset.id);
+            else if (a === 'st-coll') openCollectionPage('c:' + b.dataset.id, 'store');
         });
+        // Visitas (una por sesión del navegador; país aproximado por zona horaria) y vistas de NFT (una por NFT y sesión)
+        setTimeout(() => {
+            try {
+                if (sessionStorage.getItem('aeterna_visit') || localStorage.getItem('aeterna_is_admin') === 'true') return;
+                sessionStorage.setItem('aeterna_visit', '1');
+                const n = !localStorage.getItem('aeterna_visitor'); localStorage.setItem('aeterna_visitor', '1');
+                let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+                backendFetch('/api/stats/visit', { method: 'POST', body: { tz, lang: navigator.language || '', w: !!(connectedAccount || localStorage.getItem('aeterna_wallet')), n }, retry: false }).catch(() => {});
+            } catch (e) { /* navegador sin almacenamiento: no se cuenta */ }
+        }, 15000);
+        const statsViewed = new Set();
+        function statsReportView(id) {
+            if (currentUserIsAdmin || !/^[0-9A-Fa-f]{64}$/.test(id || '') || statsViewed.has(id)) return;
+            statsViewed.add(id);
+            backendFetch('/api/stats/view', { method: 'POST', body: { id }, retry: false }).catch(() => {});
+        }
         // Contador público en la sección Mint (solo si el admin lo activó)
         const mintCounterState = { t: 0, n: null };
         async function loadMintCounter() {

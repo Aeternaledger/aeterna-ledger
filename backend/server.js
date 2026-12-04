@@ -1062,7 +1062,7 @@ async function verifyWalletProof(account, purpose, proof) {
 
 /* ---------- Salud ---------- */
 app.get('/', (req, res) => res.json({ ok: true, service: 'aeterna-ledger-backend' }));
-const SERVER_VERSION = '2026-12-05-stats1';
+const SERVER_VERSION = '2026-12-05-stats2';
 app.get('/health', (req, res) => res.json({ ok: true, storage: USE_REDIS ? 'redis' : 'file', version: SERVER_VERSION }));
 
 /* ---------- 1. Conectar billetera (SignIn) ---------- */
@@ -1840,7 +1840,7 @@ async function classifyTx(client, tx) {
             } else out.push({ t, a, k: 'other', h });
             break;
         }
-        case 'NFTokenCreateOffer': out.push({ t, a, k: 'offer', h, id: tx.NFTokenID || null }); break;
+        case 'NFTokenCreateOffer': out.push({ t, a, k: (Number(tx.Flags) & 1) ? 'list' : 'offer', h, id: tx.NFTokenID || null }); break;
         default: out.push({ t, a, k: 'other', h });
     }
     return out;
@@ -1911,6 +1911,65 @@ app.post('/api/admin/stats/holdings', rateLimit(30), wrap(async (req, res) => {
     const h = await holdingsFor(list);
     res.json({ success: true, holdings: Object.fromEntries(Object.entries(h).map(([a, v]) => [a, v.n === null ? null : (v.more ? v.n + '+' : v.n)])) });
 }));
+/* Visitas (con o sin billetera) y vistas de NFT: se suman en memoria y se guardan cada 5 minutos (muy pocas escrituras en Redis).
+   Solo se guardan contadores por día y país / por NFT: ningún dato personal. */
+const visitStore = jsonStore('visits', process.env.VISITS_FILE || path.join(__dirname, 'data', 'visits.json'));
+const viewStore = jsonStore('views', process.env.VIEWS_FILE || path.join(__dirname, 'data', 'views.json'));
+const STATS_FLUSH_MS = Math.max(50, parseInt(process.env.STATS_FLUSH_MS, 10) || 300000);
+const lazySavers = new Map();
+function saveLater(store) { if (lazySavers.has(store)) return; const tm = setTimeout(() => { lazySavers.delete(store); store.save(); }, STATS_FLUSH_MS); lazySavers.set(store, tm); }
+const dayKey = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
+function dayBucket(store, init) {
+    const D = store.data; if (!D.days) D.days = {};
+    const k = dayKey();
+    if (!D.days[k]) {                                       // día nuevo: se borran los días muy antiguos y el detalle por NFT de más de 90 días
+        D.days[k] = init();
+        const old = dayKey(Date.now() - 400 * 86400000), detail = dayKey(Date.now() - 90 * 86400000);
+        for (const d of Object.keys(D.days)) { if (d < old) delete D.days[d]; else if (d < detail && D.days[d].ids) delete D.days[d].ids; }
+    }
+    return D.days[k];
+}
+app.post('/api/stats/visit', rateLimit(20), wrap(async (req, res) => {
+    const { tz, lang, w, n } = req.body || {};
+    const cc = countryFrom(String(tz || '').slice(0, 64), String(lang || '').slice(0, 16)) || '??';
+    const day = dayBucket(visitStore, () => ({}));
+    if (day[cc] || Object.keys(day).length < 250) {
+        const r = day[cc] = day[cc] || [0, 0, 0];             // [visitas, visitantes nuevos, visitas sin billetera]
+        r[0]++; if (n === true) r[1]++; if (w !== true) r[2]++;
+        saveLater(visitStore);
+    }
+    res.json({ success: true });
+}));
+app.post('/api/stats/view', rateLimit(60), wrap(async (req, res) => {
+    const id = String((req.body && req.body.id) || '').toUpperCase();
+    if (!HEX64.test(id)) throw new HttpError(400, 'NFTokenID inválido.');
+    const day = dayBucket(viewStore, () => ({ t: 0, ids: {} }));
+    day.t++;
+    if (day.ids && (day.ids[id] || Object.keys(day.ids).length < 3000)) day.ids[id] = (day.ids[id] || 0) + 1;
+    saveLater(viewStore);
+    res.json({ success: true });
+}));
+function nftCollectionKey(id) {
+    try { const p = xrpl.parseNFTokenID(id); return { key: p.Issuer + ':' + p.Taxon, issuer: p.Issuer, taxon: p.Taxon }; } catch (e) { return null; }
+}
+function registeredCollection(issuer, taxon) {
+    for (const [cid, it] of Object.entries(CL().items)) if (it.issuer === issuer && !it.hidden && (it.taxons || []).map(Number).includes(Number(taxon))) return { id: cid, name: it.name };
+    return null;
+}
+function retentionStats() {
+    const byA = new Map();
+    for (const e of connections) { let l = byA.get(e.a); if (!l) byA.set(e.a, l = []); l.push(e.t); }
+    const now = Date.now(), out = {};
+    for (const N of [7, 30]) {
+        let cohort = 0, back = 0;
+        for (const l of byA.values()) {
+            const f = l[0]; if (now - f < N * 86400000) continue;
+            cohort++; if (l.some(t => t > f + 12 * 3600000 && t <= f + N * 86400000)) back++;
+        }
+        out['d' + N] = { cohort, back };
+    }
+    return out;
+}
 function buildStats(days) {
     const since = Date.now() - days * 86400000, geo = geoStore.data;
     const users = new Map();
@@ -1944,12 +2003,40 @@ function buildStats(days) {
         else if (e.k === 'alchemy') { u.fees += e.x || 0; tot.feesAlchemy += e.x || 0; }
         else if (e.k === 'pay') { u.fees += e.x || 0; tot.payments += e.x || 0; }
         else if (e.k === 'offer') tot.offers++;
+        else if (e.k === 'list') tot.listings = (tot.listings || 0) + 1;
     }
     const ranking = [...users.values()].map(u => ({ ...u, admin: isAdminAccount(u.a) || u.a === TREASURY_ADDRESS, paid: u.spent + u.fees, score: u.conn + (u.tx + u.sales) * 3,
         first: u.first === Infinity ? null : u.first, last: u.last || null }))
         .sort((x, y) => y.score - x.score || y.paid - x.paid);
-    return { ranking, tot, connCount, daily,
-        countries: Object.values(countries).map(c => ({ c: c.c, users: c.users.size, conn: c.conn, newUsers: c.newUsers })).sort((x, y) => y.users - x.users || y.conn - x.conn) };
+    // Visitas por país
+    const sinceKey = dayKey(since), visits = { total: 0, newVisitors: 0, noWallet: 0 };
+    for (const [dk, day] of Object.entries(visitStore.data.days || {})) {
+        if (dk < sinceKey) continue;
+        for (const [cc, r] of Object.entries(day)) { const c = C(cc === '??' ? null : cc); c.visits = (c.visits || 0) + r[0]; c.newVisitors = (c.newVisitors || 0) + r[1]; c.noWallet = (c.noWallet || 0) + r[2]; visits.total += r[0]; visits.newVisitors += r[1]; visits.noWallet += r[2]; }
+    }
+    // Embudo: vistas → puestos a la venta → vendidos
+    const viewCount = {}; let views = 0;
+    for (const [dk, day] of Object.entries(viewStore.data.days || {})) { if (dk < sinceKey) continue; views += day.t || 0; for (const [id, n] of Object.entries(day.ids || {})) viewCount[id] = (viewCount[id] || 0) + n; }
+    const listed = new Set(), sold = new Set(), colls = {};
+    for (const e of activity) {
+        if (e.t < since || !e.id) continue;
+        if (e.k === 'list') listed.add(e.id);
+        if (e.k === 'buy') {
+            sold.add(e.id);
+            const ck = nftCollectionKey(e.id); if (!ck) continue;
+            const c = colls[ck.key] = colls[ck.key] || { key: ck.key, issuer: ck.issuer, taxon: ck.taxon, volume: 0, sales: 0, buyers: new Set(), sample: e.id };
+            c.volume += e.x || 0; c.sales++; c.buyers.add(e.a);
+        }
+    }
+    const viewedIds = Object.keys(viewCount);
+    const funnel = { views, viewed: viewedIds.length, listed: listed.size, sold: sold.size, viewedListed: viewedIds.filter(id => listed.has(id)).length, viewedSold: viewedIds.filter(id => sold.has(id)).length };
+    const topViewed = Object.entries(viewCount).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, n]) => ({ id, views: n, listed: listed.has(id), sold: sold.has(id) }));
+    const collections = Object.values(colls).sort((a, b) => b.volume - a.volume || b.sales - a.sales).slice(0, 10)
+        .map(c => { const reg = registeredCollection(c.issuer, c.taxon); return { key: c.key, issuer: c.issuer, taxon: c.taxon, volume: c.volume, sales: c.sales, buyers: c.buyers.size, sample: c.sample, name: reg ? reg.name : null, collId: reg ? reg.id : null }; });
+    let returning = 0, fresh = 0;
+    for (const u of users.values()) { if (!u.conn) continue; const f = firstSeen.get(u.a); if (f !== undefined && f < since) returning++; else fresh++; }
+    return { ranking, tot, connCount, daily, visits, funnel, topViewed, collections, audience: { ...retentionStats(), returning, fresh },
+        countries: Object.values(countries).map(c => ({ c: c.c, users: c.users.size, conn: c.conn, newUsers: c.newUsers, visits: c.visits || 0, newVisitors: c.newVisitors || 0, noWallet: c.noWallet || 0 })).sort((x, y) => y.users - x.users || y.visits - x.visits || y.conn - x.conn) };
 }
 const dropsToXrp = d => (Number(d || 0) / 1e6).toFixed(6).replace(/\.?0+$/, '');
 app.get('/api/admin/stats', rateLimit(60), wrap(async (req, res) => {
@@ -1964,7 +2051,13 @@ app.get('/api/admin/stats', rateLimit(60), wrap(async (req, res) => {
         res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="aeterna-users-${days}d.csv"` });
         return res.send(rows.join('\n') + '\n');
     }
+    // Nombres e imágenes (metadatos del NFT, con caché) para los más vistos y las colecciones sin perfil
+    const named = async (id) => { try { return await shareData('n', id); } catch (e) { return null; } };
+    await Promise.race([sleepMs(6000), Promise.all([
+        ...s.topViewed.map(async v => { const m = await named(v.id); if (m) { v.name = String(m.title || '').split(' · ')[0]; v.image = m.image || null; } }),
+        ...s.collections.filter(c => !c.name).slice(0, 6).map(async c => { const m = await named(c.sample); const parts = m ? String(m.title || '').split(' · ') : []; if (parts[1]) c.metaName = parts[1]; })])]);
     res.json({ success: true, days, mintsAllTime: d.mints, showMints: d.showMints, totals: s.tot, connections: s.connCount,
+        visits: s.visits, funnel: s.funnel, topViewed: s.topViewed, collections: s.collections, audience: s.audience,
         users: s.ranking.length, countries: s.countries, daily: s.daily, ranking: s.ranking.slice(0, 100), geoKnown: Object.keys(geoStore.data).length });
 }));
 

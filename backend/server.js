@@ -40,7 +40,16 @@ const FEE_BPS = bpsEnv('PLATFORM_FEE_BPS', 150);
 const FEE_STORE_BPS = bpsEnv('PLATFORM_FEE_STORE_BPS', 150);
 const FEE_JOEY = String(process.env.PLATFORM_FEE_JOEY || 'on').toLowerCase() !== 'off';
 const ADMIN_API_KEY = process.env.ADMIN_API_KEY;
-const XRPL_WS = 'wss://xrplcluster.com';
+/* Nodo XRPL: variable XRPL_SERVER de Render (opcional). SIEMPRE Mainnet: si apunta a una red de pruebas o no es wss://,
+   se ignora y se usa el nodo público por defecto. Si el nodo configurado no responde, se reintenta con el de por defecto. */
+const XRPL_DEFAULT_WS = 'wss://xrplcluster.com';
+const XRPL_WS = (() => {
+    const v = String(process.env.XRPL_SERVER || '').trim();
+    if (!v) return XRPL_DEFAULT_WS;
+    if (!/^wss:\/\/[^\s/]+(:\d+)?\/?$/i.test(v)) { console.warn(`[xrpl] XRPL_SERVER no es una dirección wss:// válida ("${v}"): se usa ${XRPL_DEFAULT_WS}`); return XRPL_DEFAULT_WS; }
+    if (/altnet|testnet|devnet|rippletest|sidechain|xahau|hooks/i.test(v)) { console.warn(`[xrpl] XRPL_SERVER apunta a una red de PRUEBAS ("${v}"): se ignora y se usa Mainnet (${XRPL_DEFAULT_WS})`); return XRPL_DEFAULT_WS; }
+    return v;
+})();
 const RIPPLE_EPOCH = 946684800;
 
 const xumm = new XummSdk(XUMM_API_KEY, XUMM_API_SECRET);
@@ -79,8 +88,14 @@ function readDrops(body, { allowZero = false } = {}) {
 }
 
 async function withClient(fn) {
-    const client = new xrpl.Client(XRPL_WS);
-    await client.connect();
+    let client = new xrpl.Client(XRPL_WS);
+    try { await client.connect(); }
+    catch (e) {                                   // el nodo configurado no responde: se intenta con el nodo por defecto
+        if (XRPL_WS === XRPL_DEFAULT_WS) throw e;
+        console.warn(`[xrpl] ${XRPL_WS} no responde (${e && e.message}); se usa ${XRPL_DEFAULT_WS}`);
+        client = new xrpl.Client(XRPL_DEFAULT_WS);
+        await client.connect();
+    }
     try { return await fn(client); }
     finally { try { await client.disconnect(); } catch (e) { /* ignorar */ } }
 }
@@ -1868,4 +1883,4 @@ app.post('/api/mint-nft', wrap(async (req, res) => {
     res.json({ success: true, message: 'NFT minted successfully on XRPL', txHash: result.result.hash, issuer: wallet.classicAddress });
 }));
 
-Promise.all(storeReady).catch(() => {}).then(() => app.listen(PORT, () => console.log(`Servidor de Aeterna Ledger escuchando en el puerto ${PORT} · almacenamiento: ${USE_REDIS ? 'Upstash Redis (permanente)' : 'archivos locales (temporales en Render gratis)'}`)));
+Promise.all(storeReady).catch(() => {}).then(() => app.listen(PORT, () => console.log(`Servidor de Aeterna Ledger escuchando en el puerto ${PORT} · XRPL: ${XRPL_WS} · almacenamiento: ${USE_REDIS ? 'Upstash Redis (permanente)' : 'archivos locales (temporales en Render gratis)'}`)));

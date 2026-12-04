@@ -6369,6 +6369,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
                 if (data.pushed) showToast(T('admAluPushOk'), 'success');
                 else if (data.token && data.token.active) showToast(T('admAluPushActiveNoPush'), 'warning');
                 else { showToast(T('admAluPushNo'), 'warning'); await loadAdminAlchemy(); }
+                { const box = document.getElementById('adm-alu'); if (box) { const g = data.diag || {}; const p = document.createElement('p'); p.className = 'text-[11px] text-slate-500 font-mono break-all'; p.textContent = `diag · server ${g.version || 'OLD'} · pushed ${!!data.pushed} · token ${g.verified || '?'} · ${g.account || '?'} · ${g.savedAt || '?'}`; box.appendChild(p); } }
                 if (data.link) { const box = document.getElementById('adm-alu'); if (box) { const p = document.createElement('p'); p.className = 'text-[11px] text-slate-400'; p.innerHTML = `${esc(T('admAluPushLink'))} <a href="${esc(data.link)}" target="_blank" rel="noopener noreferrer" class="text-obsidian-gold underline">xumm.app</a>`; box.appendChild(p); } }
             }
             catch (e) { reportError(e); }

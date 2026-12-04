@@ -1062,7 +1062,8 @@ async function verifyWalletProof(account, purpose, proof) {
 
 /* ---------- Salud ---------- */
 app.get('/', (req, res) => res.json({ ok: true, service: 'aeterna-ledger-backend' }));
-app.get('/health', (req, res) => res.json({ ok: true, storage: USE_REDIS ? 'redis' : 'file' }));
+const SERVER_VERSION = '2026-12-04-push2';
+app.get('/health', (req, res) => res.json({ ok: true, storage: USE_REDIS ? 'redis' : 'file', version: SERVER_VERSION }));
 
 /* ---------- 1. Conectar billetera (SignIn) ---------- */
 app.post('/api/connect-wallet', wrap(async (req, res) => {
@@ -1642,6 +1643,8 @@ async function notifyAdminReview(r, test) {
         console.warn('[alchemy-user] Xaman rechazó la notificación:', JSON.stringify(created && created.error || created));
         throw new Error('Xaman no creó la notificación (' + msg + ').');
     }
+    const pushAccount = d.adminPush.account || null, pushTs = d.adminPush.ts ? new Date(d.adminPush.ts).toISOString() : null;
+    console.log('[alchemy-user] prueba/aviso Xaman · pushed:', !!created.pushed, '· cuenta:', pushAccount, '· versión:', SERVER_VERSION);
     let tokenInfo = null;
     if (!created.pushed) {                                   // Xaman no envió el aviso: se le pregunta si el permiso guardado sigue activo
         try { tokenInfo = await xumm.verifyUserToken(d.adminPush.token); } catch (e) { tokenInfo = null; }
@@ -1650,7 +1653,8 @@ async function notifyAdminReview(r, test) {
     }
     if (!test) { d.reviewPush = d.reviewPush || {}; d.reviewPush[created.uuid] = r.id; r.lastPushAt = Date.now(); alchemyStore.save(); }
     return { pushed: !!created.pushed, uuid: created.uuid, link: (created.next && created.next.always) || null,
-        token: tokenInfo ? { active: !!tokenInfo.active, expires: tokenInfo.expires || null } : null };
+        token: tokenInfo ? { active: !!tokenInfo.active, expires: tokenInfo.expires || null } : null,
+        diag: { version: SERVER_VERSION, account: pushAccount, savedAt: pushTs, verified: tokenInfo ? (tokenInfo.active ? 'active' : 'inactive') : (created.pushed ? 'n/a' : 'unknown') } };
 }
 function reviewAlu(r, decision, note, by) {
     if (!isUserRecipe(r)) throw new HttpError(404, 'Receta no encontrada.');

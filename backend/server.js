@@ -1062,7 +1062,7 @@ async function verifyWalletProof(account, purpose, proof) {
 
 /* ---------- Salud ---------- */
 app.get('/', (req, res) => res.json({ ok: true, service: 'aeterna-ledger-backend' }));
-const SERVER_VERSION = '2026-12-04-push2';
+const SERVER_VERSION = '2026-12-04-push3';
 app.get('/health', (req, res) => res.json({ ok: true, storage: USE_REDIS ? 'redis' : 'file', version: SERVER_VERSION }));
 
 /* ---------- 1. Conectar billetera (SignIn) ---------- */
@@ -1637,7 +1637,20 @@ async function notifyAdminReview(r, test) {
     if (!adminPushActive()) return { pushed: false, reason: 'token' };
     const label = test ? 'Aeterna Ledger: test notification (sign or reject, nothing changes)' : `Alchemy: approve "${r.name}" by ${r.owner.slice(0, 6)}…${r.owner.slice(-4)}? Sign = approve · Reject = decline`;
     // Solo campos documentados por Xaman (sin 'signer'): quién firmó se comprueba después en el servidor (isAdminAccount)
-    const created = await xumm.payload.create({ txjson: { TransactionType: 'SignIn' }, user_token: d.adminPush.token, options: { expire: 1440 }, custom_meta: { instruction: label.slice(0, 200) } }, true);
+    // Dos formas de solicitud: 'SignIn' (por defecto) y un AccountSet vacío que NUNCA se envía al ledger (submit: false).
+    // Si Xaman no avisa con una, la prueba intenta la otra y recuerda la que sí llega al teléfono (d.pushKind).
+    const mk = kind => xumm.payload.create(kind === 'AccountSet'
+        ? { txjson: { TransactionType: 'AccountSet' }, user_token: d.adminPush.token, options: { expire: 1440, submit: false }, custom_meta: { instruction: (label + ' — nothing is sent to the ledger').slice(0, 200) } }
+        : { txjson: { TransactionType: 'SignIn' }, user_token: d.adminPush.token, options: { expire: 1440 }, custom_meta: { instruction: label.slice(0, 200) } }, true);
+    const firstKind = d.pushKind === 'AccountSet' ? 'AccountSet' : 'SignIn';
+    let created = await mk(firstKind);
+    const tried = [{ kind: firstKind, pushed: !!(created && created.pushed) }];
+    if (test && created && created.uuid && !created.pushed) {
+        const other = firstKind === 'SignIn' ? 'AccountSet' : 'SignIn';
+        const second = await mk(other).catch(() => null);
+        tried.push({ kind: other, pushed: !!(second && second.pushed) });
+        if (second && second.uuid && second.pushed) { created = second; d.pushKind = other; alchemyStore.save(); }
+    }
     if (!created || !created.uuid) {
         const msg = (created && created.error && (created.error.reference || created.error.message || created.error.code)) || 'sin respuesta';
         console.warn('[alchemy-user] Xaman rechazó la notificación:', JSON.stringify(created && created.error || created));
@@ -1654,7 +1667,7 @@ async function notifyAdminReview(r, test) {
     if (!test) { d.reviewPush = d.reviewPush || {}; d.reviewPush[created.uuid] = r.id; r.lastPushAt = Date.now(); alchemyStore.save(); }
     return { pushed: !!created.pushed, uuid: created.uuid, link: (created.next && created.next.always) || null,
         token: tokenInfo ? { active: !!tokenInfo.active, expires: tokenInfo.expires || null } : null,
-        diag: { version: SERVER_VERSION, account: pushAccount, savedAt: pushTs, verified: tokenInfo ? (tokenInfo.active ? 'active' : 'inactive') : (created.pushed ? 'n/a' : 'unknown') } };
+        diag: { version: SERVER_VERSION, account: pushAccount, savedAt: pushTs, verified: tokenInfo ? (tokenInfo.active ? 'active' : 'inactive') : (created.pushed ? 'n/a' : 'unknown'), tried: tried.map(t => t.kind + ':' + (t.pushed ? 'push' : 'no')).join(',') } };
 }
 function reviewAlu(r, decision, note, by) {
     if (!isUserRecipe(r)) throw new HttpError(404, 'Receta no encontrada.');

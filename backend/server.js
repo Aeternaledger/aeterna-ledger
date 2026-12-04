@@ -439,6 +439,7 @@ const needAdmin = req => adminFromReq(req);
 function claimFor(recipeId) { return Object.values(AL().claims).find(c => c.recipeId === recipeId && c.state !== 'failed') || null; }
 function recipeState(r) {
     if (claimFor(r.id)) return 'claimed';
+    if (r.prizeLost) return 'unavailable';
     if (!r.active) return 'inactive';
     const now = Date.now();
     if (r.start && now < r.start) return 'upcoming';
@@ -448,6 +449,7 @@ function recipeState(r) {
 function publicRecipe(r) {            // NUNCA incluye datos del premio hasta que se reclama (y entonces solo su NFTokenID)
     const c = claimFor(r.id);
     const o = { id: r.id, name: r.name, teaser: r.teaser || '', ingredients: r.ingredients, status: recipeState(r), start: r.start || null, end: r.end || null, createdAt: r.createdAt || 0 };
+    if (r.kind === 'user') { o.community = true; o.owner = r.owner; }
     if (c && c.state === 'minted') { o.winner = c.account; o.prizeNftId = c.nftokenId || null; o.prizeUri = c.metadataUri || null; o.claimedAt = c.mintedAt || c.ts || 0; }
     return o;
 }
@@ -525,7 +527,7 @@ async function mintPrize(r, uri, destination) {
     });
 }
 // Bloqueo SÍNCRONO (nada de await antes de marcar): dos reclamos simultáneos no pueden quedarse con los mismos ingredientes
-function startAlchemyClaim(account, recipeId) {
+function startAlchemyClaim(account, recipeId, opts) {
     const d = AL();
     if (!d.cfg.enabled) throw new HttpError(409, 'Alchemy no está disponible ahora.');
     const r = d.recipes[recipeId];
@@ -534,7 +536,8 @@ function startAlchemyClaim(account, recipeId) {
     if (st !== 'open') throw new HttpError(409, st === 'claimed' ? 'Esta receta ya fue reclamada.' : st === 'upcoming' ? 'Esta receta aún no está abierta.' : 'Esta receta no está disponible.');
     if (r.ingredients.some(n => d.used[r.id + ':' + n])) throw new HttpError(409, 'Algún ingrediente ya se usó en esta receta.');
     const id = crypto.randomBytes(12).toString('hex');
-    d.claims[id] = { id, recipeId, account, state: 'processing', ts: Date.now() };
+    if (r.kind === 'user' && !(opts && opts.buyTx)) throw new HttpError(400, 'Falta la oferta de compra del premio.');
+    d.claims[id] = { id, recipeId, account, state: 'processing', ts: Date.now(), ...(r.kind === 'user' ? { kind: 'user', buyTx: opts.buyTx } : {}) };
     r.ingredients.forEach(n => { d.used[r.id + ':' + n] = id; });
     alchemyStore.save();
     processAlchemyClaim(id).catch(e => console.error('[alchemy] error inesperado', e));
@@ -548,6 +551,7 @@ async function processAlchemyClaim(claimId) {
         alchemyStore.save();
     };
     try {
+        if (r.kind === 'user') return await processUserClaim(c, r, release);      // premio de la comunidad: entrega por broker, sin mint
         const owned = await ownedNftIds(c.account, true);
         if (r.ingredients.some(n => !owned.has(n))) return release('missing', 'faltan ingredientes en la billetera');
         let uri = r.prize.metadataUri;
@@ -631,6 +635,17 @@ app.post('/api/alchemy/claim', rateLimit(120), wrap(async (req, res) => {
     if (r.ingredients.some(n => d.used[r.id + ':' + n])) throw new HttpError(409, 'Algún ingrediente ya se usó en esta receta.');
     const owned = await ownedNftIds(account, true);
     if (r.ingredients.some(n => !owned.has(n))) throw new HttpError(409, 'Aún no tienes todos los ingredientes en esta billetera.');
+    if (r.kind === 'user') {                             // premio de la comunidad: el ganador firma una oferta de compra de 1 drop (también prueba su identidad)
+        if (account === r.owner || account === (brokerWallet() || {}).classicAddress) throw new HttpError(409, 'Esta cuenta no puede ganar esta receta.');
+        const pz = await checkPrize(r, true);
+        if (!pz.ok) { if (pz.reason !== 'network') { r.prizeLost = true; alchemyStore.save(); } throw new HttpError(409, 'El premio de esta receta ya no está disponible.'); }
+        const txjson = { TransactionType: 'NFTokenCreateOffer', Account: account, Owner: r.owner, NFTokenID: r.prize.nftokenId, Amount: '1',
+            Expiration: Math.floor(Date.now() / 1000) - RIPPLE_EPOCH + 15 * 60 };
+        if (req.body.wallet === 'joey') return res.json({ success: true, wallet: 'joey', userPrize: true, txjson });
+        const created = await createPayload(txjson, 'Aeterna Ledger: Alchemy claim (receive the prize, 0.000001 XRP)', { signer: account });
+        pendingClaim.set(created.uuid, { account, recipeId: r.id, ts: Date.now(), kind: 'user' });
+        return res.json({ success: true, userPrize: true, ...created });
+    }
     if (req.body.wallet === 'joey') {                    // Joey: firma de prueba en lugar de SignIn
         await verifyWalletProof(account, 'alchemy-claim:' + r.id, req.body.proof);
         return res.json({ success: true, wallet: 'joey', claimId: startAlchemyClaim(account, r.id) });
@@ -642,7 +657,7 @@ app.post('/api/alchemy/claim', rateLimit(120), wrap(async (req, res) => {
 app.get('/api/alchemy/claim/:id', rateLimit(120), wrap(async (req, res) => {
     const c = /^[0-9a-f]{24}$/.test(req.params.id) ? AL().claims[req.params.id] : null;
     if (!c) throw new HttpError(404, 'Reclamo no encontrado.');
-    res.json({ success: true, claim: { state: c.state, error: c.publicError || null, nftokenId: c.nftokenId || null, offerIndex: c.offerIndex || null, from: c.from || null, txHash: c.txHash || null } });
+    res.json({ success: true, claim: { state: c.state, error: c.publicError || null, nftokenId: c.nftokenId || null, offerIndex: c.offerIndex || null, from: c.from || null, txHash: c.txHash || null, delivered: !!c.delivered } });
 }));
 
 // --- Administración (sesión de administrador firmada con Xaman)
@@ -651,7 +666,8 @@ app.get('/api/admin/alchemy', rateLimit(120), wrap(async (req, res) => {
     const d = AL();
     res.json({ success: true, enabled: !!d.cfg.enabled, storage: USE_REDIS ? 'redis' : 'file', pinata: !!PINATA_JWT, minter: MINTING_ADDRESS || null, canMint: !!MINTING_SECRET,
         recipes: Object.values(d.recipes).sort((a, b) => a.createdAt - b.createdAt).map(adminRecipe),
-        claims: Object.values(d.claims).sort((a, b) => b.ts - a.ts).slice(0, 100) });
+        claims: Object.values(d.claims).sort((a, b) => b.ts - a.ts).slice(0, 100),
+        user: { approval: !!aluCfg().userApproval, priceXrp: aluCfg().userPrice, push: adminPushActive(), pushTs: (d.adminPush && d.adminPush.ts) || null, broker: (brokerWallet() || {}).classicAddress || null } });
 }));
 app.post('/api/admin/alchemy/toggle', rateLimit(120), wrap(async (req, res) => {
     needAdmin(req);
@@ -663,9 +679,11 @@ app.post('/api/admin/alchemy/toggle', rateLimit(120), wrap(async (req, res) => {
 }));
 app.post('/api/admin/alchemy/recipe', rateLimit(120), wrap(async (req, res) => {
     needAdmin(req);
-    const d = AL(), fields = parseRecipe(req.body);
+    const d = AL();
     let r = typeof req.body.id === 'string' ? d.recipes[req.body.id] : null;
     if (req.body.id && !r) throw new HttpError(404, 'Receta no encontrada.');
+    if (r && r.kind === 'user') throw new HttpError(409, 'Las recetas de la comunidad no se editan aquí: apruébalas, recházalas o elimínalas.');
+    const fields = parseRecipe(req.body);
     if (r && claimFor(r.id)) throw new HttpError(409, 'Esta receta ya tiene un reclamo: no se puede editar.');
     if (Object.keys(d.recipes).length >= 200 && !r) throw new HttpError(503, 'Demasiadas recetas.');
     if (!r) { r = { id: crypto.randomBytes(6).toString('hex'), createdAt: Date.now() }; d.recipes[r.id] = r; }
@@ -1269,6 +1287,353 @@ app.post('/api/broker-settle', rateLimit(30), wrap(async (req, res) => {
     } finally { brokerInflight.delete(txHash); }
 }));
 
+/* ---------- 5c. ALCHEMY DE LA COMUNIDAD (recetas de usuarios, premio SIN CUSTODIA) ----------
+   · El creador elige 2–5 NFTs de SU colección como ingredientes y un NFT premio que ya tiene en su billetera.
+   · Autoriza el premio con una oferta de venta por 0 XRP cuyo Destination es la cuenta broker de la plataforma:
+     el NFT sigue en su billetera y solo la plataforma puede entregarlo (XRPL: ofertas de venta a 0 XRP con Destination).
+   · Revisión del administrador (por notificación push de Xaman, o en el panel) → el creador paga (15 XRP) → se publica.
+   · Al ganar, el ganador firma una oferta de compra de 1 drop (XRPL no admite compras a 0) y el servidor junta ambas
+     ofertas en modo broker: el NFT pasa directo del creador al ganador.
+   Todo queda inactivo mientras Alchemy esté apagado. */
+const ALU_MEMO_TYPE = Buffer.from('aeterna/alchemy-recipe', 'utf8').toString('hex').toUpperCase();
+const ALU_MAX_ACTIVE = 2, ALU_MAX_DAYS = 30, ALU_CREDIT_DAYS = 7, ALU_PUSH_DAYS = 29;
+const pendingAlu = new Map();                 // uuid de Xaman -> acción de receta de usuario pendiente de firma
+const aluPayInflight = new Set();
+setInterval(() => { const now = Date.now(); for (const [k, v] of pendingAlu) if (now - v.ts > 15 * 60 * 1000) pendingAlu.delete(k); }, 5 * 60 * 1000).unref();
+const aluCfg = () => { const c = AL().cfg; if (c.userApproval === undefined) c.userApproval = true; if (!(Number(c.userPrice) > 0)) c.userPrice = Number(process.env.ALCHEMY_RECIPE_XRP || 15); return c; };
+const aluDrops = () => xrpl.xrpToDrops(String(aluCfg().userPrice));
+const nftIssuer = id => { try { return xrpl.encodeAccountID(Buffer.from(String(id).slice(8, 48), 'hex')); } catch (e) { return null; } };
+const nftFlagsOf = id => parseInt(String(id).slice(0, 4), 16) || 0;
+const isUserRecipe = r => !!r && r.kind === 'user';
+function aluNeedEnabled() { if (!AL().cfg.enabled) throw new HttpError(409, 'Alchemy no está disponible ahora.'); }
+function aluBroker() { const b = brokerWallet(); if (!b) throw new HttpError(503, 'La plataforma no tiene configurada la cuenta broker (MINTING_SECRET).'); return b; }
+const aluPaymentTx = account => ({ TransactionType: 'Payment', Account: account, Destination: TREASURY_ADDRESS, Amount: aluDrops(),
+    Memos: [{ Memo: { MemoType: ALU_MEMO_TYPE, MemoData: Buffer.from('recipe', 'utf8').toString('hex').toUpperCase() } }] });
+function isAluPayment(tx, account) {
+    return !!tx && tx.TransactionType === 'Payment' && tx.Account === account && tx.Destination === TREASURY_ADDRESS && typeof tx.Amount === 'string'
+        && BigInt(tx.Amount) >= BigInt(aluDrops()) && tx.meta && typeof tx.meta === 'object' && tx.meta.TransactionResult === 'tesSUCCESS'
+        && (tx.Memos || []).some(m => m && m.Memo && String(m.Memo.MemoType || '').toUpperCase() === ALU_MEMO_TYPE)
+        && Number.isFinite(Number(tx.date)) && (Date.now() / 1000 - (Number(tx.date) + RIPPLE_EPOCH)) < ALU_CREDIT_DAYS * 86400;
+}
+async function verifyAluPayment(account, hash) {
+    const bad = m => new HttpError(402, m || 'No se pudo verificar el pago de la receta en el ledger.');
+    if (typeof hash !== 'string' || !HEX64.test(hash)) throw bad('Falta el hash del pago.');
+    hash = hash.toUpperCase();
+    const d = AL(); d.paid = d.paid || {};
+    if (d.paid[hash] || aluPayInflight.has(hash)) throw bad('Este pago ya se usó.');
+    aluPayInflight.add(hash);
+    try {
+        for (let i = 0; i < 10; i++) {
+            let r = null;
+            try { r = txView(await withClient(async client => (await client.request({ command: 'tx', transaction: hash })).result)); }
+            catch (e) { if (rippledError(e) !== 'txnNotFound') throw bad('No se pudo consultar el ledger. Inténtalo de nuevo en unos segundos: el pago no se pierde.'); }
+            if (r && r.validated) { if (!isAluPayment(r, account)) throw bad(); return hash; }
+            await sleepMs(2000);
+        }
+        throw bad('El pago aún no aparece validado. Si ya pagaste, vuelve a intentarlo en unos segundos: el pago no se pierde.');
+    } finally { aluPayInflight.delete(hash); }
+}
+async function findAluCredit(account) {          // pago de receta ya hecho y aún sin usar (p. ej. si falló la verificación)
+    if (!isAddr(TREASURY_ADDRESS)) return null;
+    const d = AL(); d.paid = d.paid || {};
+    try {
+        const r = await withClient(async client => (await client.request({ command: 'account_tx', account, limit: 200, forward: false })).result);
+        for (const e of r.transactions || []) { const tx = txView(e); if (tx && tx.hash && !d.paid[tx.hash] && !aluPayInflight.has(tx.hash) && e.validated !== false && isAluPayment(tx, account)) return tx.hash; }
+    } catch (e) { console.warn('[alchemy-user] búsqueda de pago previo:', e.message); }
+    return null;
+}
+// Oferta de 0 XRP del creador hacia la cuenta broker para ese NFT (la busca en el ledger)
+function isPrizeOffer(o, owner, nftId, broker) {
+    return !!o && (o.Flags & 1) === 1 && o.Owner === owner && o.Amount === '0' && o.Destination === broker && String(o.NFTokenID).toUpperCase() === nftId && !isExpired(o.Expiration);
+}
+async function findPrizeOffer(owner, nftId) {
+    const broker = aluBroker().classicAddress;
+    return withClient(async client => {
+        const offers = await getSellOffers(client, nftId);
+        const o = offers.find(x => isPrizeOffer({ ...x, Owner: x.owner, Amount: x.amount, Destination: x.destination, Flags: x.flags, NFTokenID: nftId, Expiration: x.expiration }, owner, nftId, broker));
+        return o ? String(o.nft_offer_index).toUpperCase() : null;
+    });
+}
+const prizeCache = new Map();                   // recipeId -> { t, ok, reason }
+async function checkPrize(r, fresh) {
+    const c = prizeCache.get(r.id);
+    if (!fresh && c && Date.now() - c.t < 60000) return c;
+    let out = { ok: false, reason: 'offer' };
+    try {
+        const broker = aluBroker().classicAddress;
+        const o = await withClient(client => getOffer(client, r.prize.sellOffer));
+        out = isPrizeOffer(o, r.owner, r.prize.nftokenId, broker) ? { ok: true } : { ok: false, reason: o ? 'changed' : 'offer' };
+    } catch (e) { out = { ok: !!(c && c.ok), reason: 'network' }; }      // si el ledger no responde, se conserva el último resultado
+    out.t = Date.now(); prizeCache.set(r.id, out);
+    return out;
+}
+function aluActiveCount(owner) {
+    return Object.values(AL().recipes).filter(r => isUserRecipe(r) && r.owner === owner && !r.withdrawn && r.review !== 'rejected'
+        && !claimFor(r.id) && !(r.publishedAt && r.end && Date.now() > r.end)).length;
+}
+function parseUserRecipe(body, account) {
+    const str = (v, max, req, label) => {
+        const s = typeof v === 'string' ? v.trim() : '';
+        if (req && !s) throw new HttpError(400, `Falta ${label}.`);
+        if (s.length > max) throw new HttpError(400, `${label} es demasiado largo (máx. ${max}).`);
+        return s;
+    };
+    const name = str(body.name, 80, true, 'el nombre de la receta');
+    const teaser = str(body.teaser, 200, false, 'la pista');
+    const ing = [...new Set((Array.isArray(body.ingredients) ? body.ingredients : []).map(x => String(x).trim().toUpperCase()).filter(Boolean))];
+    if (ing.some(x => !HEX64.test(x))) throw new HttpError(400, 'Hay NFTokenID inválidos (deben tener 64 caracteres hexadecimales).');
+    if (ing.length < 2 || ing.length > 5) throw new HttpError(400, 'Una receta necesita de 2 a 5 NFTs distintos.');
+    if (ing.some(x => nftIssuer(x) !== account)) throw new HttpError(400, 'Los ingredientes deben ser NFTs de tus propias colecciones (emitidos por tu cuenta).');
+    const prize = String(body.prizeNftId || '').trim().toUpperCase();
+    if (!HEX64.test(prize)) throw new HttpError(400, 'Falta el NFTokenID del premio.');
+    if (ing.includes(prize)) throw new HttpError(400, 'El premio no puede ser también un ingrediente.');
+    if (!(nftFlagsOf(prize) & 8) && nftIssuer(prize) !== account) throw new HttpError(400, 'Ese NFT no es transferible: no puede entregarse como premio.');
+    const days = Math.round(Number(body.days || 7));
+    if (!Number.isInteger(days) || days < 1 || days > ALU_MAX_DAYS) throw new HttpError(400, `La duración debe ser de 1 a ${ALU_MAX_DAYS} días.`);
+    return { name, teaser, ingredients: ing, prizeNftId: prize, days };
+}
+async function applyAluSubmit(account, f) {
+    aluNeedEnabled();
+    if (account === aluBroker().classicAddress) throw new HttpError(409, 'La cuenta oficial publica recetas oficiales desde el panel de Admin.');
+    const d = AL();
+    if (aluActiveCount(account) >= ALU_MAX_ACTIVE) throw new HttpError(409, `Puedes tener como máximo ${ALU_MAX_ACTIVE} recetas activas o en revisión.`);
+    if (Object.values(d.recipes).some(r => isUserRecipe(r) && !r.withdrawn && r.review !== 'rejected' && !claimFor(r.id) && r.prize.nftokenId === f.prizeNftId)) throw new HttpError(409, 'Ese NFT ya es el premio de otra receta.');
+    const owned = await ownedNftIds(account, true);
+    if (!owned.has(f.prizeNftId)) throw new HttpError(409, 'El NFT premio no está en tu billetera.');
+    const sellOffer = await findPrizeOffer(account, f.prizeNftId);
+    if (!sellOffer) throw new HttpError(409, 'Falta autorizar el premio: firma primero la oferta de 0 XRP hacia la plataforma.');
+    if (Object.keys(d.recipes).length >= 500) throw new HttpError(503, 'Demasiadas recetas.');
+    const approval = aluCfg().userApproval;
+    const r = { id: crypto.randomBytes(6).toString('hex'), kind: 'user', owner: account, name: f.name, teaser: f.teaser, ingredients: f.ingredients,
+        prize: { nftokenId: f.prizeNftId, sellOffer }, days: f.days, review: approval ? 'pending' : 'approved', reviewedAt: approval ? null : Date.now(),
+        active: false, start: null, end: null, createdAt: Date.now() };
+    d.recipes[r.id] = r; alchemyStore.save();
+    if (approval) notifyAdminReview(r).catch(e => console.warn('[alchemy-user] aviso al admin:', e.message));
+    return r;
+}
+function publishAlu(r, paidTx) {
+    const d = AL(); d.paid = d.paid || {};
+    d.paid[paidTx] = r.id;
+    const now = Date.now();
+    Object.assign(r, { paidTx, publishedAt: now, start: now, end: now + r.days * 86400000, active: true });
+    alchemyStore.save();
+}
+function aluOwnerView(r) {
+    const c = claimFor(r.id);
+    return { id: r.id, name: r.name, teaser: r.teaser, ingredients: r.ingredients, prizeNftId: r.prize.nftokenId, days: r.days, review: r.review, reviewNote: r.reviewNote || '',
+        published: !!r.publishedAt, withdrawn: !!r.withdrawn, status: recipeState(r), start: r.start, end: r.end, createdAt: r.createdAt, prizeLost: !!r.prizeLost,
+        winner: c && c.state === 'minted' ? c.account : null };
+}
+// Acciones del creador que necesitan su firma (Xaman: SignIn · Joey: prueba de propiedad)
+async function aluSigned(req, res, kind, payloadFn, apply) {
+    const account = req.body.account;
+    if (!isAddr(account)) throw new HttpError(400, 'Cuenta inválida.');
+    aluNeedEnabled();
+    const purpose = `alu-${kind}:${req.params.id || 'new'}`;
+    if (req.body.wallet === 'joey') {
+        if (!req.body.proof) return res.json({ success: true, wallet: 'joey', needProof: true, purpose });
+        await verifyWalletProof(account, purpose, req.body.proof);
+        return res.json({ success: true, ...(await apply(account)) });
+    }
+    const created = await createPayload({ TransactionType: 'SignIn' }, 'Aeterna Ledger: Alchemy recipe', { signer: account });
+    pendingAlu.set(created.uuid, { ...payloadFn(account), account, ts: Date.now() });
+    res.json({ success: true, ...created });
+}
+async function applyPendingAlu(p, account, info) {
+    if (p.account !== account) throw new Error('La cuenta firmante no coincide.');
+    if (p.kind === 'submit') return { aluRecipeId: (await applyAluSubmit(account, p.fields)).id };
+    const r = AL().recipes[p.id];
+    if (!isUserRecipe(r) || r.owner !== account) throw new Error('Receta no encontrada.');
+    if (p.kind === 'cancel') return aluCancel(r);
+    if (p.kind === 'publish') {
+        if (r.publishedAt) return { aluRecipeId: r.id, aluPublished: true };
+        const hash = p.pay ? await verifyAluPayment(account, info.response.txid) : await verifyAluPayment(account, p.creditTx);
+        publishAlu(r, hash); return { aluRecipeId: r.id, aluPublished: true };
+    }
+    throw new Error('Acción desconocida.');
+}
+function aluCancel(r) {
+    const busy = Object.values(AL().claims).find(c => c.recipeId === r.id && (c.state === 'processing' || c.state === 'unknown' || c.state === 'minted'));
+    if (busy) throw new HttpError(409, 'Esta receta ya tiene un reclamo: no se puede retirar.');
+    r.withdrawn = true; r.active = false; alchemyStore.save();
+    return { aluRecipeId: r.id, aluWithdrawn: true };
+}
+
+// --- Público: configuración para el formulario
+app.get('/api/alchemy/user/config', rateLimit(120), wrap(async (req, res) => {
+    const d = AL(), b = brokerWallet();
+    res.json({ success: true, enabled: !!d.cfg.enabled && !!b, priceXrp: aluCfg().userPrice, approval: !!aluCfg().userApproval, broker: b ? b.classicAddress : null, maxActive: ALU_MAX_ACTIVE, maxDays: ALU_MAX_DAYS }); }));
+// --- Mis recetas (creador)
+app.get('/api/alchemy/user/mine/:address', rateLimit(120), wrap(async (req, res) => {
+    if (!isAddr(req.params.address)) throw new HttpError(400, 'Dirección inválida.');
+    const list = Object.values(AL().recipes).filter(r => isUserRecipe(r) && r.owner === req.params.address).sort((a, b) => b.createdAt - a.createdAt).slice(0, 50).map(aluOwnerView);
+    res.json({ success: true, recipes: list });
+}));
+// --- Paso 1: autorizar el premio (oferta de venta por 0 XRP solo para la cuenta broker)
+app.post('/api/alchemy/user/prize-offer', rateLimit(120), wrap(async (req, res) => {
+    aluNeedEnabled();
+    const account = req.body.account, nftId = String(req.body.nftokenId || '').trim().toUpperCase();
+    if (!isAddr(account)) throw new HttpError(400, 'Cuenta inválida.');
+    if (!HEX64.test(nftId)) throw new HttpError(400, 'NFTokenID inválido.');
+    if (!(nftFlagsOf(nftId) & 8) && nftIssuer(nftId) !== account) throw new HttpError(400, 'Ese NFT no es transferible: no puede entregarse como premio.');
+    const owned = await ownedNftIds(account, true);
+    if (!owned.has(nftId)) throw new HttpError(409, 'Ese NFT no está en tu billetera.');
+    const existing = await findPrizeOffer(account, nftId);
+    if (existing) return res.json({ success: true, already: true, sellOffer: existing });
+    const broker = aluBroker().classicAddress;
+    await respondTx(req, res, { TransactionType: 'NFTokenCreateOffer', Account: account, NFTokenID: nftId, Amount: '0', Flags: 1, Destination: broker },
+        'Aeterna Ledger: authorize Alchemy prize (0 XRP, only the platform can deliver it)');
+}));
+// --- Paso 2: enviar la receta (firma del creador)
+app.post('/api/alchemy/user/submit', rateLimit(120), wrap(async (req, res) => {
+    const fields = parseUserRecipe(req.body, req.body.account);
+    await aluSigned(req, res, 'submit', () => ({ kind: 'submit', fields }), async account => ({ aluRecipeId: (await applyAluSubmit(account, fields)).id }));
+}));
+// --- Retirar una receta propia (sin reembolso si ya estaba publicada)
+app.post('/api/alchemy/user/:id/cancel', rateLimit(120), wrap(async (req, res) => {
+    const r = AL().recipes[req.params.id];
+    if (!isUserRecipe(r) || r.owner !== req.body.account) throw new HttpError(404, 'Receta no encontrada.');
+    await aluSigned(req, res, 'cancel', () => ({ kind: 'cancel', id: r.id }), async () => aluCancel(r));
+}));
+// --- Paso 3: pagar y publicar (solo recetas aprobadas). El pago desde la cuenta del creador es su propia prueba de identidad.
+app.post('/api/alchemy/user/:id/publish', rateLimit(120), wrap(async (req, res) => {
+    aluNeedEnabled();
+    const account = req.body.account, r = AL().recipes[req.params.id];
+    if (!isAddr(account) || !isUserRecipe(r) || r.owner !== account) throw new HttpError(404, 'Receta no encontrada.');
+    if (r.withdrawn) throw new HttpError(409, 'Esta receta fue retirada.');
+    if (r.publishedAt) return res.json({ success: true, aluRecipeId: r.id, aluPublished: true });
+    if (r.review !== 'approved') throw new HttpError(409, r.review === 'rejected' ? 'Esta receta fue rechazada.' : 'Esta receta aún está en revisión.');
+    if (!isAddr(TREASURY_ADDRESS)) throw new HttpError(503, 'Falta TREASURY_ADDRESS en el servidor.');
+    const pz = await checkPrize(r, true);
+    if (!pz.ok) throw new HttpError(409, 'El premio ya no está autorizado (se canceló la oferta de 0 XRP o el NFT cambió de dueño). Retira la receta y créala de nuevo.');
+    if (req.body.wallet === 'joey') {
+        let hash;
+        if (req.body.payTx) hash = await verifyAluPayment(account, req.body.payTx);
+        else {
+            const credit = await findAluCredit(account);
+            if (!credit) return res.json({ success: true, wallet: 'joey', needPayment: true, priceXrp: aluCfg().userPrice, txjson: aluPaymentTx(account) });
+            hash = await verifyAluPayment(account, credit);          // pago previo sin usar: el pago mismo identifica al creador
+        }
+        publishAlu(r, hash);
+        return res.json({ success: true, aluRecipeId: r.id, aluPublished: true });
+    }
+    const creditTx = await findAluCredit(account);
+    const created = creditTx
+        ? await createPayload({ TransactionType: 'SignIn' }, 'Aeterna Ledger: publish Alchemy recipe (earlier payment)', { signer: account })
+        : await createPayload(aluPaymentTx(account), `Aeterna Ledger: publish Alchemy recipe (${aluCfg().userPrice} XRP)`, { signer: account });
+    pendingAlu.set(created.uuid, { kind: 'publish', id: r.id, account, pay: !creditTx, creditTx, ts: Date.now() });
+    res.json({ success: true, ...created, ...(creditTx ? { credit: true } : {}) });
+}));
+// --- Reclamo con Joey: el ganador ya firmó la oferta de compra de 1 drop; se registra y se entrega por broker
+app.post('/api/alchemy/claim/settle', rateLimit(120), wrap(async (req, res) => {
+    const { account, recipeId, txHash } = req.body || {};
+    if (!isAddr(account)) throw new HttpError(400, 'Cuenta inválida.');
+    if (!HEX64.test(String(txHash || ''))) throw new HttpError(400, 'Falta el hash de la oferta de compra.');
+    const r = AL().recipes[recipeId];
+    if (!isUserRecipe(r)) throw new HttpError(404, 'Receta no encontrada.');
+    if (account === aluBroker().classicAddress || account === r.owner) throw new HttpError(409, 'Esta cuenta no puede ganar esta receta.');
+    res.json({ success: true, claimId: startAlchemyClaim(account, r.id, { buyTx: String(txHash).toUpperCase() }) });
+}));
+// Entrega de un premio de la comunidad (modo broker). Se llama desde processAlchemyClaim.
+async function processUserClaim(c, r, release) {
+    const d = AL();
+    let tx = null;
+    for (let i = 0; i < 12 && !(tx && tx.validated); i++) {
+        try { tx = txView(await withClient(async client => (await client.request({ command: 'tx', transaction: c.buyTx })).result)); }
+        catch (e) { if (rippledError(e) !== 'txnNotFound') throw e; }
+        if (!(tx && tx.validated)) await sleepMs(ALCHEMY_POLL_MS / 2.5);
+    }
+    if (!(tx && tx.validated)) return release('delivery', 'la oferta de compra no apareció validada');
+    if (tx.TransactionType !== 'NFTokenCreateOffer' || tx.Account !== c.account || !tx.meta || tx.meta.TransactionResult !== 'tesSUCCESS'
+        || String(tx.NFTokenID || '').toUpperCase() !== r.prize.nftokenId || tx.Owner !== r.owner || ((tx.Flags || 0) & 1)) return release('delivery', 'la transacción no es la oferta de compra del premio');
+    let buyIndex = tx.meta.offer_id || null;
+    for (const n of tx.meta.AffectedNodes || []) { const cn = n.CreatedNode; if (!buyIndex && cn && cn.LedgerEntryType === 'NFTokenOffer') buyIndex = cn.LedgerIndex; }
+    if (!buyIndex) return release('delivery', 'no se encontró la oferta de compra');
+    const owned = await ownedNftIds(c.account, true);
+    if (r.ingredients.some(n => !owned.has(n))) return release('missing', 'faltan ingredientes en la billetera');
+    const pz = await checkPrize(r, true);
+    if (!pz.ok) { r.prizeLost = pz.reason !== 'network'; alchemyStore.save(); return release('prize', 'premio no disponible: ' + pz.reason); }
+    const broker = aluBroker();
+    const out = await withClient(client => submitSigned(client, broker, { TransactionType: 'NFTokenAcceptOffer', Account: broker.classicAddress,
+        NFTokenSellOffer: r.prize.sellOffer, NFTokenBuyOffer: String(buyIndex).toUpperCase() }));
+    if (out.code !== 'tesSUCCESS') {
+        if (/^tec(NO_PERMISSION|OBJECT_NOT_FOUND|NFTOKEN_BUY_SELL_MISMATCH)$/.test(out.code || '')) { r.prizeLost = true; alchemyStore.save(); }
+        return release('delivery', 'XRPL: ' + out.code);
+    }
+    Object.assign(c, { state: 'minted', delivered: true, nftokenId: r.prize.nftokenId, from: r.owner, txHash: out.hash, mintedAt: Date.now() });
+    prizeCache.delete(r.id);
+    alchemyStore.save();
+}
+
+/* ----- Aviso al administrador por notificación push de Xaman (user_token) -----
+   Xaman entrega un user_token cada vez que el administrador firma algo en la web (vale 30 días desde la última firma).
+   Firmar la notificación = aprobar · Rechazarla en Xaman = rechazar. */
+function rememberAdminToken(account, info) {
+    const tok = info && info.application && info.application.issued_user_token;
+    if (!tok || !isAdminAccount(account)) return;
+    const d = AL();
+    if (!d.adminPush || d.adminPush.token !== tok || Date.now() - (d.adminPush.ts || 0) > 3600000) { d.adminPush = { token: tok, account, ts: Date.now() }; alchemyStore.save(); }
+}
+const adminPushActive = () => { const p = AL().adminPush; return !!(p && p.token && Date.now() - (p.ts || 0) < ALU_PUSH_DAYS * 86400000); };
+async function notifyAdminReview(r, test) {
+    const d = AL();
+    if (!adminPushActive()) return { pushed: false, reason: 'token' };
+    const label = test ? 'Aeterna Ledger: test notification (sign or reject, nothing changes)' : `Alchemy: approve "${r.name}" by ${r.owner.slice(0, 6)}…${r.owner.slice(-4)}? Sign = approve · Reject = decline`;
+    const created = await xumm.payload.create({ txjson: { TransactionType: 'SignIn' }, user_token: d.adminPush.token, options: { expire: 1440, signer: d.adminPush.account }, custom_meta: { instruction: label.slice(0, 200) } });
+    if (!created || !created.uuid) throw new Error('Xaman no creó la notificación.');
+    if (!test) { d.reviewPush = d.reviewPush || {}; d.reviewPush[created.uuid] = r.id; r.lastPushAt = Date.now(); alchemyStore.save(); }
+    return { pushed: !!created.pushed, uuid: created.uuid };
+}
+function reviewAlu(r, decision, note, by) {
+    if (!isUserRecipe(r)) throw new HttpError(404, 'Receta no encontrada.');
+    if (r.review !== 'pending') return r;
+    r.review = decision === 'approve' ? 'approved' : 'rejected';
+    r.reviewNote = String(note || '').slice(0, 200); r.reviewedAt = Date.now(); r.reviewedBy = by || 'admin';
+    alchemyStore.save();
+    return r;
+}
+let reviewPollBusy = false;
+setInterval(async () => {                    // revisa las notificaciones enviadas al administrador
+    if (reviewPollBusy) return;
+    const d = alchemyStore.data; if (!d || !d.reviewPush || !Object.keys(d.reviewPush).length) return;
+    reviewPollBusy = true;
+    try {
+        for (const [uuid, rid] of Object.entries(d.reviewPush)) {
+            const r = d.recipes && d.recipes[rid];
+            if (!r || r.review !== 'pending') { delete d.reviewPush[uuid]; continue; }
+            let info = null; try { info = await xumm.payload.get(uuid); } catch (e) { continue; }
+            if (!info || !info.meta) continue;
+            const m = info.meta;
+            if (m.signed) { delete d.reviewPush[uuid]; if (isAdminAccount(info.response.account)) { rememberAdminToken(info.response.account, info); reviewAlu(r, 'approve', '', 'xaman'); } }
+            else if (m.expired) { delete d.reviewPush[uuid]; if (Date.now() - (r.lastPushAt || 0) > 20 * 3600000) notifyAdminReview(r).catch(() => {}); }   // sin respuesta: se recuerda al día siguiente
+            else if (m.cancelled || m.resolved) { delete d.reviewPush[uuid]; reviewAlu(r, 'reject', '', 'xaman'); }
+        }
+        alchemyStore.save();
+    } finally { reviewPollBusy = false; }
+}, parseInt(process.env.ALCHEMY_REVIEW_POLL_MS || '45000', 10)).unref();
+
+// --- Administración
+app.post('/api/admin/alchemy/user-config', rateLimit(120), wrap(async (req, res) => {
+    needAdmin(req);
+    const c = aluCfg();
+    if (req.body.approval !== undefined) c.userApproval = !!req.body.approval;
+    if (req.body.priceXrp !== undefined) { const p = Number(req.body.priceXrp); if (!Number.isFinite(p) || p < 1 || p > 10000) throw new HttpError(400, 'Precio inválido (1–10000 XRP).'); c.userPrice = Math.round(p * 1e6) / 1e6; }
+    alchemyStore.save();
+    res.json({ success: true, approval: c.userApproval, priceXrp: c.userPrice });
+}));
+app.post('/api/admin/alchemy/user/:id/review', rateLimit(120), wrap(async (req, res) => {
+    needAdmin(req);
+    const r = AL().recipes[req.params.id];
+    if (!['approve', 'reject'].includes(req.body.decision)) throw new HttpError(400, 'Decisión inválida.');
+    reviewAlu(r, req.body.decision, req.body.note, 'panel');
+    res.json({ success: true, review: r.review });
+}));
+app.post('/api/admin/alchemy/push-test', rateLimit(10), wrap(async (req, res) => {
+    needAdmin(req);
+    if (!adminPushActive()) throw new HttpError(409, 'Aún no hay permiso de notificaciones: firma cualquier acción con Xaman en la web (por ejemplo, entrar como admin) y vuelve a intentarlo.');
+    res.json({ success: true, ...(await notifyAdminReview(null, true)) });
+}));
+
 /* ---------- 6. PUBLICAR EN VENTA (NFTokenCreateOffer, tfSellNFToken) ---------- */
 app.post('/api/list-nft-offer', wrap(async (req, res) => {
     const { sellerAccount, nftokenId } = req.body;
@@ -1355,9 +1720,16 @@ app.get('/api/check-status/:uuid', wrap(async (req, res) => {
         if (pc) {                                               // reclamo de Alchemy (firma verificada)
             pendingClaim.delete(req.params.uuid);
             if (pc.account !== account) claimError = 'La cuenta firmante no coincide.';
-            else { try { claimId = startAlchemyClaim(pc.account, pc.recipeId); } catch (e) { claimError = e.message; } }
+            else { try { claimId = startAlchemyClaim(pc.account, pc.recipeId, pc.kind === 'user' ? { buyTx: String(info.response.txid || '').toUpperCase() } : undefined); } catch (e) { claimError = e.message; } }
         }
-        return res.json({ signed: true, expired: false, account, txHash: info.response.txid || null, isAdmin: isAdminAccount(account), adminApplied, adminToken, claimId, claimError, collectionId, collectionError, collectionDeleted });
+        let alu = {};
+        const pa = pendingAlu.get(req.params.uuid);
+        if (pa) {                                               // receta de la comunidad (firma verificada del creador)
+            pendingAlu.delete(req.params.uuid);
+            try { alu = await applyPendingAlu(pa, account, info); } catch (e) { alu = { aluError: e.message }; }
+        }
+        try { rememberAdminToken(account, info); } catch (e) { /* sin aviso push */ }
+        return res.json({ signed: true, expired: false, account, txHash: info.response.txid || null, isAdmin: isAdminAccount(account), adminApplied, adminToken, claimId, claimError, collectionId, collectionError, collectionDeleted, ...alu });
     }
     if (expired) return res.json({ signed: false, expired: true });
     if (cancelled || resolved) return res.json({ signed: false, expired: false, rejected: true });   // el usuario rechazó en Xaman

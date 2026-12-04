@@ -415,6 +415,7 @@
             </div>
             <div id="al-result"></div>
             <div id="al-recipes" class="space-y-6"></div>
+            <div id="alu-box"></div>
             <p id="al-note" class="text-[11px] text-slate-500 text-center leading-relaxed"></p>
         </section>
         <!-- VISTA 4: ABOUT -->
@@ -479,6 +480,7 @@
                     <div id="adm-al-warn" class="space-y-1.5"></div>
                     <div class="flex items-center justify-between gap-2"><h4 class="text-xs font-mono uppercase tracking-wider text-slate-400" data-i18n="admAlRecipes"></h4><button type="button" data-action="adm-al-new" class="text-[11px] font-mono text-obsidian-gold hover:underline" data-i18n="admAlNew"></button></div>
                     <div id="adm-al-list" class="space-y-2.5"></div>
+                    <div id="adm-alu" class="space-y-3"></div>
                     <details id="adm-al-form-wrap" class="rounded-xl border border-obsidian-border bg-obsidian-dark/50 px-3.5 py-3">
                         <summary id="adm-al-form-title" class="cursor-pointer text-xs text-slate-200 font-mono"></summary>
                         <div class="pt-4 space-y-3">
@@ -1927,7 +1929,7 @@
             throw lastErr;
         }
 
-        function signWithXaman({ endpoint, body, description, summary }) {
+        function signWithXaman({ endpoint, body, description, summary, allowDirect }) {
             return new Promise(async (resolve, reject) => {
                 if (activeSign) { const prev = activeSign; activeSign = null; prev.reject(new FlowError('cancelled')); }
                 let finished = false, polling = false, failures = 0;
@@ -1938,6 +1940,7 @@
                 };
                 try {
                     const { res, data } = await backendFetch(endpoint, { method: 'POST', body });
+                    if (allowDirect && res.ok && data && data.success && !data.uuid) return finish(resolve, { account: connectedAccount, direct: true, raw: data });
                     if (!res.ok || !data.uuid || !data.qr_code) {
                         const msg = res.status === 404 ? `${endpoint} (404)` : (data.error || data.message || `HTTP ${res.status}`);
                         return finish(reject, new FlowError('backend', msg));
@@ -3663,6 +3666,123 @@
             ru: { mintCollectionFamily: 'Семейство / бренд коллекции (необязательно)', mintCollectionFamilyPh: 'напр. Aeterna Ledger', mintCollectionFamilyHint: 'Более крупная группа или бренд, к которому относится коллекция. Сохраняется в метаданных как collection.family.' }
         };
         for (const l in NEWKEYS7) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS7[l]);
+        const NEWKEYS9 = {
+            en: { alStUnavailable: 'Prize unavailable', aluOfficial: 'Official', aluCommunity: 'Community', aluBy: 'by {a}', aluTitle: 'Create your own Alchemy recipe',
+                aluSub: 'Turn your collection into a quest: choose 2–5 NFTs from your collection as ingredients and one NFT from your wallet as the secret prize. The first person who gathers every ingredient receives it.',
+                aluPriceNote: 'Publishing costs {p} XRP, paid only after your recipe is approved.', aluPriceNoteAuto: 'Publishing costs {p} XRP.', aluMaxNote: 'Up to {n} active recipes per creator · up to {d} days each',
+                aluNoncustody: 'Your prize stays in your wallet until someone wins. You authorize it with a 0 XRP offer that only Aeterna Ledger can use, to deliver it to the winner.',
+                aluNew: '＋ Create a recipe', aluClose: 'Close', aluName: 'Recipe name', aluTeaser: 'Hint (optional)', aluIngs: 'Ingredients — 2 to 5 NFTs from your collections', aluIngsHint: 'Tap to select. Only NFTs issued by your own account can be ingredients.',
+                aluIngsManual: 'Or paste NFTokenIDs (one per line)', aluPrize: 'Prize — an NFT in your wallet', aluPrizeManual: 'Or paste its NFTokenID', aluDays: 'Duration', aluDaysN: '{n} days',
+                aluStep1: '1 · Authorize the prize', aluStep1Done: '✓ Prize authorized', aluStep2: '2 · Send for review', aluStep2Auto: '2 · Create the recipe',
+                aluAuthSign: 'Authorize your prize: a 0 XRP offer that only Aeterna Ledger can use to deliver it to the winner. The NFT stays in your wallet.', aluAuthWait: 'Waiting for the authorization to be validated on XRPL…', aluAuthSlow: 'The authorization is not visible on XRPL yet. Try again in a few seconds.',
+                aluPickPrize: 'Choose the prize NFT first.', aluNeedName: 'Give your recipe a name.', aluNeedIngs: 'Choose 2 to 5 ingredients.', aluNeedAuth: 'Authorize the prize first (step 1).', aluMaxIngs: 'A recipe can have up to 5 ingredients.',
+                aluSubmitSign: 'Sign to send your recipe (free, nothing is sent to the ledger).', aluSubmitted: 'Recipe sent for review. You can publish it as soon as it is approved.', aluCreated: 'Recipe created. Pay to publish it.',
+                aluNoOwnNfts: 'This wallet holds no NFTs issued by your own account. Mint your collection first.', aluNoNfts: 'No NFTs in this wallet.',
+                aluMine: 'My recipes', aluRvPending: 'In review', aluRvApproved: 'Approved · ready to publish', aluRvRejected: 'Rejected', aluLive: 'Live until {d}', aluWithdrawn: 'Withdrawn', aluWon: 'Won by {a}', aluLost: 'Prize unavailable', aluEnded: 'Ended',
+                aluPublish: 'Pay {p} XRP & publish', aluPaySign: 'Pay {p} XRP to publish your Alchemy recipe.', aluPublished: 'Your recipe is live!', aluWithdraw: 'Withdraw',
+                aluWithdrawConfirm: 'Withdraw this recipe? If it was already published, the payment is not refunded. Your prize stays in your wallet; you can cancel the 0 XRP offer from your wallet.', aluWithdrawnMsg: 'Recipe withdrawn.', aluCancelSign: 'Sign to withdraw your recipe.',
+                aluClaimSign: 'Sign a buy offer of 0.000001 XRP to receive the prize directly from its creator.', aluDelivered: 'The prize is already in your wallet!', aluPrizeGone: 'The creator withdrew this prize. Your ingredients were not used.',
+                admAluTitle: 'Community recipes', admAluApproval: 'Prior approval', admAluPrice: 'Price per recipe (XRP)', admAluSave: 'Save', admAluSaved: 'Saved.',
+                admAluPushOn: 'Xaman notifications active (renewed {d}). Sign = approve · Reject = decline.', admAluPushOff: 'Xaman notifications inactive: sign anything on the site with Xaman (for example, entering Admin) to activate them.',
+                admAluPushTest: 'Send a test notification', admAluPushSent: 'Notification sent to your Xaman.', admAluPending: 'Waiting for your review', admAluNone: 'No community recipes yet.', admAluApprove: 'Approve', admAluReject: 'Reject',
+                admAluRejectNote: 'Reason for the rejection (optional, the creator will see it):', admAluOthers: 'Other community recipes' },
+            es: { alStUnavailable: 'Premio no disponible', aluOfficial: 'Oficial', aluCommunity: 'Comunidad', aluBy: 'por {a}', aluTitle: 'Crea tu propia receta de Alchemy',
+                aluSub: 'Convierte tu colección en una búsqueda: elige de 2 a 5 NFTs de tu colección como ingredientes y un NFT de tu billetera como premio secreto. La primera persona que reúna todos los ingredientes lo recibe.',
+                aluPriceNote: 'Publicar cuesta {p} XRP y se paga solo después de que tu receta sea aprobada.', aluPriceNoteAuto: 'Publicar cuesta {p} XRP.', aluMaxNote: 'Hasta {n} recetas activas por creador · hasta {d} días cada una',
+                aluNoncustody: 'Tu premio se queda en tu billetera hasta que alguien gane. Lo autorizas con una oferta de 0 XRP que solo Aeterna Ledger puede usar, para entregárselo al ganador.',
+                aluNew: '＋ Crear una receta', aluClose: 'Cerrar', aluName: 'Nombre de la receta', aluTeaser: 'Pista (opcional)', aluIngs: 'Ingredientes — de 2 a 5 NFTs de tus colecciones', aluIngsHint: 'Toca para elegir. Solo pueden ser ingredientes los NFTs emitidos por tu propia cuenta.',
+                aluIngsManual: 'O pega NFTokenIDs (uno por línea)', aluPrize: 'Premio — un NFT de tu billetera', aluPrizeManual: 'O pega su NFTokenID', aluDays: 'Duración', aluDaysN: '{n} días',
+                aluStep1: '1 · Autorizar el premio', aluStep1Done: '✓ Premio autorizado', aluStep2: '2 · Enviar a revisión', aluStep2Auto: '2 · Crear la receta',
+                aluAuthSign: 'Autoriza tu premio: una oferta de 0 XRP que solo Aeterna Ledger puede usar para entregárselo al ganador. El NFT se queda en tu billetera.', aluAuthWait: 'Esperando a que la autorización se valide en XRPL…', aluAuthSlow: 'La autorización aún no se ve en XRPL. Inténtalo de nuevo en unos segundos.',
+                aluPickPrize: 'Elige primero el NFT premio.', aluNeedName: 'Ponle un nombre a tu receta.', aluNeedIngs: 'Elige de 2 a 5 ingredientes.', aluNeedAuth: 'Primero autoriza el premio (paso 1).', aluMaxIngs: 'Una receta puede tener hasta 5 ingredientes.',
+                aluSubmitSign: 'Firma para enviar tu receta (gratis, no se envía nada al ledger).', aluSubmitted: 'Receta enviada a revisión. Podrás publicarla en cuanto sea aprobada.', aluCreated: 'Receta creada. Paga para publicarla.',
+                aluNoOwnNfts: 'Esta billetera no tiene NFTs emitidos por tu propia cuenta. Mintea primero tu colección.', aluNoNfts: 'No hay NFTs en esta billetera.',
+                aluMine: 'Mis recetas', aluRvPending: 'En revisión', aluRvApproved: 'Aprobada · lista para publicar', aluRvRejected: 'Rechazada', aluLive: 'Activa hasta el {d}', aluWithdrawn: 'Retirada', aluWon: 'Ganada por {a}', aluLost: 'Premio no disponible', aluEnded: 'Finalizada',
+                aluPublish: 'Pagar {p} XRP y publicar', aluPaySign: 'Paga {p} XRP para publicar tu receta de Alchemy.', aluPublished: '¡Tu receta ya está publicada!', aluWithdraw: 'Retirar',
+                aluWithdrawConfirm: '¿Retirar esta receta? Si ya estaba publicada, el pago no se reembolsa. Tu premio sigue en tu billetera; puedes cancelar la oferta de 0 XRP desde tu billetera.', aluWithdrawnMsg: 'Receta retirada.', aluCancelSign: 'Firma para retirar tu receta.',
+                aluClaimSign: 'Firma una oferta de compra de 0,000001 XRP para recibir el premio directamente de su creador.', aluDelivered: '¡El premio ya está en tu billetera!', aluPrizeGone: 'El creador retiró este premio. Tus ingredientes no se usaron.',
+                admAluTitle: 'Recetas de la comunidad', admAluApproval: 'Aprobación previa', admAluPrice: 'Precio por receta (XRP)', admAluSave: 'Guardar', admAluSaved: 'Guardado.',
+                admAluPushOn: 'Notificaciones de Xaman activas (renovadas el {d}). Firmar = aprobar · Rechazar = rechazar.', admAluPushOff: 'Notificaciones de Xaman inactivas: firma cualquier cosa en la web con Xaman (por ejemplo, al entrar en Admin) para activarlas.',
+                admAluPushTest: 'Enviar una notificación de prueba', admAluPushSent: 'Notificación enviada a tu Xaman.', admAluPending: 'Esperando tu revisión', admAluNone: 'Aún no hay recetas de la comunidad.', admAluApprove: 'Aprobar', admAluReject: 'Rechazar',
+                admAluRejectNote: 'Motivo del rechazo (opcional, el creador lo verá):', admAluOthers: 'Otras recetas de la comunidad' },
+            ja: { alStUnavailable: '賞品は利用できません', aluOfficial: '公式', aluCommunity: 'コミュニティ', aluBy: '作成者 {a}', aluTitle: '自分だけの Alchemy レシピを作成',
+                aluSub: 'コレクションを探求の旅に。コレクションから 2〜5 個の NFT を材料に、ウォレット内の NFT 1 個を秘密の賞品に選びましょう。すべての材料を最初に集めた人が受け取ります。',
+                aluPriceNote: '公開費用は {p} XRP で、レシピが承認された後にのみ支払います。', aluPriceNoteAuto: '公開費用は {p} XRP です。', aluMaxNote: '作成者ごとに最大 {n} 件 · 各最長 {d} 日',
+                aluNoncustody: '賞品は誰かが獲得するまであなたのウォレットに残ります。Aeterna Ledger だけが使える 0 XRP のオファーで承認し、勝者に届けます。',
+                aluNew: '＋ レシピを作成', aluClose: '閉じる', aluName: 'レシピ名', aluTeaser: 'ヒント（任意）', aluIngs: '材料 — コレクションの NFT を 2〜5 個', aluIngsHint: 'タップして選択。材料にできるのは自分のアカウントで発行した NFT だけです。',
+                aluIngsManual: 'または NFTokenID を貼り付け（1 行に 1 つ）', aluPrize: '賞品 — ウォレット内の NFT', aluPrizeManual: 'または NFTokenID を貼り付け', aluDays: '期間', aluDaysN: '{n} 日',
+                aluStep1: '1 · 賞品を承認', aluStep1Done: '✓ 賞品を承認済み', aluStep2: '2 · 審査に送信', aluStep2Auto: '2 · レシピを作成',
+                aluAuthSign: '賞品を承認します：Aeterna Ledger だけが勝者に届けるために使える 0 XRP のオファーです。NFT はウォレットに残ります。', aluAuthWait: 'XRPL で承認が検証されるのを待っています…', aluAuthSlow: '承認がまだ XRPL に表示されていません。数秒後にもう一度お試しください。',
+                aluPickPrize: '先に賞品の NFT を選んでください。', aluNeedName: 'レシピに名前を付けてください。', aluNeedIngs: '材料を 2〜5 個選んでください。', aluNeedAuth: '先に賞品を承認してください（ステップ 1）。', aluMaxIngs: '材料は最大 5 個までです。',
+                aluSubmitSign: 'レシピを送信するために署名してください（無料、レジャーには何も送信されません）。', aluSubmitted: 'レシピを審査に送信しました。承認され次第、公開できます。', aluCreated: 'レシピを作成しました。支払って公開してください。',
+                aluNoOwnNfts: 'このウォレットには自分のアカウントで発行した NFT がありません。先にコレクションをミントしてください。', aluNoNfts: 'このウォレットに NFT はありません。',
+                aluMine: 'マイレシピ', aluRvPending: '審査中', aluRvApproved: '承認済み · 公開可能', aluRvRejected: '却下', aluLive: '{d} まで公開中', aluWithdrawn: '取り下げ済み', aluWon: '{a} が獲得', aluLost: '賞品は利用できません', aluEnded: '終了',
+                aluPublish: '{p} XRP を支払って公開', aluPaySign: 'Alchemy レシピを公開するために {p} XRP を支払います。', aluPublished: 'レシピが公開されました！', aluWithdraw: '取り下げる',
+                aluWithdrawConfirm: 'このレシピを取り下げますか？すでに公開済みの場合、支払いは返金されません。賞品はウォレットに残り、0 XRP のオファーはウォレットから取り消せます。', aluWithdrawnMsg: 'レシピを取り下げました。', aluCancelSign: 'レシピを取り下げるために署名してください。',
+                aluClaimSign: '作成者から直接賞品を受け取るために、0.000001 XRP の購入オファーに署名してください。', aluDelivered: '賞品はすでにあなたのウォレットにあります！', aluPrizeGone: '作成者がこの賞品を取り下げました。材料は使用されていません。',
+                admAluTitle: 'コミュニティのレシピ', admAluApproval: '事前承認', admAluPrice: 'レシピの価格（XRP）', admAluSave: '保存', admAluSaved: '保存しました。',
+                admAluPushOn: 'Xaman 通知が有効です（{d} に更新）。署名 = 承認 · 拒否 = 却下。', admAluPushOff: 'Xaman 通知が無効です：有効にするには、サイトで Xaman を使って何かに署名してください（例：Admin に入る）。',
+                admAluPushTest: 'テスト通知を送信', admAluPushSent: 'Xaman に通知を送信しました。', admAluPending: '審査待ち', admAluNone: 'コミュニティのレシピはまだありません。', admAluApprove: '承認', admAluReject: '却下',
+                admAluRejectNote: '却下の理由（任意、作成者に表示されます）：', admAluOthers: 'その他のコミュニティのレシピ' },
+            ko: { alStUnavailable: '상품 이용 불가', aluOfficial: '공식', aluCommunity: '커뮤니티', aluBy: '제작자 {a}', aluTitle: '나만의 Alchemy 레시피 만들기',
+                aluSub: '컬렉션을 하나의 탐험으로 만드세요. 컬렉션에서 NFT 2~5개를 재료로, 지갑 속 NFT 1개를 비밀 상품으로 고르세요. 모든 재료를 가장 먼저 모은 사람이 상품을 받습니다.',
+                aluPriceNote: '게시 비용은 {p} XRP이며, 레시피가 승인된 후에만 지불합니다.', aluPriceNoteAuto: '게시 비용은 {p} XRP입니다.', aluMaxNote: '제작자당 활성 레시피 최대 {n}개 · 각 최대 {d}일',
+                aluNoncustody: '상품은 누군가 이길 때까지 내 지갑에 남아 있습니다. Aeterna Ledger만 사용할 수 있는 0 XRP 오퍼로 승인하여 승자에게 전달합니다.',
+                aluNew: '＋ 레시피 만들기', aluClose: '닫기', aluName: '레시피 이름', aluTeaser: '힌트 (선택)', aluIngs: '재료 — 내 컬렉션의 NFT 2~5개', aluIngsHint: '눌러서 선택하세요. 내 계정이 발행한 NFT만 재료가 될 수 있습니다.',
+                aluIngsManual: '또는 NFTokenID 붙여넣기 (한 줄에 하나)', aluPrize: '상품 — 내 지갑의 NFT', aluPrizeManual: '또는 NFTokenID 붙여넣기', aluDays: '기간', aluDaysN: '{n}일',
+                aluStep1: '1 · 상품 승인', aluStep1Done: '✓ 상품 승인 완료', aluStep2: '2 · 검토 요청', aluStep2Auto: '2 · 레시피 만들기',
+                aluAuthSign: '상품을 승인하세요: Aeterna Ledger만 승자에게 전달할 때 사용할 수 있는 0 XRP 오퍼입니다. NFT는 내 지갑에 그대로 있습니다.', aluAuthWait: 'XRPL에서 승인이 검증되기를 기다리는 중…', aluAuthSlow: '승인이 아직 XRPL에 보이지 않습니다. 몇 초 후 다시 시도하세요.',
+                aluPickPrize: '먼저 상품 NFT를 고르세요.', aluNeedName: '레시피 이름을 입력하세요.', aluNeedIngs: '재료를 2~5개 고르세요.', aluNeedAuth: '먼저 상품을 승인하세요 (1단계).', aluMaxIngs: '레시피의 재료는 최대 5개입니다.',
+                aluSubmitSign: '레시피를 보내려면 서명하세요 (무료, 원장에 아무것도 전송되지 않음).', aluSubmitted: '레시피를 검토 요청했습니다. 승인되면 바로 게시할 수 있습니다.', aluCreated: '레시피가 만들어졌습니다. 결제하여 게시하세요.',
+                aluNoOwnNfts: '이 지갑에는 내 계정이 발행한 NFT가 없습니다. 먼저 컬렉션을 민팅하세요.', aluNoNfts: '이 지갑에 NFT가 없습니다.',
+                aluMine: '내 레시피', aluRvPending: '검토 중', aluRvApproved: '승인됨 · 게시 가능', aluRvRejected: '거절됨', aluLive: '{d}까지 진행 중', aluWithdrawn: '철회됨', aluWon: '{a} 획득', aluLost: '상품 이용 불가', aluEnded: '종료',
+                aluPublish: '{p} XRP 결제 후 게시', aluPaySign: 'Alchemy 레시피를 게시하려면 {p} XRP를 결제하세요.', aluPublished: '레시피가 게시되었습니다!', aluWithdraw: '철회',
+                aluWithdrawConfirm: '이 레시피를 철회할까요? 이미 게시된 경우 결제 금액은 환불되지 않습니다. 상품은 지갑에 남아 있으며, 0 XRP 오퍼는 지갑에서 취소할 수 있습니다.', aluWithdrawnMsg: '레시피를 철회했습니다.', aluCancelSign: '레시피를 철회하려면 서명하세요.',
+                aluClaimSign: '제작자에게서 상품을 직접 받으려면 0.000001 XRP 구매 오퍼에 서명하세요.', aluDelivered: '상품이 이미 지갑에 있습니다!', aluPrizeGone: '제작자가 이 상품을 철회했습니다. 재료는 사용되지 않았습니다.',
+                admAluTitle: '커뮤니티 레시피', admAluApproval: '사전 승인', admAluPrice: '레시피당 가격 (XRP)', admAluSave: '저장', admAluSaved: '저장되었습니다.',
+                admAluPushOn: 'Xaman 알림 활성 ({d} 갱신). 서명 = 승인 · 거부 = 거절.', admAluPushOff: 'Xaman 알림 비활성: 활성화하려면 사이트에서 Xaman으로 아무것이나 서명하세요 (예: Admin 입장).',
+                admAluPushTest: '테스트 알림 보내기', admAluPushSent: 'Xaman으로 알림을 보냈습니다.', admAluPending: '검토 대기 중', admAluNone: '아직 커뮤니티 레시피가 없습니다.', admAluApprove: '승인', admAluReject: '거절',
+                admAluRejectNote: '거절 사유 (선택, 제작자에게 표시됨):', admAluOthers: '기타 커뮤니티 레시피' },
+            zh: { alStUnavailable: '奖品不可用', aluOfficial: '官方', aluCommunity: '社区', aluBy: '创作者 {a}', aluTitle: '创建你自己的 Alchemy 配方',
+                aluSub: '把你的合集变成一场探索：从你的合集中选择 2–5 个 NFT 作为材料，再从钱包中选择 1 个 NFT 作为神秘奖品。第一个集齐所有材料的人将获得奖品。',
+                aluPriceNote: '发布费用为 {p} XRP，仅在配方通过审核后支付。', aluPriceNoteAuto: '发布费用为 {p} XRP。', aluMaxNote: '每位创作者最多 {n} 个进行中的配方 · 每个最长 {d} 天',
+                aluNoncustody: '在有人获胜之前，奖品一直留在你的钱包中。你通过一个只有 Aeterna Ledger 能使用的 0 XRP 报价进行授权，用于把奖品交给获胜者。',
+                aluNew: '＋ 创建配方', aluClose: '关闭', aluName: '配方名称', aluTeaser: '提示（可选）', aluIngs: '材料 — 你合集中的 2 到 5 个 NFT', aluIngsHint: '点按选择。只有你自己账户发行的 NFT 才能作为材料。',
+                aluIngsManual: '或粘贴 NFTokenID（每行一个）', aluPrize: '奖品 — 你钱包中的一个 NFT', aluPrizeManual: '或粘贴它的 NFTokenID', aluDays: '时长', aluDaysN: '{n} 天',
+                aluStep1: '1 · 授权奖品', aluStep1Done: '✓ 奖品已授权', aluStep2: '2 · 提交审核', aluStep2Auto: '2 · 创建配方',
+                aluAuthSign: '授权你的奖品：这是一个只有 Aeterna Ledger 能使用的 0 XRP 报价，用于把奖品交给获胜者。NFT 仍留在你的钱包中。', aluAuthWait: '正在等待授权在 XRPL 上验证…', aluAuthSlow: '授权尚未在 XRPL 上显示，请几秒后再试。',
+                aluPickPrize: '请先选择奖品 NFT。', aluNeedName: '请为配方命名。', aluNeedIngs: '请选择 2 到 5 个材料。', aluNeedAuth: '请先授权奖品（第 1 步）。', aluMaxIngs: '一个配方最多 5 个材料。',
+                aluSubmitSign: '签名以提交你的配方（免费，不会向账本发送任何内容）。', aluSubmitted: '配方已提交审核，通过后即可发布。', aluCreated: '配方已创建，付款后即可发布。',
+                aluNoOwnNfts: '此钱包中没有你自己账户发行的 NFT，请先铸造你的合集。', aluNoNfts: '此钱包中没有 NFT。',
+                aluMine: '我的配方', aluRvPending: '审核中', aluRvApproved: '已通过 · 可发布', aluRvRejected: '已拒绝', aluLive: '进行中，截至 {d}', aluWithdrawn: '已撤回', aluWon: '{a} 已获得', aluLost: '奖品不可用', aluEnded: '已结束',
+                aluPublish: '支付 {p} XRP 并发布', aluPaySign: '支付 {p} XRP 以发布你的 Alchemy 配方。', aluPublished: '你的配方已发布！', aluWithdraw: '撤回',
+                aluWithdrawConfirm: '要撤回这个配方吗？如果已经发布，费用不予退还。奖品仍留在你的钱包中，你可以在钱包里取消那个 0 XRP 报价。', aluWithdrawnMsg: '配方已撤回。', aluCancelSign: '签名以撤回你的配方。',
+                aluClaimSign: '签署一个 0.000001 XRP 的购买报价，直接从创作者那里获得奖品。', aluDelivered: '奖品已经在你的钱包里了！', aluPrizeGone: '创作者已撤回此奖品，你的材料未被使用。',
+                admAluTitle: '社区配方', admAluApproval: '事先审核', admAluPrice: '每个配方的价格（XRP）', admAluSave: '保存', admAluSaved: '已保存。',
+                admAluPushOn: 'Xaman 通知已启用（{d} 更新）。签名 = 通过 · 拒绝 = 驳回。', admAluPushOff: 'Xaman 通知未启用：在网站上用 Xaman 签署任意内容（例如进入 Admin）即可启用。',
+                admAluPushTest: '发送测试通知', admAluPushSent: '通知已发送到你的 Xaman。', admAluPending: '等待你的审核', admAluNone: '暂无社区配方。', admAluApprove: '通过', admAluReject: '拒绝',
+                admAluRejectNote: '拒绝原因（可选，创作者可见）：', admAluOthers: '其他社区配方' },
+            ru: { alStUnavailable: 'Приз недоступен', aluOfficial: 'Официальный', aluCommunity: 'Сообщество', aluBy: 'автор {a}', aluTitle: 'Создайте свой рецепт Alchemy',
+                aluSub: 'Превратите свою коллекцию в квест: выберите 2–5 NFT из коллекции как ингредиенты и один NFT из кошелька как секретный приз. Его получит тот, кто первым соберёт все ингредиенты.',
+                aluPriceNote: 'Публикация стоит {p} XRP и оплачивается только после одобрения рецепта.', aluPriceNoteAuto: 'Публикация стоит {p} XRP.', aluMaxNote: 'До {n} активных рецептов на автора · до {d} дней каждый',
+                aluNoncustody: 'Приз остаётся в вашем кошельке, пока кто-нибудь не выиграет. Вы разрешаете его передачу предложением за 0 XRP, которое может использовать только Aeterna Ledger, чтобы вручить его победителю.',
+                aluNew: '＋ Создать рецепт', aluClose: 'Закрыть', aluName: 'Название рецепта', aluTeaser: 'Подсказка (необязательно)', aluIngs: 'Ингредиенты — от 2 до 5 NFT из ваших коллекций', aluIngsHint: 'Нажмите, чтобы выбрать. Ингредиентами могут быть только NFT, выпущенные вашим аккаунтом.',
+                aluIngsManual: 'Или вставьте NFTokenID (по одному в строке)', aluPrize: 'Приз — NFT из вашего кошелька', aluPrizeManual: 'Или вставьте его NFTokenID', aluDays: 'Длительность', aluDaysN: '{n} дн.',
+                aluStep1: '1 · Разрешить приз', aluStep1Done: '✓ Приз разрешён', aluStep2: '2 · Отправить на проверку', aluStep2Auto: '2 · Создать рецепт',
+                aluAuthSign: 'Разрешите приз: предложение за 0 XRP, которое может использовать только Aeterna Ledger, чтобы вручить его победителю. NFT остаётся в вашем кошельке.', aluAuthWait: 'Ждём подтверждения разрешения в XRPL…', aluAuthSlow: 'Разрешение ещё не видно в XRPL. Попробуйте снова через несколько секунд.',
+                aluPickPrize: 'Сначала выберите NFT-приз.', aluNeedName: 'Дайте рецепту название.', aluNeedIngs: 'Выберите от 2 до 5 ингредиентов.', aluNeedAuth: 'Сначала разрешите приз (шаг 1).', aluMaxIngs: 'В рецепте может быть до 5 ингредиентов.',
+                aluSubmitSign: 'Подпишите, чтобы отправить рецепт (бесплатно, в леджер ничего не отправляется).', aluSubmitted: 'Рецепт отправлен на проверку. Вы сможете опубликовать его сразу после одобрения.', aluCreated: 'Рецепт создан. Оплатите, чтобы опубликовать.',
+                aluNoOwnNfts: 'В этом кошельке нет NFT, выпущенных вашим аккаунтом. Сначала создайте свою коллекцию.', aluNoNfts: 'В этом кошельке нет NFT.',
+                aluMine: 'Мои рецепты', aluRvPending: 'На проверке', aluRvApproved: 'Одобрен · можно публиковать', aluRvRejected: 'Отклонён', aluLive: 'Активен до {d}', aluWithdrawn: 'Отозван', aluWon: 'Выиграл {a}', aluLost: 'Приз недоступен', aluEnded: 'Завершён',
+                aluPublish: 'Оплатить {p} XRP и опубликовать', aluPaySign: 'Оплатите {p} XRP, чтобы опубликовать рецепт Alchemy.', aluPublished: 'Ваш рецепт опубликован!', aluWithdraw: 'Отозвать',
+                aluWithdrawConfirm: 'Отозвать этот рецепт? Если он уже опубликован, оплата не возвращается. Приз остаётся в вашем кошельке; предложение за 0 XRP можно отменить в кошельке.', aluWithdrawnMsg: 'Рецепт отозван.', aluCancelSign: 'Подпишите, чтобы отозвать рецепт.',
+                aluClaimSign: 'Подпишите предложение покупки за 0,000001 XRP, чтобы получить приз напрямую от автора.', aluDelivered: 'Приз уже в вашем кошельке!', aluPrizeGone: 'Автор отозвал этот приз. Ваши ингредиенты не были использованы.',
+                admAluTitle: 'Рецепты сообщества', admAluApproval: 'Предварительное одобрение', admAluPrice: 'Цена рецепта (XRP)', admAluSave: 'Сохранить', admAluSaved: 'Сохранено.',
+                admAluPushOn: 'Уведомления Xaman активны (обновлены {d}). Подписать = одобрить · Отклонить = отказать.', admAluPushOff: 'Уведомления Xaman неактивны: подпишите что-нибудь на сайте через Xaman (например, при входе в Admin), чтобы включить их.',
+                admAluPushTest: 'Отправить тестовое уведомление', admAluPushSent: 'Уведомление отправлено в ваш Xaman.', admAluPending: 'Ожидают вашей проверки', admAluNone: 'Рецептов сообщества пока нет.', admAluApprove: 'Одобрить', admAluReject: 'Отклонить',
+                admAluRejectNote: 'Причина отказа (необязательно, автор её увидит):', admAluOthers: 'Другие рецепты сообщества' }
+        };
+        for (const l in NEWKEYS9) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS9[l]);
         for (const l in NEWKEYS3) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS3[l]);
         const NEWKEYS6 = {
             en: { frameCreditFound: 'We found a frame payment you already made that was not applied yet. It will be used now, with no new charge.', frameCreditSign: 'Sign to apply your earlier frame payment (no new charge, nothing is sent to the ledger).', collLogoHint: 'Square, 400 × 400 px (min. 350). JPG, PNG or WebP, under 1 MB. Shown with rounded corners: keep the subject centred.', collBannerHint: '1500 × 500 px (3:1). JPG, PNG or WebP, under 2 MB. The edges are cropped on smaller screens: keep text and key details in the central horizontal band.' },
@@ -4244,6 +4364,16 @@
                 case 'goto-mint': switchTab('mint'); break;
                 case 'retry-media': retryMedia(id); break;
                 case 'al-claim': claimAlchemy(id); break;
+                case 'alu-toggle': aluToggleForm(); break;
+                case 'alu-pick': aluPick(el.dataset.kind, id); break;
+                case 'alu-auth': aluAuthorize(); break;
+                case 'alu-submit': aluSubmit(); break;
+                case 'alu-publish': aluPublish(id); break;
+                case 'alu-withdraw': aluWithdraw(id); break;
+                case 'adm-alu-review': admAluReview(id, el.dataset.decision); break;
+                case 'adm-alu-approval': admAluConfig({ approval: !(admAl.data && admAl.data.user && admAl.data.user.approval) }); break;
+                case 'adm-alu-price': admAluConfig({ priceXrp: +((document.getElementById('adm-alu-price') || {}).value || 0) }); break;
+                case 'adm-alu-push': admAluPushTest(); break;
                 case 'al-accept': acceptAlchemyPrize(id, el.dataset.offer, el.dataset.from); break;
                 case 'al-dismiss': alchemy.result = null; renderAlchemy(); break;
                 case 'adm-al-toggle': adminAlchemyToggle(); break;
@@ -5397,7 +5527,7 @@
         // ----- Página -----
         /* ===== ALCHEMY: reúne NFTs concretos y reclama una creación secreta (no se quema nada) ===== */
         const alchemy = { enabled: false, recipes: [], progress: {}, uris: {}, items: new Map(), loading: false, loadedAt: 0, claiming: false, claimingId: null, result: null, skew: 0, retryMs: 800, lastCdReload: 0, pending: {}, pendingLocal: {}, pastOpen: false };
-        const AL_STATUS = { open: 'alStOpen', claimed: 'alStClaimed', upcoming: 'alStUpcoming', ended: 'alStEnded' };
+        const AL_STATUS = { open: 'alStOpen', claimed: 'alStClaimed', upcoming: 'alStUpcoming', ended: 'alStEnded', unavailable: 'alStUnavailable' };
         function updateAlchemyTab() {
             const tab = document.getElementById('tab-alchemy'); if (!tab) return;
             tab.classList.toggle('hidden', !alchemy.enabled);
@@ -5443,6 +5573,7 @@
             alchemy.loading = true; renderAlchemy();
             try {
                 await loadAlchemyConfig();
+                if (alchemy.enabled) aluLoad();
                 if (alchemy.enabled) {
                     await Promise.all([refreshAlchemyProgress(), refreshAlchemyPending()]);   // primero: URIs de los ingredientes del usuario (no dependen de nft_info) y premios pendientes de reclamar
                     const ids = [...new Set(alchemy.recipes.flatMap(r => r.ingredients.concat(r.prizeNftId ? [r.prizeNftId] : [])))];
@@ -5527,9 +5658,9 @@
             const cur = [], past = [];
             for (const r of alchemy.recipes) {
                 const mineWaiting = !!connectedAccount && r.status === 'claimed' && r.winner === connectedAccount && !!(r.prizeNftId && alchemy.pending[r.prizeNftId]);   // premio propio por reclamar: siempre arriba
-                (r.status === 'claimed' || r.status === 'ended') && !mineWaiting ? past.push(r) : cur.push(r);
+                (r.status === 'claimed' || r.status === 'ended' || r.status === 'unavailable') && !mineWaiting ? past.push(r) : cur.push(r);
             }
-            cur.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            cur.sort((a, b) => (!!a.community - !!b.community) || (b.createdAt || 0) - (a.createdAt || 0));   // las recetas oficiales siempre primero
             past.sort((a, b) => (b.claimedAt || b.end || b.createdAt || 0) - (a.claimedAt || a.end || a.createdAt || 0));
             return { cur, past };
         }
@@ -5543,6 +5674,8 @@
                 action = pend
                     ? `<button type="button" data-action="al-accept" data-id="${esc(r.prizeNftId)}" data-offer="${esc(pend.offerIndex)}" data-from="${esc(pend.from || '')}" class="btn-buy px-5 py-3 rounded-xl text-xs font-bold tracking-wide">🎁 ${esc(T('alAccept'))}</button>`
                     : `<p class="text-xs font-ui text-emerald-300">✓ ${esc(T('alInWallet'))}</p>`;
+            } else if (r.status === 'claimed' && mine && r.community) {
+                action = `<p class="text-xs font-ui text-emerald-300">✓ ${esc(T('alInWallet'))}</p>`;
             } else if (r.status === 'open') {
                 const busy = alchemy.claiming && alchemy.claimingId === r.id;
                 if (!connectedAccount) action = `<button type="button" onclick="openWalletModal()" class="btn-xaman px-4 py-2.5 rounded-lg text-xs font-semibold">${esc(T('connectBtnLabel'))}</button>`;
@@ -5552,7 +5685,7 @@
             }
             return `<article class="rounded-2xl border border-obsidian-border bg-obsidian-card/60 p-4 sm:p-6 space-y-4" data-al-recipe="${esc(r.id)}">
                 <div class="flex flex-wrap items-start justify-between gap-3">
-                    <div class="min-w-0"><h3 class="text-lg text-white font-medium break-words">${esc(r.name)}</h3>${r.teaser ? `<p class="text-xs text-slate-400 mt-0.5 break-words">${esc(r.teaser)}</p>` : ''}</div>
+                    <div class="min-w-0"><h3 class="text-lg text-white font-medium break-words">${esc(r.name)}</h3>${alOriginHtml(r)}${r.teaser ? `<p class="text-xs text-slate-400 mt-0.5 break-words">${esc(r.teaser)}</p>` : ''}</div>
                     <div class="flex items-center gap-2 flex-shrink-0"><span class="text-[10px] font-ui uppercase tracking-wider border rounded px-2 py-0.5 ${chipCls}">${esc(T(AL_STATUS[r.status] || 'alStOpen'))}</span>
                     ${connectedAccount && prog && r.status === 'open' ? `<span class="text-[10px] font-ui text-slate-400">${esc(T('alProgress', { n: have, t: total }))}</span>` : ''}</div></div>
                 ${alCountdownHtml(r)}
@@ -5578,6 +5711,249 @@
                 : (cur.length ? cur.map(alRecipeHtml).join('') : emptyBox(T('alNoActive')))
                 + (past.length ? `<details id="al-past" ${alchemy.pastOpen ? 'open' : ''} class="rounded-2xl border border-obsidian-border bg-obsidian-card/40 overflow-hidden"><summary class="cursor-pointer select-none px-5 py-4 text-sm font-ui text-slate-200 flex items-center justify-between gap-3 hover:bg-white/5 transition"><span>📜 ${esc(T('alPast'))} <span class="text-slate-500">(${past.length})</span></span><span class="text-obsidian-gold" aria-hidden="true">⌄</span></summary><div class="p-4 sm:p-6 pt-2 space-y-6">${past.map(alRecipeHtml).join('')}</div></details>` : '');
             alTick();
+            renderAlu();
+        }
+        /* ===== Alchemy de la comunidad ===== */
+        alchemy.u = { cfg: null, mine: [], open: false, busy: '', f: { name: '', teaser: '', ings: [], ingsText: '', prize: '', days: 7 }, prizeOk: '' };
+        function alOriginHtml(r) {
+            const chip = 'inline-flex items-center gap-1 text-[10px] font-ui font-semibold uppercase tracking-wider rounded px-2 py-0.5 mt-1.5';
+            if (!r.community) return `<span class="${chip} bg-obsidian-gold text-black">${esc(T('aluOfficial'))}</span>`;
+            return `<span class="${chip} border border-violet-400/40 text-violet-200 bg-violet-500/10">${esc(T('aluCommunity'))}</span> <a href="${esc(explorerAcct(r.owner))}" target="_blank" rel="noopener noreferrer" class="text-[10px] font-mono text-slate-400 hover:text-obsidian-gold">${esc(T('aluBy', { a: short(r.owner, 6, 4) }))}</a>`;
+        }
+        async function aluLoad() {
+            try { const { res, data } = await backendFetch('/api/alchemy/user/config', { retry: false }); if (res.ok && data.success) alchemy.u.cfg = data; } catch (e) { /* sin cambios */ }
+            await aluLoadMine();
+            renderAlu();
+        }
+        async function aluLoadMine() {
+            alchemy.u.mine = [];
+            if (!connectedAccount) return;
+            const acct = connectedAccount;
+            try { const { res, data } = await backendFetch('/api/alchemy/user/mine/' + encodeURIComponent(acct), { retry: false }); if (acct === connectedAccount && res.ok && data.success) alchemy.u.mine = data.recipes || []; } catch (e) { /* sin datos */ }
+        }
+        const aluHex = s => String(s || '').trim().toUpperCase();
+        const aluIssuer = id => { const it = nftIndex.get(id); return it && it.issuer; };
+        function aluFormIngs() {
+            const f = alchemy.u.f;
+            const typed = f.ingsText.split(/[\s,;]+/).map(aluHex).filter(x => /^[0-9A-F]{64}$/.test(x));
+            return [...new Set(f.ings.concat(typed))];
+        }
+        function aluCollect() {
+            const f = alchemy.u.f, v = id => { const e = document.getElementById(id); return e ? e.value : ''; };
+            if (document.getElementById('alu-name')) { f.name = v('alu-name'); f.teaser = v('alu-teaser'); f.ingsText = v('alu-ings-text'); f.days = +v('alu-days') || 7; const pm = aluHex(v('alu-prize-text')); if (pm) f.prize = pm; }
+        }
+        function aluPick(kind, id) {
+            aluCollect();
+            const f = alchemy.u.f;
+            if (kind === 'ing') {
+                if (f.ings.includes(id)) f.ings = f.ings.filter(x => x !== id);
+                else if (aluFormIngs().length < 5) { f.ings.push(id); if (f.prize === id) { f.prize = ''; alchemy.u.prizeOk = ''; } }
+                else showToast(T('aluMaxIngs'), 'warning');
+            } else { f.prize = f.prize === id ? '' : id; alchemy.u.prizeOk = ''; const pt = document.getElementById('alu-prize-text'); if (pt) pt.value = ''; }
+            renderAlu();
+        }
+        function aluToggleForm() {
+            if (!requireWallet()) return;
+            alchemy.u.open = !alchemy.u.open;
+            if (alchemy.u.open && !state.holdings.items.length) loadHoldings().then(() => renderAlu()).catch(() => {});
+            renderAlu();
+        }
+        async function aluWaitPrize(nftId) {         // la autorización tarda unos segundos en validarse en el ledger
+            for (let i = 0; i < 10; i++) {
+                const { res, data } = await backendFetch('/api/alchemy/user/prize-offer', { method: 'POST', body: { account: connectedAccount, nftokenId: nftId, wallet: 'joey' }, retry: false }).catch(() => ({ res: {}, data: {} }));
+                if (res.ok && data.already) return true;
+                await sleep(2500);
+            }
+            return false;
+        }
+        async function aluAuthorize() {
+            aluCollect();
+            const nft = alchemy.u.f.prize;
+            if (!/^[0-9A-F]{64}$/.test(nft)) return showToast(T('aluPickPrize'), 'warning');
+            if (alchemy.u.busy || !requireWallet()) return;
+            alchemy.u.busy = 'auth'; renderAlu();
+            try {
+                let direct = false;
+                if (walletType === 'joey') {
+                    const { res, data } = await backendFetch('/api/alchemy/user/prize-offer', { method: 'POST', body: { account: connectedAccount, nftokenId: nft, wallet: 'joey' }, retry: false });
+                    if (!res.ok) throw new FlowError('backend', data.error || `HTTP ${res.status}`);
+                    if (data.already) direct = true; else await joeySign(data.txjson, T('aluAuthSign'));
+                } else {
+                    const s = await signWithXaman({ endpoint: '/api/alchemy/user/prize-offer', body: { account: connectedAccount, nftokenId: nft }, description: T('aluAuthSign'), allowDirect: true });
+                    direct = !!(s.direct && s.raw && s.raw.already);
+                }
+                if (!direct) { showToast(T('aluAuthWait'), 'info'); if (!(await aluWaitPrize(nft))) throw new FlowError('backend', T('aluAuthSlow')); }
+                alchemy.u.prizeOk = nft;
+                showToast(T('aluStep1Done'), 'success');
+            } catch (e) { reportError(e); }
+            finally { alchemy.u.busy = ''; renderAlu(); }
+        }
+        async function aluSubmit() {
+            aluCollect();
+            const f = alchemy.u.f, ings = aluFormIngs();
+            if (!f.name.trim()) return showToast(T('aluNeedName'), 'warning');
+            if (ings.length < 2 || ings.length > 5) return showToast(T('aluNeedIngs'), 'warning');
+            if (alchemy.u.prizeOk !== f.prize) return showToast(T('aluNeedAuth'), 'warning');
+            if (alchemy.u.busy || !requireWallet()) return;
+            alchemy.u.busy = 'submit'; renderAlu();
+            try {
+                const signed = await signAction({ endpoint: '/api/alchemy/user/submit', body: { account: connectedAccount, name: f.name.trim(), teaser: f.teaser.trim(), ingredients: ings, prizeNftId: f.prize, days: f.days },
+                    purpose: 'alu-submit:new', description: T(walletType === 'joey' ? 'proofSign' : 'aluSubmitSign') });
+                const raw = signed.raw || {};
+                if (raw.aluError || !raw.aluRecipeId) return showToast(raw.aluError || raw.error || T('alFailed'), 'error');
+                showToast(T(alchemy.u.cfg && alchemy.u.cfg.approval ? 'aluSubmitted' : 'aluCreated'), 'success');
+                alchemy.u.open = false; alchemy.u.f = { name: '', teaser: '', ings: [], ingsText: '', prize: '', days: 7 }; alchemy.u.prizeOk = '';
+                await aluLoadMine();
+            } catch (e) { reportError(e); }
+            finally { alchemy.u.busy = ''; renderAlu(); }
+        }
+        async function aluPublish(id) {
+            if (alchemy.u.busy || !requireWallet()) return;
+            const price = alchemy.u.cfg ? alchemy.u.cfg.priceXrp : 15;
+            alchemy.u.busy = 'pub:' + id; renderAlu();
+            try {
+                let done = false;
+                if (walletType === 'joey') {
+                    const ep = `/api/alchemy/user/${encodeURIComponent(id)}/publish`;
+                    let { res, data } = await backendFetch(ep, { method: 'POST', body: { account: connectedAccount, wallet: 'joey' }, retry: false });
+                    if (!res.ok) throw new FlowError('backend', data.error || `HTTP ${res.status}`);
+                    if (data.needPayment) {
+                        const paid = await joeySign(data.txjson, T('aluPaySign', { p: price }));
+                        if (!paid.txHash) throw new FlowError('joey', T('brokerNoHash'));
+                        ({ res, data } = await backendFetch(ep, { method: 'POST', body: { account: connectedAccount, wallet: 'joey', payTx: paid.txHash }, retry: false, timeout: 60000 }));
+                        if (!res.ok) throw new FlowError('backend', data.error || `HTTP ${res.status}`);
+                    }
+                    done = !!data.aluPublished;
+                } else {
+                    const s = await signWithXaman({ endpoint: `/api/alchemy/user/${encodeURIComponent(id)}/publish`, body: { account: connectedAccount }, description: T('aluPaySign', { p: price }), allowDirect: true });
+                    const raw = s.raw || {};
+                    if (raw.aluError) throw new FlowError('backend', raw.aluError);
+                    done = !!raw.aluPublished;
+                }
+                if (done) { showToast(T('aluPublished'), 'success'); await aluLoadMine(); await loadAlchemy(); }
+            } catch (e) { reportError(e); }
+            finally { alchemy.u.busy = ''; renderAlu(); }
+        }
+        async function aluWithdraw(id) {
+            if (alchemy.u.busy || !requireWallet()) return;
+            if (!window.confirm(T('aluWithdrawConfirm'))) return;
+            alchemy.u.busy = 'cancel:' + id; renderAlu();
+            try {
+                const signed = await signAction({ endpoint: `/api/alchemy/user/${encodeURIComponent(id)}/cancel`, body: { account: connectedAccount }, purpose: `alu-cancel:${id}`, description: T(walletType === 'joey' ? 'proofSign' : 'aluCancelSign') });
+                const raw = signed.raw || {};
+                if (raw.aluError || !raw.aluWithdrawn) return showToast(raw.aluError || raw.error || T('alFailed'), 'error');
+                showToast(T('aluWithdrawnMsg'), 'success');
+                await aluLoadMine(); await loadAlchemy();
+            } catch (e) { reportError(e); }
+            finally { alchemy.u.busy = ''; renderAlu(); }
+        }
+        // Ganar una receta de la comunidad: oferta de compra de 1 drop → el servidor entrega el premio en modo broker
+        async function claimUserRecipe(recipeId) {
+            if (alchemy.claiming || !requireWallet()) return;
+            alchemy.claiming = true; alchemy.claimingId = recipeId; renderAlchemy();
+            try {
+                let claimId = null;
+                if (walletType === 'joey') {
+                    const { res, data } = await backendFetch('/api/alchemy/claim', { method: 'POST', body: { account: connectedAccount, recipeId, wallet: 'joey' }, retry: false });
+                    if (!res.ok || !data.txjson) throw new FlowError('backend', data.error || `HTTP ${res.status}`);
+                    const signed = await joeySign(data.txjson, T('aluClaimSign'));
+                    if (!signed.txHash) throw new FlowError('joey', T('brokerNoHash'));
+                    const r2 = await backendFetch('/api/alchemy/claim/settle', { method: 'POST', body: { account: connectedAccount, recipeId, txHash: signed.txHash }, retry: false });
+                    if (!r2.res.ok || !r2.data.claimId) throw new FlowError('backend', r2.data.error || `HTTP ${r2.res.status}`);
+                    claimId = r2.data.claimId;
+                } else {
+                    const s = await signWithXaman({ endpoint: '/api/alchemy/claim', body: { account: connectedAccount, recipeId }, description: T('aluClaimSign') });
+                    const raw = s.raw || {};
+                    if (raw.claimError || !raw.claimId) { showToast(raw.claimError || T('alFailed'), 'error'); return; }
+                    claimId = raw.claimId;
+                }
+                showToast(T('alWaiting'), 'info');
+                const claim = await pollAlchemyClaim(claimId);
+                if (claim.state === 'minted') {
+                    const r = alchemy.recipes.find(x => x.id === recipeId);
+                    if (r) { r.status = 'claimed'; r.winner = connectedAccount; r.prizeNftId = claim.nftokenId; r.claimedAt = Date.now(); }
+                    if (alchemy.progress[recipeId]) alchemy.progress[recipeId].canClaim = false;
+                    showToast(T('aluDelivered'), 'success');
+                } else if (claim.state === 'unknown') showToast(T('alUnknown'), 'warning');
+                else showToast(claim.error === 'prize' ? T('aluPrizeGone') : T('alFailed'), 'error');
+            } catch (e) { reportError(e); }
+            finally { alchemy.claiming = false; alchemy.claimingId = null; renderAlchemy(); await loadAlchemy(); }
+        }
+        function aluStatusHtml(r) {
+            const chip = (cls, txt) => `<span class="text-[10px] font-ui uppercase tracking-wider border rounded px-2 py-0.5 ${cls}">${esc(txt)}</span>`;
+            if (r.withdrawn) return chip('text-slate-400 border-obsidian-border', T('aluWithdrawn'));
+            if (r.winner) return chip('text-obsidian-gold border-obsidian-gold/40 bg-obsidian-gold/10', T('aluWon', { a: short(r.winner, 6, 4) }));
+            if (r.prizeLost) return chip('text-rose-300 border-rose-500/40', T('aluLost'));
+            if (r.published) return r.status === 'ended' ? chip('text-slate-300 border-obsidian-border', T('aluEnded'))
+                : chip('text-emerald-300 border-emerald-500/30 bg-emerald-950/30', T('aluLive', { d: new Date(r.end).toLocaleDateString(getCurrentLang(), { dateStyle: 'medium' }) }));
+            if (r.review === 'approved') return chip('text-emerald-300 border-emerald-500/30', T('aluRvApproved'));
+            if (r.review === 'rejected') return chip('text-rose-300 border-rose-500/40', T('aluRvRejected'));
+            return chip('text-amber-200 border-amber-500/40 bg-amber-950/20', T('aluRvPending'));
+        }
+        function aluMineHtml() {
+            const u = alchemy.u, price = u.cfg ? u.cfg.priceXrp : 15;
+            if (!u.mine.length) return '';
+            return `<div class="space-y-2.5"><h4 class="text-[10px] font-ui uppercase tracking-[0.18em] text-slate-400">${esc(T('aluMine'))}</h4>` + u.mine.map(r => {
+                const busy = u.busy === 'pub:' + r.id || u.busy === 'cancel:' + r.id;
+                const canPublish = r.review === 'approved' && !r.published && !r.withdrawn && !r.prizeLost;
+                const canWithdraw = !r.withdrawn && !r.winner && !(r.published && r.status === 'ended');
+                return `<div class="rounded-xl border border-obsidian-border bg-obsidian-dark/60 p-3.5 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+                    <div class="min-w-0 space-y-1"><p class="text-sm text-white break-words">${esc(r.name)}</p><div class="flex flex-wrap items-center gap-2">${aluStatusHtml(r)}<span class="text-[10px] text-slate-500 font-ui">${esc(T('admAlIngCount', { n: r.ingredients.length }))} · ${esc(T('aluDaysN', { n: r.days }))}</span></div>
+                    ${r.review === 'rejected' && r.reviewNote ? `<p class="text-[11px] text-rose-200/80">${esc(r.reviewNote)}</p>` : ''}</div>
+                    <div class="flex flex-wrap gap-2 flex-shrink-0">
+                    ${canPublish ? `<button type="button" data-action="alu-publish" data-id="${esc(r.id)}" ${busy ? 'disabled' : ''} class="btn-buy px-4 py-2 rounded-lg text-xs font-bold ${busy ? 'opacity-60' : ''}">${esc(T('aluPublish', { p: price }))}</button>` : ''}
+                    ${canWithdraw ? `<button type="button" data-action="alu-withdraw" data-id="${esc(r.id)}" ${busy ? 'disabled' : ''} class="text-xs font-ui text-slate-300 border border-obsidian-border rounded-lg px-3 py-2 hover:border-rose-400/60 hover:text-rose-200 transition">${esc(T('aluWithdraw'))}</button>` : ''}</div></div>`;
+            }).join('') + '</div>';
+        }
+        function aluNftChip(it, kind, selected) {
+            const media = it ? renderCardMedia(it, 'w-full h-full object-cover') : '';
+            return `<button type="button" data-action="alu-pick" data-kind="${kind}" data-id="${esc(it.nftokenId)}" aria-pressed="${selected}" title="${esc(it.title || it.nftokenId)}"
+                class="group text-left rounded-xl border ${selected ? (kind === 'ing' ? 'border-emerald-400 ring-2 ring-emerald-400/40' : 'border-obsidian-gold ring-2 ring-obsidian-gold/40') : 'border-obsidian-border hover:border-slate-500'} bg-obsidian-dark overflow-hidden transition">
+                <div class="h-20 bg-black flex items-center justify-center overflow-hidden pointer-events-none">${media}</div>
+                <p class="px-2 py-1.5 text-[11px] text-slate-200 line-clamp-1 pointer-events-none">${selected ? (kind === 'ing' ? '✓ ' : '★ ') : ''}${esc(it.title || short(it.nftokenId, 6, 4))}</p></button>`;
+        }
+        function aluFormHtml() {
+            const u = alchemy.u, f = u.f, cfg = u.cfg || {};
+            const items = state.holdings.items || [];
+            const own = items.filter(it => it.issuer === connectedAccount);
+            const ings = aluFormIngs();
+            const prizePool = items.filter(it => !ings.includes(it.nftokenId) && ((parseInt(String(it.nftokenId).slice(0, 4), 16) & 8) || it.issuer === connectedAccount));
+            const inp = 'w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-sm text-white focus:border-obsidian-gold outline-none';
+            const authed = !!f.prize && u.prizeOk === f.prize, approval = !!cfg.approval;
+            const loadingH = state.holdings.loading && !items.length;
+            return `<div class="rounded-xl border border-obsidian-border bg-obsidian-dark/50 p-4 sm:p-5 space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label class="block space-y-1"><span class="text-xs text-slate-300">${esc(T('aluName'))}</span><input id="alu-name" maxlength="80" value="${esc(f.name)}" class="${inp}"></label>
+                    <label class="block space-y-1"><span class="text-xs text-slate-300">${esc(T('aluTeaser'))}</span><input id="alu-teaser" maxlength="200" value="${esc(f.teaser)}" class="${inp}"></label></div>
+                <div class="space-y-2"><p class="text-xs text-slate-300">${esc(T('aluIngs'))} <span class="text-slate-500">(${ings.length}/5)</span></p><p class="text-[11px] text-slate-500">${esc(T('aluIngsHint'))}</p>
+                    ${loadingH ? '<div class="spinner"></div>' : own.length ? `<div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-6 gap-2">${own.slice(0, 60).map(it => aluNftChip(it, 'ing', ings.includes(it.nftokenId))).join('')}</div>` : `<p class="text-[11px] text-amber-200/90">${esc(T('aluNoOwnNfts'))}</p>`}
+                    <details class="text-[11px] text-slate-400"><summary class="cursor-pointer">${esc(T('aluIngsManual'))}</summary><textarea id="alu-ings-text" rows="3" spellcheck="false" class="${inp} font-mono text-[11px] mt-2">${esc(f.ingsText)}</textarea></details></div>
+                <div class="space-y-2"><p class="text-xs text-slate-300">${esc(T('aluPrize'))}</p>
+                    ${loadingH ? '' : prizePool.length ? `<div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-6 gap-2">${prizePool.slice(0, 60).map(it => aluNftChip(it, 'prize', f.prize === it.nftokenId)).join('')}</div>` : `<p class="text-[11px] text-slate-500">${esc(T('aluNoNfts'))}</p>`}
+                    <details class="text-[11px] text-slate-400"><summary class="cursor-pointer">${esc(T('aluPrizeManual'))}</summary><input id="alu-prize-text" spellcheck="false" value="" placeholder="000800…" class="${inp} font-mono text-[11px] mt-2"></details>
+                    <p class="text-[11px] text-slate-500 leading-relaxed">🔒 ${esc(T('aluNoncustody'))}</p></div>
+                <label class="block space-y-1 max-w-[12rem]"><span class="text-xs text-slate-300">${esc(T('aluDays'))}</span><select id="alu-days" class="${inp}">${[1, 3, 7, 14, 21, 30].map(n => `<option value="${n}" ${+f.days === n ? 'selected' : ''}>${esc(T('aluDaysN', { n }))}</option>`).join('')}</select></label>
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <button type="button" data-action="alu-auth" ${u.busy ? 'disabled' : ''} class="${authed ? 'border border-emerald-500/40 text-emerald-300 bg-emerald-950/30' : 'btn-xaman'} px-4 py-2.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-2">${u.busy === 'auth' ? '<span class="spinner" style="width:14px;height:14px;border-width:2px"></span>' : ''}${esc(authed ? T('aluStep1Done') : T('aluStep1'))}</button>
+                    <button type="button" data-action="alu-submit" ${u.busy || !authed ? 'disabled' : ''} class="btn-buy px-4 py-2.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-2 ${!authed ? 'opacity-50 cursor-not-allowed' : ''}">${u.busy === 'submit' ? '<span class="spinner" style="width:14px;height:14px;border-width:2px"></span>' : ''}${esc(T(approval ? 'aluStep2' : 'aluStep2Auto'))}</button></div></div>`;
+        }
+        function renderAlu() {
+            const box = document.getElementById('alu-box'); if (!box) return;
+            const u = alchemy.u, cfg = u.cfg;
+            if (!alchemy.enabled || !cfg || !cfg.enabled) { if (box.innerHTML) box.innerHTML = ''; return; }
+            const keep = document.activeElement && box.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) ? document.activeElement.id : null;
+            if (u.open) aluCollect();
+            box.innerHTML = `<section class="rounded-2xl border border-violet-400/25 bg-gradient-to-b from-violet-500/10 via-obsidian-card/60 to-obsidian-card/40 p-5 sm:p-7 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4"><div class="space-y-1.5 min-w-0">
+                    <span class="text-[10px] font-ui font-semibold uppercase tracking-[0.2em] text-violet-200">⚗ ${esc(T('aluCommunity'))}</span>
+                    <h3 class="text-xl text-white font-light">${esc(T('aluTitle'))}</h3>
+                    <p class="text-sm text-slate-400 leading-relaxed max-w-2xl">${esc(T('aluSub'))}</p>
+                    <p class="text-xs text-slate-300">💠 ${esc(T(cfg.approval ? 'aluPriceNote' : 'aluPriceNoteAuto', { p: cfg.priceXrp }))} <span class="text-slate-500">· ${esc(T('aluMaxNote', { n: cfg.maxActive, d: cfg.maxDays }))}</span></p></div>
+                    ${connectedAccount ? `<button type="button" data-action="alu-toggle" class="flex-shrink-0 text-xs font-ui font-semibold ${u.open ? 'text-slate-300 border-obsidian-border' : 'text-violet-100 border-violet-400/50 hover:bg-violet-500/15'} border rounded-lg px-4 py-2.5 transition">${esc(T(u.open ? 'aluClose' : 'aluNew'))}</button>`
+                      : `<button type="button" onclick="openWalletModal()" class="flex-shrink-0 btn-xaman px-4 py-2.5 rounded-lg text-xs font-semibold">${esc(T('connectBtnLabel'))}</button>`}</div>
+                ${connectedAccount && u.open ? aluFormHtml() : ''}
+                ${connectedAccount ? aluMineHtml() : ''}</section>`;
+            if (keep) { const e = document.getElementById(keep); if (e) { e.focus(); try { const n = e.value.length; e.setSelectionRange && e.setSelectionRange(n, n); } catch (x) {} } }
         }
         function pollAlchemyClaim(id) {
             return (async () => {
@@ -5591,6 +5967,7 @@
         }
         async function claimAlchemy(recipeId) {
             if (alchemy.claiming) return;
+            { const rr = alchemy.recipes.find(x => x.id === recipeId); if (rr && rr.community) return claimUserRecipe(recipeId); }
             if (!requireWallet()) return;
             alchemy.claiming = true; alchemy.claimingId = recipeId; renderAlchemy();
             try {
@@ -5661,7 +6038,9 @@
                 (!d.pinata ? warn('border-amber-500/30 bg-amber-950/30 text-amber-200', T('admAlNoPinata')) : '') +
                 (!d.canMint ? warn('border-rose-500/30 bg-rose-950/30 text-rose-200', T('admAlNoMint')) : '') +
                 (d.minter ? `<p class="text-[10px] font-mono text-slate-500 break-all">${esc(T('admAlMinter', { a: d.minter }))}</p>` : '');
-            document.getElementById('adm-al-list').innerHTML = d.recipes.length ? d.recipes.map(r => {
+            const offRecipes = d.recipes.filter(r => r.kind !== 'user');
+            renderAdminAlu(d);
+            document.getElementById('adm-al-list').innerHTML = offRecipes.length ? offRecipes.map(r => {
                 const locked = !!r.claim;
                 return `<div class="rounded-xl border border-obsidian-border bg-obsidian-card/60 p-3 space-y-2" data-adm-recipe="${esc(r.id)}">
                     <div class="flex flex-wrap items-center justify-between gap-2"><div class="min-w-0"><p class="text-xs text-white font-medium break-words">${esc(r.name)}</p>
@@ -5677,6 +6056,43 @@
                       <td class="py-1.5 pr-3 uppercase ${c.state === 'minted' ? 'text-emerald-300' : c.state === 'failed' ? 'text-slate-500' : 'text-amber-300'}" title="${esc(c.error || '')}">${esc(c.state)}</td>
                       <td class="py-1.5">${c.txHash ? `<a href="${esc(explorerTx(c.txHash))}" target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-obsidian-gold underline">tx</a>` : ''} ${(c.state === 'unknown' || c.state === 'processing') ? `<button type="button" data-action="adm-al-release" data-id="${esc(c.id)}" class="underline text-amber-300">${esc(T('admAlRelease'))}</button>` : ''}</td></tr>`).join('')
                   + '</tbody></table></div>' : '';
+        }
+        function renderAdminAlu(d) {
+            const box = document.getElementById('adm-alu'); if (!box) return;
+            const u = d.user || {}, list = d.recipes.filter(r => r.kind === 'user');
+            const pending = list.filter(r => r.review === 'pending' && !r.withdrawn), others = list.filter(r => !(r.review === 'pending' && !r.withdrawn));
+            const lbl = r => r.withdrawn ? T('aluWithdrawn') : r.claim && r.claim.state === 'minted' ? T('alStClaimed') : r.prizeLost ? T('aluLost') : r.publishedAt ? (r.status === 'ended' ? T('aluEnded') : T('alStOpen')) : r.review === 'approved' ? T('aluRvApproved') : r.review === 'rejected' ? T('aluRvRejected') : T('aluRvPending');
+            const row = (r, review) => `<div class="rounded-xl border ${review ? 'border-amber-500/40 bg-amber-950/10' : 'border-obsidian-border bg-obsidian-card/60'} p-3 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2"><div class="min-w-0"><p class="text-xs text-white font-medium break-words">${esc(r.name)}${r.teaser ? ` <span class="text-slate-400 font-normal">· ${esc(r.teaser)}</span>` : ''}</p>
+                <p class="text-[10px] text-slate-400 font-mono break-all"><a href="${esc(explorerAcct(r.owner))}" target="_blank" rel="noopener noreferrer" class="text-obsidian-gold hover:underline">${esc(short(r.owner, 6, 4))}</a> · ${esc(T('admAlIngCount', { n: r.ingredients.length }))} · ${esc(T('aluDaysN', { n: r.days }))} · <span class="uppercase">${esc(lbl(r))}</span></p>
+                <p class="text-[10px] text-slate-500 font-mono break-all">${esc(T('aluPrize'))}: <a href="#" data-action="details" data-id="${esc(r.prize.nftokenId)}" class="underline hover:text-white">${esc(short(r.prize.nftokenId, 8, 6))}</a></p></div>
+                <div class="flex gap-3 text-[11px] font-mono">${review ? `<button type="button" data-action="adm-alu-review" data-decision="approve" data-id="${esc(r.id)}" class="px-3 py-1.5 rounded-lg bg-emerald-500/80 text-black font-bold">${esc(T('admAluApprove'))}</button><button type="button" data-action="adm-alu-review" data-decision="reject" data-id="${esc(r.id)}" class="px-3 py-1.5 rounded-lg border border-rose-500/50 text-rose-200">${esc(T('admAluReject'))}</button>` : ''}
+                <button type="button" data-action="adm-al-delete" data-id="${esc(r.id)}" class="underline text-rose-300 hover:text-rose-200">${esc(T('admAlDelete'))}</button></div></div>
+                <div class="flex flex-wrap gap-1.5">${r.ingredients.map(n => `<a href="#" data-action="details" data-id="${esc(n)}" class="text-[10px] font-mono text-slate-400 border border-obsidian-border rounded px-1.5 py-0.5 hover:text-white">${esc(short(n, 6, 4))}</a>`).join('')}</div></div>`;
+            box.innerHTML = `<div class="rounded-xl border border-violet-400/25 bg-violet-500/5 p-3.5 space-y-3">
+                <h4 class="text-xs font-mono uppercase tracking-wider text-violet-200">⚗ ${esc(T('admAluTitle'))}</h4>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-slate-300">
+                    <span class="inline-flex items-center gap-2">${esc(T('admAluApproval'))} <button type="button" data-action="adm-alu-approval" class="px-3 py-1 rounded-lg font-bold ${u.approval ? 'bg-emerald-500/80 text-black' : 'bg-obsidian-border text-slate-300'}">${u.approval ? 'ON' : 'OFF'}</button></span>
+                    <span class="inline-flex items-center gap-2">${esc(T('admAluPrice'))} <input id="adm-alu-price" type="number" min="1" step="1" value="${esc(u.priceXrp || 15)}" class="w-20 bg-obsidian-dark border border-obsidian-border rounded-lg px-2 py-1 text-xs text-white"><button type="button" data-action="adm-alu-price" class="underline text-slate-300 hover:text-white">${esc(T('admAluSave'))}</button></span></div>
+                <p class="text-[11px] ${u.push ? 'text-emerald-300' : 'text-amber-200'}">${u.push ? '🔔 ' + esc(T('admAluPushOn', { d: new Date(u.pushTs).toLocaleDateString(getCurrentLang(), { dateStyle: 'medium' }) })) : '🔕 ' + esc(T('admAluPushOff'))}
+                    ${u.push ? ` <button type="button" data-action="adm-alu-push" class="underline text-slate-300 hover:text-white ml-1">${esc(T('admAluPushTest'))}</button>` : ''}</p>
+                ${pending.length ? `<p class="text-[10px] font-mono uppercase tracking-wider text-amber-200">${esc(T('admAluPending'))} (${pending.length})</p>${pending.map(r => row(r, true)).join('')}` : ''}
+                ${others.length ? `<details class="text-[11px]"><summary class="cursor-pointer text-slate-300">${esc(T('admAluOthers'))} (${others.length})</summary><div class="pt-2 space-y-2">${others.map(r => row(r, false)).join('')}</div></details>` : ''}
+                ${!list.length ? `<p class="text-[11px] text-slate-500">${esc(T('admAluNone'))}</p>` : ''}</div>`;
+        }
+        async function admAluReview(id, decision) {
+            let note = '';
+            if (decision === 'reject') { note = window.prompt(T('admAluRejectNote'), ''); if (note === null) return; }
+            try { const { res, data } = await admAlApi(`/api/admin/alchemy/user/${encodeURIComponent(id)}/review`, { decision, note }); if (!res.ok) throw new FlowError('backend', data.error || `HTTP ${res.status}`); await loadAdminAlchemy(); }
+            catch (e) { reportError(e); }
+        }
+        async function admAluConfig(body) {
+            try { const { res, data } = await admAlApi('/api/admin/alchemy/user-config', body); if (!res.ok) throw new FlowError('backend', data.error || `HTTP ${res.status}`); showToast(T('admAluSaved'), 'success'); await loadAdminAlchemy(); }
+            catch (e) { reportError(e); }
+        }
+        async function admAluPushTest() {
+            try { const { res, data } = await admAlApi('/api/admin/alchemy/push-test', {}); if (!res.ok) throw new FlowError('backend', data.error || `HTTP ${res.status}`); showToast(T('admAluPushSent'), 'success'); }
+            catch (e) { reportError(e); }
         }
         async function adminAlchemyToggle() {
             const d = admAl.data; if (!d) return;

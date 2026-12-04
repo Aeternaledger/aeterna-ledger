@@ -713,7 +713,7 @@ app.get('/api/admin/alchemy', rateLimit(120), wrap(async (req, res) => {
     res.json({ success: true, enabled: !!d.cfg.enabled, storage: USE_REDIS ? 'redis' : 'file', pinata: !!PINATA_JWT, minter: MINTING_ADDRESS || null, canMint: !!MINTING_SECRET,
         recipes: Object.values(d.recipes).sort((a, b) => a.createdAt - b.createdAt).map(adminRecipe),
         claims: Object.values(d.claims).sort((a, b) => b.ts - a.ts).slice(0, 100),
-        user: { approval: !!aluCfg().userApproval, priceXrp: aluCfg().userPrice, push: adminPushActive(), pushTs: (d.adminPush && d.adminPush.ts) || null, broker: (brokerWallet() || {}).classicAddress || null } });
+        user: { approval: !!aluCfg().userApproval, priceXrp: aluCfg().userPrice, push: adminPushActive(), telegram: telegramReady(), ntfy: ntfyReady(), pushTs: (d.adminPush && d.adminPush.ts) || null, broker: (brokerWallet() || {}).classicAddress || null } });
 }));
 app.post('/api/admin/alchemy/toggle', rateLimit(120), wrap(async (req, res) => {
     needAdmin(req);
@@ -1062,7 +1062,7 @@ async function verifyWalletProof(account, purpose, proof) {
 
 /* ---------- Salud ---------- */
 app.get('/', (req, res) => res.json({ ok: true, service: 'aeterna-ledger-backend' }));
-const SERVER_VERSION = '2026-12-04-push3';
+const SERVER_VERSION = '2026-12-04-ntfy1';
 app.get('/health', (req, res) => res.json({ ok: true, storage: USE_REDIS ? 'redis' : 'file', version: SERVER_VERSION }));
 
 /* ---------- 1. Conectar billetera (SignIn) ---------- */
@@ -1632,9 +1632,52 @@ function rememberAdminToken(account, info) {
     if (!d.adminPush || d.adminPush.token !== tok || Date.now() - (d.adminPush.ts || 0) > 3600000) { d.adminPush = { token: tok, account, ts: Date.now() }; alchemyStore.save(); }
 }
 const adminPushActive = () => { const p = AL().adminPush; return !!(p && p.token && Date.now() - (p.ts || 0) < ALU_PUSH_DAYS * 86400000); };
+/* Aviso por Telegram (gratis, no depende de Xaman). Variables en Render: TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID.
+   Solo se ENVÍA (nunca se leen mensajes ni se aceptan órdenes por Telegram): aprobar/rechazar sigue siendo firmando con Xaman o en el panel. */
+const TG_TOKEN = (process.env.TELEGRAM_BOT_TOKEN || '').trim(), TG_CHAT = (process.env.TELEGRAM_CHAT_ID || '').trim();
+const telegramReady = () => !!(TG_TOKEN && TG_CHAT);
+async function notifyTelegram(r, test, link) {
+    if (!telegramReady()) return { sent: false, reason: 'not-configured' };
+    const text = test ? '🧪 Aeterna Ledger: test notification. Telegram alerts work ✅'
+        : `⚗️ New Alchemy recipe to review\n\n"${String(r.name || '').slice(0, 80)}"\nby ${r.owner.slice(0, 6)}…${r.owner.slice(-4)}\n\nSign in Xaman = approve · Reject = decline. Or review it in the Admin panel.`;
+    const buttons = [];
+    if (link) buttons.push([{ text: '✍️ Open in Xaman', url: link }]);
+    buttons.push([{ text: '🛠 Admin panel', url: SHARE_SITE_URL }]);
+    try {
+        const resp = await fetch('https://api.telegram.org/bot' + TG_TOKEN + '/sendMessage', { method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ chat_id: TG_CHAT, text, disable_web_page_preview: true, reply_markup: { inline_keyboard: buttons } }), signal: AbortSignal.timeout(8000) });
+        const j = await resp.json().catch(() => ({}));
+        if (!j.ok) { console.warn('[alchemy-user] Telegram rechazó el aviso:', j.description || resp.status); return { sent: false, reason: String(j.description || resp.status).slice(0, 120) }; }
+        return { sent: true };
+    } catch (e) { console.warn('[alchemy-user] Telegram no respondió:', e.message); return { sent: false, reason: 'network' }; }
+}
+/* Aviso por ntfy (gratis, sin cuenta ni teléfono): app "ntfy" en Android/iPhone suscrita a un tema secreto.
+   Variable en Render: NTFY_TOPIC (nombre largo y difícil de adivinar: funciona como contraseña). Opcional NTFY_SERVER (por defecto https://ntfy.sh). */
+const NTFY_TOPIC = (process.env.NTFY_TOPIC || '').trim(), NTFY_SERVER = (process.env.NTFY_SERVER || 'https://ntfy.sh').trim().replace(/\/+$/, '');
+const ntfyReady = () => /^[A-Za-z0-9_-]{12,64}$/.test(NTFY_TOPIC);
+async function notifyNtfy(r, test, link) {
+    if (!ntfyReady()) return { sent: false, reason: NTFY_TOPIC ? 'bad-topic' : 'not-configured' };
+    const actions = [];
+    if (link) actions.push({ action: 'view', label: 'Open in Xaman', url: link, clear: true });
+    actions.push({ action: 'view', label: 'Admin panel', url: SHARE_SITE_URL });
+    const body = test
+        ? { topic: NTFY_TOPIC, title: 'Aeterna Ledger', message: 'Test notification. ntfy alerts work ✅', tags: ['test_tube'], actions }
+        : { topic: NTFY_TOPIC, title: 'New Alchemy recipe to review', message: `"${String(r.name || '').slice(0, 80)}" by ${r.owner.slice(0, 6)}…${r.owner.slice(-4)}\nSign in Xaman = approve · Reject = decline`, tags: ['alembic'], priority: 4, click: link || SHARE_SITE_URL, actions };
+    try {
+        const resp = await fetch(NTFY_SERVER + '/', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) });
+        if (!resp.ok) { const t = await resp.text().catch(() => ''); console.warn('[alchemy-user] ntfy rechazó el aviso:', resp.status, t.slice(0, 200)); return { sent: false, reason: 'HTTP ' + resp.status }; }
+        return { sent: true };
+    } catch (e) { console.warn('[alchemy-user] ntfy no respondió:', e.message); return { sent: false, reason: 'network' }; }
+}
 async function notifyAdminReview(r, test) {
+    let xa;
+    if (!adminPushActive()) xa = { pushed: false, reason: 'token' };
+    else xa = await notifyXaman(r, test).catch(e => ({ pushed: false, error: e.message }));
+    const [telegram, ntfy] = await Promise.all([notifyTelegram(r, test, xa.link || null), notifyNtfy(r, test, xa.link || null)]);
+    return { ...xa, telegram, ntfy };
+}
+async function notifyXaman(r, test) {
     const d = AL();
-    if (!adminPushActive()) return { pushed: false, reason: 'token' };
     const label = test ? 'Aeterna Ledger: test notification (sign or reject, nothing changes)' : `Alchemy: approve "${r.name}" by ${r.owner.slice(0, 6)}…${r.owner.slice(-4)}? Sign = approve · Reject = decline`;
     // Solo campos documentados por Xaman (sin 'signer'): quién firmó se comprueba después en el servidor (isAdminAccount)
     // Dos formas de solicitud: 'SignIn' (por defecto) y un AccountSet vacío que NUNCA se envía al ledger (submit: false).
@@ -1715,7 +1758,7 @@ app.post('/api/admin/alchemy/user/:id/review', rateLimit(120), wrap(async (req, 
 }));
 app.post('/api/admin/alchemy/push-test', rateLimit(30), wrap(async (req, res) => {
     needAdmin(req);
-    if (!adminPushActive()) throw new HttpError(409, 'Aún no hay permiso de notificaciones: firma cualquier acción con Xaman en la web (por ejemplo, entrar como admin) y vuelve a intentarlo.');
+    if (!adminPushActive() && !telegramReady() && !ntfyReady()) throw new HttpError(409, 'Aún no hay permiso de notificaciones: firma cualquier acción con Xaman en la web (por ejemplo, entrar como admin) y vuelve a intentarlo.');
     res.json({ success: true, ...(await notifyAdminReview(null, true)) });
 }));
 

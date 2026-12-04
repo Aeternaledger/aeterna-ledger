@@ -494,6 +494,30 @@ async function pinPrizeMetadata(r) {
     if (!res.ok || !j.IpfsHash) throw new Error('Pinata: ' + ((j && (j.error && (j.error.details || j.error.reason || j.error) || j.message)) || ('HTTP ' + res.status)));
     return 'ipfs://' + j.IpfsHash;
 }
+async function offerExistingPrize(r, destination) {
+    if (!MINTING_SECRET) throw new Error('MINTING_SECRET no configurada.');
+    const wallet = xrpl.Wallet.fromSeed(MINTING_SECRET);
+    if (MINTING_ADDRESS && wallet.classicAddress !== MINTING_ADDRESS) throw new Error('MINTING_SECRET no corresponde a MINTING_ADDRESS.');
+    const nftId = r.prize.existingNftId;
+    const tx = { TransactionType: 'NFTokenCreateOffer', Account: wallet.classicAddress, NFTokenID: nftId, Amount: '0', Flags: 1, Destination: destination };
+    return withClient(async client => {
+        const signed = wallet.sign(await client.autofill(tx));
+        let result = null;
+        try { result = (await client.submitAndWait(signed.tx_blob)).result; }
+        catch (e) {
+            for (let i = 0; i < 6 && !result; i++) {
+                await sleepMs(ALCHEMY_POLL_MS);
+                try { const x = await client.request({ command: 'tx', transaction: signed.hash }); if (x.result.validated) result = x.result; } catch (e2) { /* aún no */ }
+            }
+            if (!result) { const err = new Error('resultado desconocido: ' + (e && e.message)); err.ambiguous = true; err.txHash = signed.hash; throw err; }
+        }
+        const meta = result.meta || {};
+        if (meta.TransactionResult !== 'tesSUCCESS') throw new Error('XRPL: ' + meta.TransactionResult);
+        let offerIndex = meta.offer_id || null;
+        for (const n of meta.AffectedNodes || []) { const cn = n.CreatedNode; if (!offerIndex && cn && cn.LedgerEntryType === 'NFTokenOffer') offerIndex = cn.LedgerIndex; }
+        return { txHash: result.hash || signed.hash, nftokenId: nftId, offerIndex: offerIndex && String(offerIndex).toUpperCase(), issuer: wallet.classicAddress };
+    });
+}
 async function mintPrize(r, uri, destination) {
     if (!MINTING_SECRET) throw new Error('MINTING_SECRET no configurada.');
     const wallet = xrpl.Wallet.fromSeed(MINTING_SECRET);
@@ -555,9 +579,13 @@ async function processAlchemyClaim(claimId) {
         const owned = await ownedNftIds(c.account, true);
         if (r.ingredients.some(n => !owned.has(n))) return release('missing', 'faltan ingredientes en la billetera');
         let uri = r.prize.metadataUri;
-        if (!uri) { try { uri = await pinPrizeMetadata(r); } catch (e) { return release('delivery', e.message); } }
+        if (r.prize.existingNftId) {                                    // premio ya minteado: se ofrece por 0 XRP solo al ganador
+            const mine = await ownedNftIds(MINTING_ADDRESS, true);
+            if (!mine.has(r.prize.existingNftId)) { r.prizeLost = true; alchemyStore.save(); return release('prize', 'el NFT premio ya no está en la cuenta de mint'); }
+            uri = (mine.uris && mine.uris.get(r.prize.existingNftId)) || null;
+        } else if (!uri) { try { uri = await pinPrizeMetadata(r); } catch (e) { return release('delivery', e.message); } }
         let out;
-        try { out = await mintPrize(r, uri, c.account); }
+        try { out = r.prize.existingNftId ? await offerExistingPrize(r, c.account) : await mintPrize(r, uri, c.account); }
         catch (e) {
             if (e && e.ambiguous) { c.state = 'unknown'; c.publicError = 'unknown'; c.error = e.message; c.txHash = e.txHash; c.metadataUri = uri; alchemyStore.save(); return; }
             return release('delivery', e.message);
@@ -583,18 +611,21 @@ function parseRecipe(body) {
     if (ing.some(x => !HEX64.test(x))) throw new HttpError(400, 'Hay NFTokenID inválidos (deben tener 64 caracteres hexadecimales).');
     if (ing.length < 2 || ing.length > 5) throw new HttpError(400, 'Una receta necesita de 2 a 5 NFTs distintos.');
     const p = body.prize && typeof body.prize === 'object' ? body.prize : {};
+    const existingNftId = String(p.existingNftId || '').trim().toUpperCase();
+    if (existingNftId && !HEX64.test(existingNftId)) throw new HttpError(400, 'El NFTokenID del premio ya minteado no es válido (64 caracteres hexadecimales).');
+    if (existingNftId && ing.includes(existingNftId)) throw new HttpError(400, 'El premio no puede ser también un ingrediente.');
     const attributes = (Array.isArray(p.attributes) ? p.attributes : []).map(a => ({ trait_type: str(a && a.trait_type, 40, false, 'el rasgo'), value: str(String(a && a.value != null ? a.value : ''), 80, false, 'el valor') })).filter(a => a.trait_type && a.value).slice(0, 12);
     const taxon = p.taxon === undefined || p.taxon === null || p.taxon === '' ? 100 : Number(p.taxon);
     if (!Number.isInteger(taxon) || taxon < 0 || taxon > ALCHEMY_MAX_TAXON) throw new HttpError(400, 'Taxon inválido (entero entre 0 y 4294967295).');
     const royaltyPct = p.royaltyPct === undefined || p.royaltyPct === null || p.royaltyPct === '' ? 5 : Number(p.royaltyPct);
     if (!Number.isFinite(royaltyPct) || royaltyPct < 0 || royaltyPct > 50) throw new HttpError(400, 'La regalía debe estar entre 0 % y 50 %.');
     const prize = {
-        name: str(p.name, 120, true, 'el nombre del premio'), description: str(p.description, 1000, false, 'la descripción del premio'),
+        name: str(p.name, 120, !existingNftId, 'el nombre del premio'), existingNftId, description: str(p.description, 1000, false, 'la descripción del premio'),
         image: normalizeMedia(p.image) || '', video: normalizeMedia(p.video) || '', metadataUri: normalizeMedia(p.metadataUri) || '',
         category: CATEGORIES.includes(p.category) ? p.category : '', collectionName: str(p.collectionName, 80, false, 'el nombre de la colección'),
         collectionDescription: str(p.collectionDescription, 500, false, 'la descripción de la colección'), attributes, taxon, royaltyPct: Math.round(royaltyPct * 1000) / 1000
     };
-    if (!prize.image && !prize.metadataUri) throw new HttpError(400, 'Falta la imagen del premio (CID o ipfs://…) o una URI de metadatos ya subida.');
+    if (!existingNftId && !prize.image && !prize.metadataUri) throw new HttpError(400, 'Falta la imagen del premio (CID o ipfs://…), una URI de metadatos ya subida o el NFTokenID de un NFT ya minteado.');
     const num = v => (v === null || v === undefined || v === '' ? null : Number(v));
     const start = num(body.start), end = num(body.end);
     if ((start !== null && !Number.isFinite(start)) || (end !== null && !Number.isFinite(end))) throw new HttpError(400, 'Fechas inválidas.');
@@ -685,6 +716,15 @@ app.post('/api/admin/alchemy/recipe', rateLimit(120), wrap(async (req, res) => {
     if (r && r.kind === 'user') throw new HttpError(409, 'Las recetas de la comunidad no se editan aquí: apruébalas, recházalas o elimínalas.');
     const fields = parseRecipe(req.body);
     if (r && claimFor(r.id)) throw new HttpError(409, 'Esta receta ya tiene un reclamo: no se puede editar.');
+    const ex = fields.prize.existingNftId;
+    if (ex) {
+        if (!MINTING_ADDRESS) throw new HttpError(409, 'Falta MINTING_ADDRESS en Render.');
+        if (!(nftFlagsOf(ex) & 8) && nftIssuer(ex) !== MINTING_ADDRESS) throw new HttpError(400, 'Ese NFT no es transferible: no puede entregarse como premio.');
+        const owned = await ownedNftIds(MINTING_ADDRESS, true);
+        if (!owned.has(ex)) throw new HttpError(409, 'Ese NFT no está en la cuenta de mint (' + MINTING_ADDRESS + '): el premio ya minteado debe estar en esa cuenta.');
+        const dup = Object.values(d.recipes).find(x => x.id !== (r && r.id) && x.prize && x.prize.existingNftId === ex && !claimFor(x.id));
+        if (dup) throw new HttpError(409, 'Ese NFT ya es el premio de la receta "' + dup.name + '".');
+    }
     if (Object.keys(d.recipes).length >= 200 && !r) throw new HttpError(503, 'Demasiadas recetas.');
     if (!r) { r = { id: crypto.randomBytes(6).toString('hex'), createdAt: Date.now() }; d.recipes[r.id] = r; }
     Object.assign(r, fields, { updatedAt: Date.now() });
@@ -710,7 +750,8 @@ app.post('/api/admin/alchemy/test', rateLimit(120), wrap(async (req, res) => {
     const account = isAddr(req.body.account) ? req.body.account : admin;
     const owned = await ownedNftIds(account, true);
     res.json({ success: true, account, status: recipeState(r), have: r.ingredients.filter(n => owned.has(n)), missing: r.ingredients.filter(n => !owned.has(n)),
-        used: r.ingredients.filter(n => d.used[r.id + ':' + n]), metadata: buildPrizeMetadata(r), metadataUri: r.prize.metadataUri || null, pinata: !!PINATA_JWT });
+        used: r.ingredients.filter(n => d.used[r.id + ':' + n]), metadata: r.prize.existingNftId ? null : buildPrizeMetadata(r), metadataUri: r.prize.metadataUri || null, pinata: !!PINATA_JWT,
+        existingNftId: r.prize.existingNftId || null, existingInMint: r.prize.existingNftId && MINTING_ADDRESS ? (await ownedNftIds(MINTING_ADDRESS, true)).has(r.prize.existingNftId) : null });
 }));
 // Liberar un reclamo atascado ("processing"/"unknown"): el administrador comprueba antes en el explorador si el NFT llegó a crearse
 app.post('/api/admin/alchemy/claim/:id/release', rateLimit(120), wrap(async (req, res) => {

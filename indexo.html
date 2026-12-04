@@ -490,6 +490,9 @@
                             </div>
                             <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="admAlIngs"></span><textarea id="al-f-ings" rows="4" spellcheck="false" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2 text-xs text-white focus:border-obsidian-gold outline-none font-mono"></textarea></label>
                             <h5 class="text-[10px] font-mono uppercase tracking-[0.18em] text-obsidian-gold pt-1" data-i18n="admAlPrizeHead"></h5>
+                            <label class="block space-y-1 rounded-lg border border-obsidian-gold/25 bg-obsidian-gold/5 p-3"><span class="text-[11px] text-slate-200" data-i18n="admAlPExisting"></span>
+                                <input id="al-f-pexisting" spellcheck="false" autocomplete="off" placeholder="00080000…" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2 text-xs font-mono text-white focus:border-obsidian-gold outline-none">
+                                <span class="block text-[10px] text-slate-400 leading-relaxed" data-i18n="admAlPExistingHint"></span></label>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="admAlPName"></span><input id="al-f-pname" maxlength="120" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2 text-xs text-white focus:border-obsidian-gold outline-none"></label>
                                 <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="admAlPCat"></span><select id="al-f-pcat" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2 text-xs text-white focus:border-obsidian-gold outline-none"></select></label>
@@ -3783,6 +3786,15 @@
                 admAluRejectNote: 'Причина отказа (необязательно, автор её увидит):', admAluOthers: 'Другие рецепты сообщества' }
         };
         for (const l in NEWKEYS9) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS9[l]);
+        const NEWKEYS10 = {
+            en: { admAlPExisting: 'Already minted NFT as the prize (optional · NFTokenID)', admAlPExistingHint: 'If you fill this in, the winner receives this NFT through a 0 XRP offer and nothing new is minted, so the fields below are not needed. The NFT must be in the mint account and must not be the prize of another recipe.' },
+            es: { admAlPExisting: 'NFT ya minteado como premio (opcional · NFTokenID)', admAlPExistingHint: 'Si lo rellenas, el ganador recibe este NFT con una oferta de 0 XRP y no se mintea nada nuevo, así que los campos de abajo no son necesarios. El NFT debe estar en la cuenta de mint y no puede ser premio de otra receta.' },
+            ja: { admAlPExisting: '賞品にするミント済み NFT（任意 · NFTokenID）', admAlPExistingHint: '入力すると、勝者には 0 XRP のオファーでこの NFT が届き、新しいミントは行われません。下の項目は不要です。NFT はミント用アカウントにあり、他のレシピの賞品ではない必要があります。' },
+            ko: { admAlPExisting: '상품으로 줄 이미 민팅된 NFT (선택 · NFTokenID)', admAlPExistingHint: '입력하면 승자는 0 XRP 오퍼로 이 NFT를 받으며 새로 민팅하지 않으므로 아래 항목은 필요 없습니다. NFT는 민팅 계정에 있어야 하며 다른 레시피의 상품이 아니어야 합니다.' },
+            zh: { admAlPExisting: '作为奖品的已铸造 NFT（可选 · NFTokenID）', admAlPExistingHint: '填写后，获胜者将通过 0 XRP 报价获得此 NFT，不会铸造新的 NFT，因此下面的字段无需填写。该 NFT 必须在铸造账户中，且不能是其他配方的奖品。' },
+            ru: { admAlPExisting: 'Уже созданный NFT в качестве приза (необязательно · NFTokenID)', admAlPExistingHint: 'Если заполнить это поле, победитель получит этот NFT через предложение за 0 XRP и ничего нового не создаётся — поля ниже не нужны. NFT должен находиться на аккаунте минта и не быть призом другого рецепта.' }
+        };
+        for (const l in NEWKEYS10) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS10[l]);
         for (const l in NEWKEYS3) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS3[l]);
         const NEWKEYS6 = {
             en: { frameCreditFound: 'We found a frame payment you already made that was not applied yet. It will be used now, with no new charge.', frameCreditSign: 'Sign to apply your earlier frame payment (no new charge, nothing is sent to the ledger).', collLogoHint: 'Square, 400 × 400 px (min. 350). JPG, PNG or WebP, under 1 MB. Shown with rounded corners: keep the subject centred.', collBannerHint: '1500 × 500 px (3:1). JPG, PNG or WebP, under 2 MB. The edges are cropped on smaller screens: keep text and key details in the central horizontal band.' },
@@ -6044,7 +6056,7 @@
                 const locked = !!r.claim;
                 return `<div class="rounded-xl border border-obsidian-border bg-obsidian-card/60 p-3 space-y-2" data-adm-recipe="${esc(r.id)}">
                     <div class="flex flex-wrap items-center justify-between gap-2"><div class="min-w-0"><p class="text-xs text-white font-medium break-words">${esc(r.name)}</p>
-                    <p class="text-[10px] text-slate-400 break-words">${esc(T('admAlSecret'))}: ${esc(r.prize.name)} · ${esc(T('admAlIngCount', { n: r.ingredients.length }))} · <span class="uppercase">${esc(r.status)}</span>${locked ? ' · ' + esc(T('admAlLocked')) : ''}</p></div>
+                    <p class="text-[10px] text-slate-400 break-words">${esc(T('admAlSecret'))}: ${esc(r.prize.existingNftId ? '🎁 ' + (r.prize.name || short(r.prize.existingNftId, 8, 6)) : r.prize.name)} · ${esc(T('admAlIngCount', { n: r.ingredients.length }))} · <span class="uppercase">${esc(r.status)}</span>${locked ? ' · ' + esc(T('admAlLocked')) : ''}</p></div>
                     <div class="flex gap-3 text-[11px] font-mono"><button type="button" data-action="adm-al-test" data-id="${esc(r.id)}" class="underline text-slate-300 hover:text-white">${esc(T('admAlTest'))}</button>
                     ${locked ? '' : `<button type="button" data-action="adm-al-edit" data-id="${esc(r.id)}" class="underline text-slate-300 hover:text-white">${esc(T('admAlEdit'))}</button>`}<button type="button" data-action="adm-al-delete" data-id="${esc(r.id)}" class="underline text-rose-300 hover:text-rose-200">${esc(T('admAlDelete'))}</button></div></div></div>`;
             }).join('') : `<p class="text-[11px] text-slate-500">${esc(T('admAlEmpty'))}</p>`;
@@ -6110,7 +6122,7 @@
             g('adm-al-form-title').textContent = T(r ? 'admAlFormEdit' : 'admAlFormNew');
             const p = r ? r.prize : {};
             g('al-f-name').value = r ? r.name : ''; g('al-f-teaser').value = r ? r.teaser || '' : ''; g('al-f-ings').value = r ? r.ingredients.join('\n') : '';
-            g('al-f-pname').value = p.name || ''; g('al-f-pcat').value = p.category || ''; g('al-f-pdesc').value = p.description || '';
+            g('al-f-pexisting').value = p.existingNftId || ''; g('al-f-pname').value = p.name || ''; g('al-f-pcat').value = p.category || ''; g('al-f-pdesc').value = p.description || '';
             g('al-f-pimage').value = p.image || ''; g('al-f-pvideo').value = p.video || ''; g('al-f-pcoll').value = p.collectionName || ''; g('al-f-pcolldesc').value = p.collectionDescription || '';
             g('al-f-pattrs').value = (p.attributes || []).map(a => `${a.trait_type}: ${a.value}`).join('\n');
             g('al-f-ptaxon').value = p.taxon != null ? p.taxon : 100; g('al-f-proy').value = p.royaltyPct != null ? p.royaltyPct : 5; g('al-f-puri').value = p.metadataUri || '';
@@ -6122,7 +6134,7 @@
             const attrs = v('al-f-pattrs').split(/\r?\n/).map(l => { const i = l.indexOf(':'); return i > 0 ? { trait_type: l.slice(0, i).trim(), value: l.slice(i + 1).trim() } : null; }).filter(Boolean);
             const dt = x => { const s = v(x); return s ? new Date(s).getTime() : null; };
             return { id: admAl.editing || undefined, name: v('al-f-name'), teaser: v('al-f-teaser'), ingredients: lines(v('al-f-ings')), active: document.getElementById('al-f-active').checked, start: dt('al-f-start'), end: dt('al-f-end'),
-                prize: { name: v('al-f-pname'), description: v('al-f-pdesc'), image: v('al-f-pimage'), video: v('al-f-pvideo'), category: v('al-f-pcat'), collectionName: v('al-f-pcoll'), collectionDescription: v('al-f-pcolldesc'), attributes: attrs, taxon: v('al-f-ptaxon'), royaltyPct: v('al-f-proy'), metadataUri: v('al-f-puri') } };
+                prize: { existingNftId: v('al-f-pexisting').trim(), name: v('al-f-pname'), description: v('al-f-pdesc'), image: v('al-f-pimage'), video: v('al-f-pvideo'), category: v('al-f-pcat'), collectionName: v('al-f-pcoll'), collectionDescription: v('al-f-pcolldesc'), attributes: attrs, taxon: v('al-f-ptaxon'), royaltyPct: v('al-f-proy'), metadataUri: v('al-f-puri') } };
         }
         async function adminAlchemySave() {
             try {
@@ -6145,7 +6157,7 @@
                 const { res, data } = await admAlApi('/api/admin/alchemy/test', { recipeId: id, account: connectedAccount || undefined });
                 const out = document.getElementById('adm-al-test-out');
                 if (!res.ok) return showToast(data.error || 'Error', 'error');
-                out.textContent = JSON.stringify({ account: data.account, status: data.status, have: data.have.length, missing: data.missing.length, used: data.used.length, pinata: data.pinata, metadata: data.metadata, metadataUri: data.metadataUri }, null, 2);
+                out.textContent = JSON.stringify({ account: data.account, status: data.status, have: data.have.length, missing: data.missing.length, used: data.used.length, pinata: data.pinata, metadata: data.metadata, metadataUri: data.metadataUri, ...(data.existingNftId ? { existingNftId: data.existingNftId, existingInMintAccount: data.existingInMint } : {}) }, null, 2);
                 out.classList.remove('hidden');
             } catch (e) { reportError(e); }
         }

@@ -1062,7 +1062,7 @@ async function verifyWalletProof(account, purpose, proof) {
 
 /* ---------- Salud ---------- */
 app.get('/', (req, res) => res.json({ ok: true, service: 'aeterna-ledger-backend' }));
-const SERVER_VERSION = '2026-12-04-ntfy1';
+const SERVER_VERSION = '2026-12-05-stats1';
 app.get('/health', (req, res) => res.json({ ok: true, storage: USE_REDIS ? 'redis' : 'file', version: SERVER_VERSION }));
 
 /* ---------- 1. Conectar billetera (SignIn) ---------- */
@@ -1339,6 +1339,7 @@ app.post('/api/broker-settle', rateLimit(30), wrap(async (req, res) => {
                     forwarded = f.code === 'tesSUCCESS' ? f.hash : null; if (!forwarded) console.warn('[broker] reenvío de comisión:', f.code); }
                 catch (e) { console.warn('[broker] reenvío de comisión falló:', e.message); }
             }
+            trackTx(out.hash).catch(() => {});
             res.json({ success: true, txHash: out.hash, nftokenId: buy.NFTokenID, feeDrops: fee.toString(), forwarded });
         });
     } finally { brokerInflight.delete(txHash); }
@@ -1762,6 +1763,211 @@ app.post('/api/admin/alchemy/push-test', rateLimit(30), wrap(async (req, res) =>
     res.json({ success: true, ...(await notifyAdminReview(null, true)) });
 }));
 
+/* ---------- 10b. ESTADÍSTICAS DEL ADMIN: países, NFTs creados, ranking de usuarios, pagos ----------
+   · País: aproximado, según la ZONA HORARIA del dispositivo (no se usa la IP ni servicios externos). Se guarda solo el código (CL, US…).
+   · Transacciones: solo se cuentan las firmadas desde esta web (Xaman: el servidor ve el hash; Joey: la web lo informa)
+     y SIEMPRE se comprueban en el ledger (validada, tesSUCCESS, reciente). Nada se cuenta por lo que diga la web. */
+const TZ_COUNTRY = (() => { const m = {}, src = {"AD":"Europe/Andorra","AE":"Asia/Dubai","AF":"Asia/Kabul","AG":"America/Antigua","AI":"America/Anguilla","AL":"Europe/Tirane","AM":"Asia/Yerevan","AO":"Africa/Luanda","AQ":"Antarctica/Casey|Antarctica/Davis|Antarctica/DumontDUrville|Antarctica/Mawson|Antarctica/McMurdo|Antarctica/Palmer|Antarctica/Rothera|Antarctica/South_Pole|Antarctica/Syowa|Antarctica/Troll|Antarctica/Vostok","AR":"America/Argentina/Buenos_Aires|America/Argentina/Catamarca|America/Argentina/ComodRivadavia|America/Argentina/Cordoba|America/Argentina/Jujuy|America/Argentina/La_Rioja|America/Argentina/Mendoza|America/Argentina/Rio_Gallegos|America/Argentina/Salta|America/Argentina/San_Juan|America/Argentina/San_Luis|America/Argentina/Tucuman|America/Argentina/Ushuaia|America/Buenos_Aires|America/Catamarca|America/Cordoba|America/Jujuy|America/Mendoza|America/Rosario","AS":"Pacific/Pago_Pago|Pacific/Samoa|US/Samoa","AT":"Europe/Vienna","AU":"Antarctica/Macquarie|Australia/ACT|Australia/Adelaide|Australia/Brisbane|Australia/Broken_Hill|Australia/Canberra|Australia/Currie|Australia/Darwin|Australia/Eucla|Australia/Hobart|Australia/LHI|Australia/Lindeman|Australia/Lord_Howe|Australia/Melbourne|Australia/NSW|Australia/North|Australia/Perth|Australia/Queensland|Australia/South|Australia/Sydney|Australia/Tasmania|Australia/Victoria|Australia/West|Australia/Yancowinna","AW":"America/Aruba","AX":"Europe/Mariehamn","AZ":"Asia/Baku","BA":"Europe/Sarajevo","BB":"America/Barbados","BD":"Asia/Dacca|Asia/Dhaka","BE":"Europe/Brussels","BF":"Africa/Ouagadougou","BG":"Europe/Sofia","BH":"Asia/Bahrain","BI":"Africa/Bujumbura","BJ":"Africa/Porto-Novo","BL":"America/St_Barthelemy","BM":"Atlantic/Bermuda","BN":"Asia/Brunei","BO":"America/La_Paz","BQ":"America/Kralendijk","BR":"America/Araguaina|America/Bahia|America/Belem|America/Boa_Vista|America/Campo_Grande|America/Cuiaba|America/Eirunepe|America/Fortaleza|America/Maceio|America/Manaus|America/Noronha|America/Porto_Acre|America/Porto_Velho|America/Recife|America/Rio_Branco|America/Santarem|America/Sao_Paulo|Brazil/Acre|Brazil/DeNoronha|Brazil/East|Brazil/West","BS":"America/Nassau","BT":"Asia/Thimbu|Asia/Thimphu","BW":"Africa/Gaborone","BY":"Europe/Minsk","BZ":"America/Belize","CA":"America/Atikokan|America/Blanc-Sablon|America/Cambridge_Bay|America/Coral_Harbour|America/Creston|America/Dawson|America/Dawson_Creek|America/Edmonton|America/Fort_Nelson|America/Glace_Bay|America/Goose_Bay|America/Halifax|America/Inuvik|America/Iqaluit|America/Moncton|America/Montreal|America/Nipigon|America/Pangnirtung|America/Rainy_River|America/Rankin_Inlet|America/Regina|America/Resolute|America/St_Johns|America/Swift_Current|America/Thunder_Bay|America/Toronto|America/Vancouver|America/Whitehorse|America/Winnipeg|America/Yellowknife|Canada/Atlantic|Canada/Central|Canada/Eastern|Canada/Mountain|Canada/Newfoundland|Canada/Pacific|Canada/Saskatchewan|Canada/Yukon","CC":"Indian/Cocos","CD":"Africa/Kinshasa|Africa/Lubumbashi","CF":"Africa/Bangui","CG":"Africa/Brazzaville","CH":"Europe/Zurich","CI":"Africa/Abidjan","CK":"Pacific/Rarotonga","CL":"America/Coyhaique|America/Punta_Arenas|America/Santiago|Chile/Continental|Chile/EasterIsland|Pacific/Easter","CM":"Africa/Douala","CN":"Asia/Chongqing|Asia/Chungking|Asia/Harbin|Asia/Kashgar|Asia/Shanghai|Asia/Urumqi|PRC","CO":"America/Bogota","CR":"America/Costa_Rica","CU":"America/Havana|Cuba","CV":"Atlantic/Cape_Verde","CW":"America/Curacao","CX":"Indian/Christmas","CY":"Asia/Famagusta|Asia/Nicosia|Europe/Nicosia","CZ":"Europe/Prague","DE":"Europe/Berlin|Europe/Busingen","DJ":"Africa/Djibouti","DK":"Europe/Copenhagen","DM":"America/Dominica","DO":"America/Santo_Domingo","DZ":"Africa/Algiers","EC":"America/Guayaquil|Pacific/Galapagos","EE":"Europe/Tallinn","EG":"Africa/Cairo|Egypt","EH":"Africa/El_Aaiun","ER":"Africa/Asmara|Africa/Asmera","ES":"Africa/Ceuta|Atlantic/Canary|Europe/Madrid","ET":"Africa/Addis_Ababa","FI":"Europe/Helsinki","FJ":"Pacific/Fiji","FK":"Atlantic/Stanley","FM":"Pacific/Chuuk|Pacific/Kosrae|Pacific/Pohnpei|Pacific/Ponape|Pacific/Truk|Pacific/Yap","FO":"Atlantic/Faeroe|Atlantic/Faroe","FR":"Europe/Paris","GA":"Africa/Libreville","GB":"Europe/Belfast|Europe/London|GB|GB-Eire","GD":"America/Grenada","GE":"Asia/Tbilisi","GF":"America/Cayenne","GG":"Europe/Guernsey","GH":"Africa/Accra","GI":"Europe/Gibraltar","GL":"America/Danmarkshavn|America/Godthab|America/Nuuk|America/Scoresbysund|America/Thule","GM":"Africa/Banjul","GN":"Africa/Conakry","GP":"America/Guadeloupe","GQ":"Africa/Malabo","GR":"Europe/Athens","GS":"Atlantic/South_Georgia","GT":"America/Guatemala","GU":"Pacific/Guam","GW":"Africa/Bissau","GY":"America/Guyana","HK":"Asia/Hong_Kong|Hongkong","HN":"America/Tegucigalpa","HR":"Europe/Zagreb","HT":"America/Port-au-Prince","HU":"Europe/Budapest","ID":"Asia/Jakarta|Asia/Jayapura|Asia/Makassar|Asia/Pontianak|Asia/Ujung_Pandang","IE":"Eire|Europe/Dublin","IL":"Asia/Jerusalem|Asia/Tel_Aviv|Israel","IM":"Europe/Isle_of_Man","IN":"Asia/Calcutta|Asia/Kolkata","IO":"Indian/Chagos","IQ":"Asia/Baghdad","IR":"Asia/Tehran|Iran","IS":"Atlantic/Reykjavik|Iceland","IT":"Europe/Rome","JE":"Europe/Jersey","JM":"America/Jamaica|Jamaica","JO":"Asia/Amman","JP":"Asia/Tokyo|Japan","KE":"Africa/Nairobi","KG":"Asia/Bishkek","KH":"Asia/Phnom_Penh","KI":"Pacific/Enderbury|Pacific/Kanton|Pacific/Kiritimati|Pacific/Tarawa","KM":"Indian/Comoro","KN":"America/St_Kitts","KP":"Asia/Pyongyang","KR":"Asia/Seoul|ROK","KW":"Asia/Kuwait","KY":"America/Cayman","KZ":"Asia/Almaty|Asia/Aqtau|Asia/Aqtobe|Asia/Atyrau|Asia/Oral|Asia/Qostanay|Asia/Qyzylorda","LA":"Asia/Vientiane","LB":"Asia/Beirut","LC":"America/St_Lucia","LI":"Europe/Vaduz","LK":"Asia/Colombo","LR":"Africa/Monrovia","LS":"Africa/Maseru","LT":"Europe/Vilnius","LU":"Europe/Luxembourg","LV":"Europe/Riga","LY":"Africa/Tripoli|Libya","MA":"Africa/Casablanca","MC":"Europe/Monaco","MD":"Europe/Chisinau|Europe/Tiraspol","ME":"Europe/Podgorica","MF":"America/Marigot","MG":"Indian/Antananarivo","MH":"Kwajalein|Pacific/Kwajalein|Pacific/Majuro","MK":"Europe/Skopje","ML":"Africa/Bamako|Africa/Timbuktu","MM":"Asia/Rangoon|Asia/Yangon","MN":"Asia/Choibalsan|Asia/Hovd|Asia/Ulaanbaatar|Asia/Ulan_Bator","MO":"Asia/Macao|Asia/Macau","MP":"Pacific/Saipan","MQ":"America/Martinique","MR":"Africa/Nouakchott","MS":"America/Montserrat","MT":"Europe/Malta","MU":"Indian/Mauritius","MV":"Indian/Maldives","MW":"Africa/Blantyre","MX":"America/Bahia_Banderas|America/Cancun|America/Chihuahua|America/Ciudad_Juarez|America/Ensenada|America/Hermosillo|America/Matamoros|America/Mazatlan|America/Merida|America/Mexico_City|America/Monterrey|America/Ojinaga|America/Santa_Isabel|America/Tijuana|Mexico/BajaNorte|Mexico/BajaSur|Mexico/General","MY":"Asia/Kuala_Lumpur|Asia/Kuching","MZ":"Africa/Maputo","NA":"Africa/Windhoek","NC":"Pacific/Noumea","NE":"Africa/Niamey","NF":"Pacific/Norfolk","NG":"Africa/Lagos","NI":"America/Managua","NL":"Europe/Amsterdam","NO":"Atlantic/Jan_Mayen|Europe/Oslo","NP":"Asia/Kathmandu|Asia/Katmandu","NR":"Pacific/Nauru","NU":"Pacific/Niue","NZ":"NZ|NZ-CHAT|Pacific/Auckland|Pacific/Chatham","OM":"Asia/Muscat","PA":"America/Panama","PE":"America/Lima","PF":"Pacific/Gambier|Pacific/Marquesas|Pacific/Tahiti","PG":"Pacific/Bougainville|Pacific/Port_Moresby","PH":"Asia/Manila","PK":"Asia/Karachi","PL":"Europe/Warsaw|Poland","PM":"America/Miquelon","PN":"Pacific/Pitcairn","PR":"America/Puerto_Rico","PS":"Asia/Gaza|Asia/Hebron","PT":"Atlantic/Azores|Atlantic/Madeira|Europe/Lisbon|Portugal","PW":"Pacific/Palau","PY":"America/Asuncion","QA":"Asia/Qatar","RE":"Indian/Reunion","RO":"Europe/Bucharest","RS":"Europe/Belgrade","RU":"Asia/Anadyr|Asia/Barnaul|Asia/Chita|Asia/Irkutsk|Asia/Kamchatka|Asia/Khandyga|Asia/Krasnoyarsk|Asia/Magadan|Asia/Novokuznetsk|Asia/Novosibirsk|Asia/Omsk|Asia/Sakhalin|Asia/Srednekolymsk|Asia/Tomsk|Asia/Ust-Nera|Asia/Vladivostok|Asia/Yakutsk|Asia/Yekaterinburg|Europe/Astrakhan|Europe/Kaliningrad|Europe/Kirov|Europe/Moscow|Europe/Samara|Europe/Saratov|Europe/Ulyanovsk|Europe/Volgograd|W-SU","RW":"Africa/Kigali","SA":"Asia/Riyadh","SB":"Pacific/Guadalcanal","SC":"Indian/Mahe","SD":"Africa/Khartoum","SE":"Europe/Stockholm","SG":"Asia/Singapore|Singapore","SH":"Atlantic/St_Helena","SI":"Europe/Ljubljana","SJ":"Arctic/Longyearbyen","SK":"Europe/Bratislava","SL":"Africa/Freetown","SM":"Europe/San_Marino","SN":"Africa/Dakar","SO":"Africa/Mogadishu","SR":"America/Paramaribo","SS":"Africa/Juba","ST":"Africa/Sao_Tome","SV":"America/El_Salvador","SX":"America/Lower_Princes","SY":"Asia/Damascus","SZ":"Africa/Mbabane","TC":"America/Grand_Turk","TD":"Africa/Ndjamena","TF":"Indian/Kerguelen","TG":"Africa/Lome","TH":"Asia/Bangkok","TJ":"Asia/Dushanbe","TK":"Pacific/Fakaofo","TL":"Asia/Dili","TM":"Asia/Ashgabat|Asia/Ashkhabad","TN":"Africa/Tunis","TO":"Pacific/Tongatapu","TR":"Asia/Istanbul|Europe/Istanbul|Turkey","TT":"America/Port_of_Spain","TV":"Pacific/Funafuti","TW":"Asia/Taipei|ROC","TZ":"Africa/Dar_es_Salaam","UA":"Europe/Kiev|Europe/Kyiv|Europe/Simferopol|Europe/Uzhgorod|Europe/Zaporozhye","UG":"Africa/Kampala","UM":"Pacific/Midway|Pacific/Wake","US":"America/Adak|America/Anchorage|America/Atka|America/Boise|America/Chicago|America/Denver|America/Detroit|America/Fort_Wayne|America/Indiana/Indianapolis|America/Indiana/Knox|America/Indiana/Marengo|America/Indiana/Petersburg|America/Indiana/Tell_City|America/Indiana/Vevay|America/Indiana/Vincennes|America/Indiana/Winamac|America/Indianapolis|America/Juneau|America/Kentucky/Louisville|America/Kentucky/Monticello|America/Knox_IN|America/Los_Angeles|America/Louisville|America/Menominee|America/Metlakatla|America/New_York|America/Nome|America/North_Dakota/Beulah|America/North_Dakota/Center|America/North_Dakota/New_Salem|America/Phoenix|America/Shiprock|America/Sitka|America/Yakutat|Navajo|Pacific/Honolulu|Pacific/Johnston|US/Alaska|US/Aleutian|US/Arizona|US/Central|US/East-Indiana|US/Eastern|US/Hawaii|US/Indiana-Starke|US/Michigan|US/Mountain|US/Pacific","UY":"America/Montevideo","UZ":"Asia/Samarkand|Asia/Tashkent","VA":"Europe/Vatican","VC":"America/St_Vincent","VE":"America/Caracas","VG":"America/Tortola","VI":"America/St_Thomas|America/Virgin","VN":"Asia/Ho_Chi_Minh|Asia/Saigon","VU":"Pacific/Efate","WF":"Pacific/Wallis","WS":"Pacific/Apia","YE":"Asia/Aden","YT":"Indian/Mayotte","ZA":"Africa/Johannesburg","ZM":"Africa/Lusaka","ZW":"Africa/Harare"}; for (const cc of Object.keys(src)) for (const z of src[cc].split('|')) m[z] = cc; return m; })();
+function countryFrom(tz, lang) {
+    if (typeof tz === 'string' && TZ_COUNTRY[tz]) return TZ_COUNTRY[tz];
+    const m = typeof lang === 'string' && lang.match(/^[a-z]{2,3}-([A-Z]{2})$/);
+    return m ? m[1] : null;
+}
+const statsStore = jsonStore('stats', process.env.STATS_FILE || path.join(__dirname, 'data', 'stats.json'));
+const geoStore = jsonStore('geo', process.env.GEO_FILE || path.join(__dirname, 'data', 'geo.json'));
+const ST = () => { const d = statsStore.data; if (typeof d.mints !== 'number') d.mints = 0; if (typeof d.showMints !== 'boolean') d.showMints = false; return d; };
+const GEO_MAX = 30000;
+app.post('/api/analytics/geo', rateLimit(30), wrap(async (req, res) => {
+    const { account, tz, lang } = req.body || {};
+    if (!isAddr(account)) throw new HttpError(400, 'Cuenta inválida.');
+    const cc = countryFrom(String(tz || '').slice(0, 64), String(lang || '').slice(0, 16));
+    const g = geoStore.data;
+    if (cc && g[account] !== cc && (g[account] || Object.keys(g).length < GEO_MAX)) { g[account] = cc; geoStore.save(); }
+    res.json({ success: true });
+}));
+
+const ACT_MAX = 50000, ACT_KEY = 'aeterna:activity';
+const activity = [];                    // { t, a, k, x, n, s, sx, id, h }
+const trackedHashes = new Set();
+const ACT_FILE = process.env.ACTIVITY_FILE || path.join(__dirname, 'data', 'activity.jsonl');
+storeReady.push((async () => {
+    try {
+        if (USE_REDIS) { for (const row of (await redis(['LRANGE', ACT_KEY, '0', '-1'])) || []) { try { activity.push(JSON.parse(row)); } catch (e) {} } }
+        else { for (const line of fs.readFileSync(ACT_FILE, 'utf8').split('\n').filter(Boolean).slice(-ACT_MAX)) { try { activity.push(JSON.parse(line)); } catch (e) {} } }
+        for (const e of activity) if (e.h) trackedHashes.add(e.h);
+    } catch (e) { if (USE_REDIS) console.error('[redis] lectura de actividad falló:', e.message); }
+})());
+function pushActivity(ev) {
+    activity.push(ev);
+    if (activity.length > ACT_MAX) activity.splice(0, activity.length - ACT_MAX);
+    if (USE_REDIS) redisPipeline([['RPUSH', ACT_KEY, JSON.stringify(ev)], ['LTRIM', ACT_KEY, String(-ACT_MAX), '-1']]).catch(e => console.error('[redis] actividad no guardada:', e.message));
+    else { try { fs.mkdirSync(path.dirname(ACT_FILE), { recursive: true }); fs.appendFile(ACT_FILE, JSON.stringify(ev) + '\n', () => {}); } catch (e) {} }
+    if (ev.k === 'mint' && ev.n > 0) { ST().mints += ev.n; statsStore.save(); }
+}
+const xrpDrops = a => (typeof a === 'string' && /^\d+$/.test(a)) ? Number(a) : 0;
+const memoIs = (tx, type) => (tx.Memos || []).some(m => m && m.Memo && String(m.Memo.MemoType || '').toUpperCase() === type);
+// Convierte una transacción validada en eventos de actividad (puede devolver varios: compra + venta)
+async function classifyTx(client, tx) {
+    const t = tx.date !== undefined ? (tx.date + RIPPLE_EPOCH) * 1000 : Date.now(), h = tx.hash, a = tx.Account, out = [];
+    const meta = tx.meta || {};
+    switch (tx.TransactionType) {
+        case 'NFTokenMint': out.push({ t, a, k: 'mint', n: 1, h }); break;
+        case 'Batch': {
+            const count = (tx.RawTransactions || []).filter(x => x && x.RawTransaction && x.RawTransaction.TransactionType === 'NFTokenMint').length;
+            if (!count) { out.push({ t, a, k: 'other', h }); break; }
+            let n = count;
+            try {   // Batch "todo o nada": se comprueba cuántos NFTs creó realmente la cuenta en ese ledger
+                const L = Number(tx.ledger_index || tx.inLedger);
+                const at = async li => Number(((await client.request({ command: 'account_info', account: a, ledger_index: li })).result.account_data || {}).MintedNFTokens || 0);
+                if (L > 1) n = Math.max(0, Math.min(count, (await at(L)) - (await at(L - 1))));
+            } catch (e) { /* sin historial: se usa el número del lote */ }
+            if (n) out.push({ t, a, k: 'mint', n, h });
+            break;
+        }
+        case 'NFTokenAcceptOffer': {
+            const offers = (meta.AffectedNodes || []).map(x => x.DeletedNode).filter(x => x && x.LedgerEntryType === 'NFTokenOffer').map(x => x.FinalFields || {});
+            const sell = offers.find(o => (o.Flags & 1)), buy = offers.find(o => !(o.Flags & 1));
+            const buyer = buy ? buy.Owner : a, seller = sell ? sell.Owner : a, price = xrpDrops(buy ? buy.Amount : sell && sell.Amount);
+            const id = (buy || sell || {}).NFTokenID || null;
+            if (price > 1) out.push({ t, a: buyer, k: 'buy', x: price, s: seller, sx: sell ? xrpDrops(sell.Amount) : price, id, h });
+            else out.push({ t, a: buyer, k: 'receive', s: seller, id, h });
+            break;
+        }
+        case 'Payment': {
+            const dest = tx.Destination, amt = xrpDrops(typeof meta.delivered_amount === 'string' ? meta.delivered_amount : tx.Amount);
+            if (amt && (dest === TREASURY_ADDRESS || isAdminAccount(dest)) && !isAdminAccount(a)) {
+                out.push({ t, a, k: memoIs(tx, FRAME_MEMO_TYPE) ? 'frame' : memoIs(tx, ALU_MEMO_TYPE) ? 'alchemy' : 'pay', x: amt, h });
+            } else out.push({ t, a, k: 'other', h });
+            break;
+        }
+        case 'NFTokenCreateOffer': out.push({ t, a, k: 'offer', h, id: tx.NFTokenID || null }); break;
+        default: out.push({ t, a, k: 'other', h });
+    }
+    return out;
+}
+const STATS_TX_TRIES = Math.max(1, parseInt(process.env.STATS_TX_RETRIES, 10) || 8);
+async function trackTx(hash, opts = {}) {
+    hash = String(hash || '').toUpperCase();
+    if (!HEX64.test(hash) || trackedHashes.has(hash)) return;
+    trackedHashes.add(hash);
+    try {
+        await withClient(async client => {
+            let tx = null;
+            for (let i = 0; i < STATS_TX_TRIES && !tx; i++) {
+                if (i) await sleepMs(4000);
+                try { const r = await client.request({ command: 'tx', transaction: hash }); const v = txView(r.result); if (v && v.validated) tx = v; } catch (e) { /* aún no validada */ }
+            }
+            if (!tx) { trackedHashes.delete(hash); return; }
+            if (!tx.meta || tx.meta.TransactionResult !== 'tesSUCCESS') return;
+            if (opts.account && tx.Account !== opts.account && tx.TransactionType !== 'NFTokenAcceptOffer') return;
+            if (opts.recentMs && tx.date !== undefined && Date.now() - (tx.date + RIPPLE_EPOCH) * 1000 > opts.recentMs) return;   // solo transacciones recién hechas
+            for (const ev of await classifyTx(client, tx)) pushActivity(ev);
+        });
+    } catch (e) { trackedHashes.delete(hash); console.warn('[stats] no se pudo registrar', hash.slice(0, 10), e.message); }
+}
+// Joey firma y envía desde el navegador: la web informa los hashes y el servidor los comprueba en el ledger
+app.post('/api/stats/tx', rateLimit(30), wrap(async (req, res) => {
+    const { account } = req.body || {};
+    const hashes = (Array.isArray(req.body && req.body.hashes) ? req.body.hashes : []).slice(0, 10).filter(h => HEX64.test(String(h || '')));
+    if (!isAddr(account) || !hashes.length) throw new HttpError(400, 'Datos inválidos.');
+    for (const h of hashes) trackTx(h, { account, recentMs: 30 * 60000 }).catch(() => {});
+    res.json({ success: true });
+}));
+// Contador público de NFTs creados (solo si el admin lo activa)
+app.get('/api/stats/public', rateLimit(120), (req, res) => { const d = ST(); res.json({ success: true, mints: d.showMints ? d.mints : null }); });
+app.post('/api/admin/stats/config', rateLimit(60), wrap(async (req, res) => {
+    adminFromReq(req);
+    const d = ST();
+    if (typeof req.body.showMints === 'boolean') d.showMints = req.body.showMints;
+    statsStore.save();
+    res.json({ success: true, showMints: d.showMints, mints: d.mints });
+}));
+// NFTs que tiene cada dirección (se consulta al ledger, con caché de 15 minutos)
+const holdCache = new Map();
+async function holdingsOf(client, account) {
+    const c = holdCache.get(account);
+    if (c && Date.now() - c.t < 15 * 60000) return c;
+    let n = 0, marker, pages = 0, more = false;
+    try {
+        do {
+            const r = await client.request({ command: 'account_nfts', account, limit: 400, ledger_index: 'validated', ...(marker ? { marker } : {}) });
+            n += (r.result.account_nfts || []).length; marker = r.result.marker; pages++;
+        } while (marker && pages < 5);
+        more = !!marker;
+    } catch (e) { if (rippledError(e) !== 'actNotFound') return { n: null, more: false }; }
+    const v = { n, more, t: Date.now() };
+    holdCache.set(account, v); if (holdCache.size > 5000) holdCache.delete(holdCache.keys().next().value);
+    return v;
+}
+async function holdingsFor(list) {
+    const out = {};
+    const todo = list.filter(a => { const c = holdCache.get(a); if (c && Date.now() - c.t < 15 * 60000) { out[a] = c; return false; } return true; });
+    if (todo.length) await withClient(async client => { for (const a of todo) out[a] = await holdingsOf(client, a); });
+    return out;
+}
+app.post('/api/admin/stats/holdings', rateLimit(30), wrap(async (req, res) => {
+    adminFromReq(req);
+    const list = (Array.isArray(req.body && req.body.addresses) ? req.body.addresses : []).filter(isAddr).slice(0, 60);
+    const h = await holdingsFor(list);
+    res.json({ success: true, holdings: Object.fromEntries(Object.entries(h).map(([a, v]) => [a, v.n === null ? null : (v.more ? v.n + '+' : v.n)])) });
+}));
+function buildStats(days) {
+    const since = Date.now() - days * 86400000, geo = geoStore.data;
+    const users = new Map();
+    const U = a => { let u = users.get(a); if (!u) { u = { a, c: geo[a] || null, conn: 0, tx: 0, mints: 0, buys: 0, spent: 0, fees: 0, sold: 0, sales: 0, first: Infinity, last: 0 }; users.set(a, u); } return u; };
+    const firstSeen = new Map();
+    for (const e of connections) if (!firstSeen.has(e.a)) firstSeen.set(e.a, e.t);
+    const countries = {};
+    const C = cc => (countries[cc || '??'] = countries[cc || '??'] || { c: cc || '??', users: new Set(), conn: 0, newUsers: 0 });
+    let connCount = 0;
+    for (const e of connections) {
+        if (e.t < since) continue;
+        connCount++;
+        const u = U(e.a); u.conn++; u.first = Math.min(u.first, e.t); u.last = Math.max(u.last, e.t);
+        const c = C(geo[e.a]); c.conn++; c.users.add(e.a);
+    }
+    for (const [a, t] of firstSeen) if (t >= since) C(geo[a]).newUsers++;
+    const tot = { mints: 0, buys: 0, volume: 0, feesFrame: 0, feesAlchemy: 0, payments: 0, marketFees: 0, offers: 0, txs: 0 };
+    const daily = {};
+    for (const e of activity) {
+        if (e.t < since) continue;
+        tot.txs++;
+        const u = U(e.a); u.tx++; u.first = Math.min(u.first, e.t); u.last = Math.max(u.last, e.t);
+        const dk = new Date(e.t).toISOString().slice(0, 10); const d = daily[dk] = daily[dk] || { mints: 0, volume: 0 };
+        if (e.k === 'mint') { u.mints += e.n || 0; tot.mints += e.n || 0; d.mints += e.n || 0; }
+        else if (e.k === 'buy') {
+            u.buys++; u.spent += e.x || 0; tot.buys++; tot.volume += e.x || 0; d.volume += e.x || 0;
+            tot.marketFees += Math.max(0, (e.x || 0) - (e.sx || e.x || 0));
+            if (e.s) { const s = U(e.s); s.sales++; s.sold += e.sx || e.x || 0; }
+        }
+        else if (e.k === 'frame') { u.fees += e.x || 0; tot.feesFrame += e.x || 0; }
+        else if (e.k === 'alchemy') { u.fees += e.x || 0; tot.feesAlchemy += e.x || 0; }
+        else if (e.k === 'pay') { u.fees += e.x || 0; tot.payments += e.x || 0; }
+        else if (e.k === 'offer') tot.offers++;
+    }
+    const ranking = [...users.values()].map(u => ({ ...u, admin: isAdminAccount(u.a) || u.a === TREASURY_ADDRESS, paid: u.spent + u.fees, score: u.conn + (u.tx + u.sales) * 3,
+        first: u.first === Infinity ? null : u.first, last: u.last || null }))
+        .sort((x, y) => y.score - x.score || y.paid - x.paid);
+    return { ranking, tot, connCount, daily,
+        countries: Object.values(countries).map(c => ({ c: c.c, users: c.users.size, conn: c.conn, newUsers: c.newUsers })).sort((x, y) => y.users - x.users || y.conn - x.conn) };
+}
+const dropsToXrp = d => (Number(d || 0) / 1e6).toFixed(6).replace(/\.?0+$/, '');
+app.get('/api/admin/stats', rateLimit(60), wrap(async (req, res) => {
+    adminFromReq(req);
+    const days = Math.min(3650, Math.max(1, parseInt(req.query.days, 10) || 30));
+    const s = buildStats(days), d = ST();
+    if (req.query.format === 'csv') {
+        const top = s.ranking.slice(0, 100).map(u => u.a), held = await holdingsFor(top).catch(() => ({}));
+        const rows = ['rank,wallet_address,country,admin,connections,transactions,nfts_minted,nfts_bought,xrp_spent_on_nfts,xrp_fees_paid,xrp_total_paid,nfts_sold,xrp_from_sales,nfts_held,first_seen_utc,last_seen_utc',
+            ...s.ranking.map((u, i) => [i + 1, u.a, u.c || '', u.admin ? 'yes' : 'no', u.conn, u.tx, u.mints, u.buys, dropsToXrp(u.spent), dropsToXrp(u.fees), dropsToXrp(u.paid), u.sales, dropsToXrp(u.sold),
+                held[u.a] && held[u.a].n !== null ? held[u.a].n + (held[u.a].more ? '+' : '') : '', u.first ? new Date(u.first).toISOString() : '', u.last ? new Date(u.last).toISOString() : ''].join(','))];
+        res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="aeterna-users-${days}d.csv"` });
+        return res.send(rows.join('\n') + '\n');
+    }
+    res.json({ success: true, days, mintsAllTime: d.mints, showMints: d.showMints, totals: s.tot, connections: s.connCount,
+        users: s.ranking.length, countries: s.countries, daily: s.daily, ranking: s.ranking.slice(0, 100), geoKnown: Object.keys(geoStore.data).length });
+}));
+
 /* ---------- 11. ENLACES PARA COMPARTIR con vista previa (Open Graph) ----------
    /s/n/<NFTokenID> · /s/c/<colección> · /s/r/<receta>: devuelven una página mínima con la imagen, el título y la descripción
    que X, WhatsApp, Telegram, Facebook… muestran al pegar el enlace, y redirigen a la persona a la web (#nft= / #collection= / #recipe=).
@@ -1924,6 +2130,7 @@ app.get('/api/check-status/:uuid', wrap(async (req, res) => {
             try { alu = await applyPendingAlu(pa, account, info); } catch (e) { alu = { aluError: e.message }; }
         }
         try { rememberAdminToken(account, info); } catch (e) { /* sin aviso push */ }
+        if (info.response.txid && !(info.payload && info.payload.tx_type === 'SignIn')) trackTx(info.response.txid, { account }).catch(() => {});   // estadísticas (se comprueba en el ledger)
         return res.json({ signed: true, expired: false, account, txHash: info.response.txid || null, isAdmin: isAdminAccount(account), adminApplied, adminToken, claimId, claimError, collectionId, collectionError, collectionDeleted, ...alu });
     }
     if (expired) return res.json({ signed: false, expired: true });

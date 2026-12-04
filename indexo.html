@@ -290,6 +290,7 @@
                 <span class="text-[11px] uppercase tracking-widest text-obsidian-gold font-mono bg-obsidian-gold/10 px-3 py-1 rounded border border-obsidian-gold/20" data-i18n="mintBadge">Create</span>
                 <h2 class="text-2xl sm:text-3xl font-light text-white tracking-tight mt-2" data-i18n="mintTitle">Mint a new NFT</h2>
                 <p class="text-slate-400 text-sm leading-relaxed mt-1 max-w-3xl" data-i18n="mintDesc"></p>
+                <div id="mint-counter" class="hidden mt-5"></div>
             </div>
             <div id="mint-locked" class="hidden rounded-2xl border border-dashed border-obsidian-border p-8 text-center space-y-3">
                 <h3 class="text-base text-white" data-i18n="mintLockedTitle"></h3>
@@ -432,8 +433,8 @@
                 <button type="button" onclick="openWalletModal()" id="al-connect-btn" class="btn-xaman px-5 py-2.5 rounded-lg text-xs font-semibold"></button>
             </div>
             <div id="al-result"></div>
+            <div id="alu-box" class="empty:hidden"></div>
             <div id="al-recipes" class="space-y-6"></div>
-            <div id="alu-box"></div>
             <p id="al-note" class="text-[11px] text-slate-500 text-center leading-relaxed"></p>
         </section>
         <!-- VISTA 4: ABOUT -->
@@ -558,6 +559,7 @@
                         <div id="admin-table"></div>
                     </div>
                 </div>
+                <div id="admin-stats" class="space-y-6"></div>
                 <p id="admin-storage" class="text-[11px] font-mono leading-relaxed text-slate-500"></p>
             </div>
         </section>
@@ -2529,7 +2531,7 @@
             return connectJoey();
         }
         function onWalletConnected(address, type, isAdmin) {
-            connectedAccount = address; walletType = type; currentUserIsAdmin = !!isAdmin; resetMintForm();
+            connectedAccount = address; walletType = type; currentUserIsAdmin = !!isAdmin; resetMintForm(); statsReportGeo(address);
             if (alchemy.enabled) Promise.all([refreshAlchemyProgress(), refreshAlchemyPending()]).then(renderAlchemy);
             localStorage.setItem('aeterna_wallet', address);
             localStorage.setItem('aeterna_wallet_type', type);
@@ -2745,6 +2747,7 @@
                     const params = proof ? { tx_json: txjson, account: connectedAccount, autofill: false } : { tx_json: txjson, account: connectedAccount };
                     const r = await Promise.race([joeyCall(p, proof ? 'signTransaction' : 'signAndSubmitTransaction', params), cancelP, timeoutP]);
                     if (r && r.batch && r.batch.applied && r.batch.applied !== 'all') throw new FlowError('joey', T('joeyBatchNotApplied'));
+                    if (!proof) statsReportTx([r && (r.hash || (r.tx_json && r.tx_json.hash))]);
                     return { account: connectedAccount, txHash: (r && (r.hash || (r.tx_json && r.tx_json.hash))) || null, response: { tx_json: r && r.tx_json, tx_blob: r && r.tx_blob } };
                 }
                 const params = proof ? { tx_json: txjson, autofill: false, submit: false } : { tx_json: txjson };
@@ -2753,6 +2756,7 @@
                 const sendRetry = send().catch(async e => { if (/publish/i.test((e && e.message) || '')) { await sleep(1500); return send(); } throw e; });
                 const result = await Promise.race([sendRetry, cancelP, timeoutP]);
                 const txj = (result && result.tx_json) || result || {};
+                if (!proof) statsReportTx([txj.hash || (result && result.hash)]);
                 return { account: connectedAccount, txHash: txj.hash || (result && result.hash) || null, response: result };
             } catch (e) { throw joeyFlowError(e, txjson); }
             finally { wc.cancelSign = null; show('joey-sign-modal', false); }
@@ -2779,6 +2783,7 @@
                 const r = await Promise.race([call, cancelP, timeoutP]);
                 const arr = Array.isArray(r) ? r : ((r && (r.tx_list || r.results || r.signedTxs || r.transactions)) || []);
                 const hashes = arr.map(x => x && (x.hash || (x.tx_json && x.tx_json.hash))).filter(Boolean);
+                statsReportTx(hashes);
                 return { account: connectedAccount, txHash: hashes[hashes.length - 1] || null, hashes };
             } catch (e) {
                 let d = e && e.data; try { if (typeof d === 'string') d = JSON.parse(d); } catch (x) {}
@@ -3868,6 +3873,15 @@
             ru: { admAluNtfyOn: 'Уведомления ntfy на телефон: включены', admAluNtfyOff: 'Уведомления ntfy: не настроены (добавьте NTFY_TOPIC в Render)', admAluNtfyOk: 'Уведомление ntfy отправлено. Проверьте приложение ntfy на телефоне.', admAluNtfyFail: 'ntfy не принял уведомление' },
         };
         for (const l in NEWKEYS14) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS14[l]);
+        const NEWKEYS15 = {
+            en: { stTitle: 'Platform statistics', stSub: 'Counts only transactions signed on this website, each one checked on the ledger. Country is approximate (from the device time zone; no IP is stored).', stMints: 'NFTs minted', stMintsSub: 'All time: {n}', stVolume: 'Marketplace volume', stVolumeSub: '{n} purchases', stRevenue: 'Platform income', stRevenueSub: 'Frames {f} · Alchemy {a} · Fees {m}', stUsers: 'Active wallets', stUsersSub: '{n} with known country', stCounter: 'Public mint counter', stCounterDesc: 'Shows the total of NFTs minted at the top of the Mint section.', stCounterOn: 'The counter is now visible in Mint.', stCounterOff: 'The counter is hidden.', stCountries: 'Users by country', stColCountry: 'Country', stColUsers: 'Wallets', stColConn: 'Connections', stColNew: 'New', stUnknown: 'Unknown', stCountriesNote: 'Wallets active in the period. Connections count every wallet sign-in. New = first connection ever in this period.', stRanking: 'Most active wallets', stCsv: 'Export CSV', stCsvWait: 'Preparing the CSV…', stColAddr: 'Wallet', stColTx: 'Transactions', stColMinted: 'Minted', stColBought: 'Bought', stColPaid: 'Paid XRP', stColSold: 'Sold XRP', stColHeld: 'NFTs held', stPaidTip: 'NFTs {n} XRP · fees {f} XRP', stAdmin: 'admin', stNoData: 'No data in this period yet.', stRankNote: 'Ordered by activity (connections + transactions). "NFTs held" is read live from the ledger. The CSV includes every wallet of the period.', mintCounterLbl: 'NFTs minted on Aeterna Ledger' },
+            es: { stTitle: 'Estadísticas de la plataforma', stSub: 'Solo cuenta transacciones firmadas en esta web, cada una comprobada en el ledger. El país es aproximado (según la zona horaria del dispositivo; no se guarda la IP).', stMints: 'NFTs creados', stMintsSub: 'Total histórico: {n}', stVolume: 'Volumen del marketplace', stVolumeSub: '{n} compras', stRevenue: 'Ingresos de la plataforma', stRevenueSub: 'Marcos {f} · Alchemy {a} · Comisiones {m}', stUsers: 'Billeteras activas', stUsersSub: '{n} con país conocido', stCounter: 'Contador público de mint', stCounterDesc: 'Muestra el total de NFTs creados arriba de la sección Mint.', stCounterOn: 'El contador ya se ve en Mint.', stCounterOff: 'El contador está oculto.', stCountries: 'Usuarios por país', stColCountry: 'País', stColUsers: 'Billeteras', stColConn: 'Conexiones', stColNew: 'Nuevos', stUnknown: 'Desconocido', stCountriesNote: 'Billeteras activas en el periodo. Las conexiones cuentan cada inicio de sesión con billetera. Nuevos = primera conexión de su historia en este periodo.', stRanking: 'Billeteras más activas', stCsv: 'Exportar CSV', stCsvWait: 'Preparando el CSV…', stColAddr: 'Billetera', stColTx: 'Transacciones', stColMinted: 'Creados', stColBought: 'Comprados', stColPaid: 'Pagado XRP', stColSold: 'Vendido XRP', stColHeld: 'NFTs que tiene', stPaidTip: 'NFTs {n} XRP · comisiones {f} XRP', stAdmin: 'admin', stNoData: 'Aún no hay datos en este periodo.', stRankNote: 'Ordenado por actividad (conexiones + transacciones). "NFTs que tiene" se lee en vivo del ledger. El CSV incluye todas las billeteras del periodo.', mintCounterLbl: 'NFTs creados en Aeterna Ledger' },
+            ja: { stTitle: 'プラットフォーム統計', stSub: 'このサイトで署名され、レジャーで確認された取引のみを集計します。国はおおよそです（端末のタイムゾーンより。IP は保存しません）。', stMints: 'ミントされた NFT', stMintsSub: '累計：{n}', stVolume: 'マーケット取引量', stVolumeSub: '購入 {n} 件', stRevenue: 'プラットフォーム収入', stRevenueSub: 'フレーム {f} · Alchemy {a} · 手数料 {m}', stUsers: 'アクティブなウォレット', stUsersSub: '国が判明：{n}', stCounter: '公開ミントカウンター', stCounterDesc: 'Mint セクションの上部にミント総数を表示します。', stCounterOn: 'カウンターが Mint に表示されました。', stCounterOff: 'カウンターは非表示です。', stCountries: '国別ユーザー', stColCountry: '国', stColUsers: 'ウォレット', stColConn: '接続', stColNew: '新規', stUnknown: '不明', stCountriesNote: '期間内にアクティブなウォレット。接続はウォレットでのサインインごとに数えます。新規＝この期間に初めて接続。', stRanking: '最もアクティブなウォレット', stCsv: 'CSV を出力', stCsvWait: 'CSV を準備中…', stColAddr: 'ウォレット', stColTx: '取引', stColMinted: 'ミント', stColBought: '購入', stColPaid: '支払 XRP', stColSold: '売上 XRP', stColHeld: '保有 NFT', stPaidTip: 'NFT {n} XRP · 手数料 {f} XRP', stAdmin: '管理者', stNoData: 'この期間のデータはまだありません。', stRankNote: 'アクティビティ順（接続＋取引）。「保有 NFT」はレジャーからリアルタイムで取得。CSV には期間内の全ウォレットが含まれます。', mintCounterLbl: 'Aeterna Ledger でミントされた NFT' },
+            ko: { stTitle: '플랫폼 통계', stSub: '이 웹사이트에서 서명되고 원장에서 확인된 거래만 집계합니다. 국가는 대략적입니다(기기 시간대 기준, IP는 저장하지 않음).', stMints: '민팅된 NFT', stMintsSub: '누적: {n}', stVolume: '마켓 거래량', stVolumeSub: '구매 {n}건', stRevenue: '플랫폼 수입', stRevenueSub: '프레임 {f} · Alchemy {a} · 수수료 {m}', stUsers: '활성 지갑', stUsersSub: '국가 확인: {n}', stCounter: '공개 민팅 카운터', stCounterDesc: 'Mint 섹션 상단에 민팅된 NFT 총수를 표시합니다.', stCounterOn: '카운터가 이제 Mint에 표시됩니다.', stCounterOff: '카운터가 숨겨졌습니다.', stCountries: '국가별 사용자', stColCountry: '국가', stColUsers: '지갑', stColConn: '접속', stColNew: '신규', stUnknown: '알 수 없음', stCountriesNote: '기간 내 활성 지갑. 접속은 지갑 로그인마다 집계합니다. 신규 = 이 기간에 처음 접속.', stRanking: '가장 활발한 지갑', stCsv: 'CSV 내보내기', stCsvWait: 'CSV 준비 중…', stColAddr: '지갑', stColTx: '거래', stColMinted: '민팅', stColBought: '구매', stColPaid: '지불 XRP', stColSold: '판매 XRP', stColHeld: '보유 NFT', stPaidTip: 'NFT {n} XRP · 수수료 {f} XRP', stAdmin: '관리자', stNoData: '이 기간에는 아직 데이터가 없습니다.', stRankNote: '활동순(접속 + 거래). "보유 NFT"는 원장에서 실시간으로 읽습니다. CSV에는 기간 내 모든 지갑이 포함됩니다.', mintCounterLbl: 'Aeterna Ledger에서 민팅된 NFT' },
+            zh: { stTitle: '平台统计', stSub: '只统计在本网站签名并在账本上核实的交易。国家为大致估计（依据设备时区，不保存 IP）。', stMints: '已铸造 NFT', stMintsSub: '累计：{n}', stVolume: '市场交易额', stVolumeSub: '{n} 笔购买', stRevenue: '平台收入', stRevenueSub: '边框 {f} · Alchemy {a} · 手续费 {m}', stUsers: '活跃钱包', stUsersSub: '已知国家：{n}', stCounter: '公开铸造计数器', stCounterDesc: '在 Mint 页面顶部显示已铸造 NFT 总数。', stCounterOn: '计数器已在 Mint 显示。', stCounterOff: '计数器已隐藏。', stCountries: '各国用户', stColCountry: '国家', stColUsers: '钱包', stColConn: '连接', stColNew: '新用户', stUnknown: '未知', stCountriesNote: '期间内活跃的钱包。连接按每次钱包登录计数。新用户 = 在此期间首次连接。', stRanking: '最活跃的钱包', stCsv: '导出 CSV', stCsvWait: '正在准备 CSV…', stColAddr: '钱包', stColTx: '交易', stColMinted: '铸造', stColBought: '购买', stColPaid: '支付 XRP', stColSold: '售出 XRP', stColHeld: '持有 NFT', stPaidTip: 'NFT {n} XRP · 手续费 {f} XRP', stAdmin: '管理员', stNoData: '此期间暂无数据。', stRankNote: '按活跃度排序（连接 + 交易）。“持有 NFT”实时读取自账本。CSV 包含期间内所有钱包。', mintCounterLbl: '在 Aeterna Ledger 铸造的 NFT' },
+            ru: { stTitle: 'Статистика платформы', stSub: 'Учитываются только транзакции, подписанные на этом сайте и проверенные в леджере. Страна приблизительная (по часовому поясу устройства; IP не сохраняется).', stMints: 'Создано NFT', stMintsSub: 'За всё время: {n}', stVolume: 'Объём маркетплейса', stVolumeSub: 'Покупок: {n}', stRevenue: 'Доход платформы', stRevenueSub: 'Рамки {f} · Alchemy {a} · Комиссии {m}', stUsers: 'Активные кошельки', stUsersSub: 'Страна известна: {n}', stCounter: 'Публичный счётчик минта', stCounterDesc: 'Показывает общее число созданных NFT вверху раздела Mint.', stCounterOn: 'Счётчик теперь виден в Mint.', stCounterOff: 'Счётчик скрыт.', stCountries: 'Пользователи по странам', stColCountry: 'Страна', stColUsers: 'Кошельки', stColConn: 'Подключения', stColNew: 'Новые', stUnknown: 'Неизвестно', stCountriesNote: 'Кошельки, активные в периоде. Подключения — каждый вход с кошельком. Новые — первое подключение в этом периоде.', stRanking: 'Самые активные кошельки', stCsv: 'Экспорт CSV', stCsvWait: 'Готовим CSV…', stColAddr: 'Кошелёк', stColTx: 'Транзакции', stColMinted: 'Создано', stColBought: 'Куплено', stColPaid: 'Оплачено XRP', stColSold: 'Продано XRP', stColHeld: 'NFT на счёте', stPaidTip: 'NFT {n} XRP · комиссии {f} XRP', stAdmin: 'админ', stNoData: 'За этот период данных пока нет.', stRankNote: 'По активности (подключения + транзакции). «NFT на счёте» читается из леджера в реальном времени. CSV содержит все кошельки периода.', mintCounterLbl: 'NFT, созданных на Aeterna Ledger' },
+        };
+        for (const l in NEWKEYS15) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS15[l]);
         for (const l in NEWKEYS13) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS13[l]);
         for (const l in NEWKEYS3) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS3[l]);
         const NEWKEYS6 = {
@@ -4897,7 +4911,132 @@
                 else adminState.error = 'load';
             } catch (e) { adminState.error = 'load'; }
             adminState.loading = false; renderAdmin();
-            loadAdminAlchemy();
+            loadAdminAlchemy(); loadAdminStats();
+        }
+        /* ---------- Estadísticas de la plataforma ---------- */
+        function statsReportTx(hashes) {
+            const h = (hashes || []).filter(x => /^[0-9A-Fa-f]{64}$/.test(x || ''));
+            if (!h.length || !connectedAccount) return;
+            backendFetch('/api/stats/tx', { method: 'POST', body: { account: connectedAccount, hashes: h.slice(0, 10) }, retry: false }).catch(() => {});
+        }
+        function statsReportGeo(account) {
+            try { const k = 'aeterna_geo_' + account, last = +localStorage.getItem(k) || 0; if (Date.now() - last < 86400000) return; localStorage.setItem(k, String(Date.now())); } catch (e) { /* sin almacenamiento: se envía igual */ }
+            let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+            backendFetch('/api/analytics/geo', { method: 'POST', body: { account, tz, lang: navigator.language || '' }, retry: false }).catch(() => {});
+        }
+        const statsState = { data: null, loading: false, shown: 25, held: {}, heldLoading: false, err: false };
+        const fmtXrp = d => new Intl.NumberFormat(getCurrentLang(), { maximumFractionDigits: 2 }).format((Number(d) || 0) / 1e6);
+        const flagOf = c => /^[A-Z]{2}$/.test(c || '') ? String.fromCodePoint(...[...c].map(ch => 0x1F1A5 + ch.charCodeAt(0))) : '🌐';
+        function countryName(c) {
+            if (!/^[A-Z]{2}$/.test(c || '')) return T('stUnknown');
+            try { return new Intl.DisplayNames([getCurrentLang()], { type: 'region' }).of(c) || c; } catch (e) { return c; }
+        }
+        async function loadAdminStats() {
+            if (!adminState.token || statsState.loading) return;
+            statsState.loading = true;
+            try {
+                const { res, data } = await backendFetch(`/api/admin/stats?days=${adminState.days}`, { headers: { Authorization: 'Bearer ' + adminState.token }, retry: false });
+                if (res.ok && data.success) { statsState.data = data; statsState.err = false; } else statsState.err = true;
+            } catch (e) { statsState.err = true; }
+            statsState.loading = false; renderAdminStats(); loadStatsHoldings();
+        }
+        async function loadStatsHoldings() {
+            const d = statsState.data; if (!d || statsState.heldLoading) return;
+            const need = d.ranking.slice(0, statsState.shown).map(u => u.a).filter(a => !(a in statsState.held)).slice(0, 60);
+            if (!need.length) return;
+            statsState.heldLoading = true;
+            try {
+                const { res, data } = await backendFetch('/api/admin/stats/holdings', { method: 'POST', body: { addresses: need }, headers: { Authorization: 'Bearer ' + adminState.token }, retry: false, timeout: 60000 });
+                if (res.ok && data.success) Object.assign(statsState.held, data.holdings);
+            } catch (e) { /* se reintenta en la próxima carga */ }
+            statsState.heldLoading = false; renderAdminStats();
+        }
+        function statsCard(title, inner, extra = '') {
+            return `<div class="rounded-2xl border border-obsidian-border bg-obsidian-card/60 p-4 sm:p-6 space-y-4 min-w-0 ${extra}">${title}${inner}</div>`;
+        }
+        function renderAdminStats() {
+            const box = document.getElementById('admin-stats'); if (!box) return;
+            const d = statsState.data;
+            if (!d) { box.innerHTML = statsState.err ? `<p class="text-xs font-mono text-slate-500 text-center py-4">${esc(T('adminLoadError'))}</p>` : ''; return; }
+            const t = d.totals || {}, lang = getCurrentLang();
+            const revenue = (t.feesFrame || 0) + (t.feesAlchemy || 0) + (t.payments || 0) + (t.marketFees || 0);
+            const knownUsers = d.countries.filter(c => c.c !== '??').reduce((s, c) => s + c.users, 0);
+            const head = `<div class="flex flex-wrap items-end justify-between gap-3"><div class="space-y-1 min-w-0"><h3 class="text-sm text-white font-medium">📊 ${esc(T('stTitle'))}</h3><p class="text-[11px] text-slate-400 leading-relaxed max-w-2xl">${esc(T('stSub'))}</p></div></div>`;
+            const counterOn = !!d.showMints;
+            const counter = `<div class="rounded-xl border ${counterOn ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-obsidian-border bg-obsidian-card/80'} p-4 space-y-2 min-w-0">
+                    <p class="text-[10px] font-mono uppercase tracking-[0.14em] text-slate-500">${esc(T('stCounter'))}</p>
+                    <button type="button" data-action="st-counter" role="switch" aria-checked="${counterOn}" class="inline-flex items-center gap-2 group"><span class="relative inline-block w-10 h-5 rounded-full transition ${counterOn ? 'bg-emerald-500' : 'bg-obsidian-border'}"><span class="absolute top-0.5 ${counterOn ? 'left-5' : 'left-0.5'} w-4 h-4 rounded-full bg-white transition-all"></span></span><span class="text-xs font-bold ${counterOn ? 'text-emerald-300' : 'text-slate-400'}">${counterOn ? 'ON' : 'OFF'}</span></button>
+                    <p class="text-[10px] text-slate-500 leading-snug">${esc(T('stCounterDesc'))}</p></div>`;
+            const kpis = `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">`
+                + kpiCard(T('stMints'), fmtN(t.mints || 0), T('stMintsSub', { n: fmtN(d.mintsAllTime || 0) }))
+                + kpiCard(T('stVolume'), fmtXrp(t.volume) + ' XRP', T('stVolumeSub', { n: fmtN(t.buys || 0) }))
+                + kpiCard(T('stRevenue'), fmtXrp(revenue) + ' XRP', T('stRevenueSub', { f: fmtXrp(t.feesFrame), a: fmtXrp(t.feesAlchemy), m: fmtXrp((t.marketFees || 0) + (t.payments || 0)) }))
+                + kpiCard(T('stUsers'), fmtN(d.users || 0), T('stUsersSub', { n: fmtN(knownUsers) }))
+                + counter + `</div>`;
+            // Países
+            const maxU = Math.max(1, ...d.countries.map(c => c.users));
+            const countries = d.countries.length
+                ? `<div class="overflow-x-auto"><table class="w-full text-left text-[11px] font-mono"><thead><tr class="text-slate-500 uppercase tracking-wider text-[9px]"><th class="py-2 pr-3 font-normal">${esc(T('stColCountry'))}</th><th class="py-2 pr-3 font-normal w-1/3"></th><th class="py-2 pr-3 font-normal text-right">${esc(T('stColUsers'))}</th><th class="py-2 pr-3 font-normal text-right">${esc(T('stColConn'))}</th><th class="py-2 font-normal text-right">${esc(T('stColNew'))}</th></tr></thead><tbody class="divide-y divide-obsidian-border/50">`
+                    + d.countries.slice(0, 40).map(c => `<tr class="text-slate-300"><td class="py-2 pr-3 whitespace-nowrap"><span class="text-base align-middle mr-1.5" aria-hidden="true">${flagOf(c.c)}</span>${esc(countryName(c.c))}</td>
+                        <td class="py-2 pr-3"><div class="h-1.5 rounded-full bg-obsidian-border overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-blue-500 to-obsidian-gold" style="width:${Math.max(2, Math.round(c.users * 100 / maxU))}%"></div></div></td>
+                        <td class="py-2 pr-3 text-right text-white">${fmtN(c.users)}</td><td class="py-2 pr-3 text-right">${fmtN(c.conn)}</td><td class="py-2 text-right ${c.newUsers ? 'text-emerald-300' : 'text-slate-500'}">${fmtN(c.newUsers)}</td></tr>`).join('')
+                    + `</tbody></table></div><p class="text-[10px] text-slate-500 leading-relaxed">${esc(T('stCountriesNote'))}</p>`
+                : `<p class="text-xs font-mono text-slate-500 text-center py-4">${esc(T('stNoData'))}</p>`;
+            // Ranking
+            const rows = d.ranking, shown = rows.slice(0, statsState.shown);
+            const held = a => a in statsState.held ? (statsState.held[a] === null ? '—' : esc(String(statsState.held[a]))) : '<span class="text-slate-600">…</span>';
+            const th = (k, right) => `<th class="py-2 pr-3 font-normal${right ? ' text-right' : ''}">${esc(T(k))}</th>`;
+            const ranking = rows.length
+                ? `<div class="overflow-x-auto"><table class="w-full text-left text-[11px] font-mono"><thead><tr class="text-slate-500 uppercase tracking-wider text-[9px]"><th class="py-2 pr-3 font-normal">#</th>${th('stColAddr')}${th('stColConn', 1)}${th('stColTx', 1)}${th('stColMinted', 1)}${th('stColBought', 1)}${th('stColPaid', 1)}${th('stColSold', 1)}${th('stColHeld', 1)}</tr></thead><tbody class="divide-y divide-obsidian-border/50">`
+                    + shown.map((u, i) => `<tr class="text-slate-300"><td class="py-2 pr-3 ${i < 3 ? 'text-obsidian-gold' : 'text-slate-500'}">${i + 1}</td>
+                        <td class="py-2 pr-3 whitespace-nowrap"><span class="mr-1" title="${esc(countryName(u.c))}" aria-hidden="true">${flagOf(u.c)}</span><a href="${esc(explorerAcct(u.a))}" target="_blank" rel="noopener noreferrer" title="${esc(u.a)}" class="text-obsidian-gold hover:underline">${esc(short(u.a, 8, 6))}</a>${u.admin ? ` <span class="ml-1 text-[9px] text-violet-200 border border-violet-400/30 rounded px-1">${esc(T('stAdmin'))}</span>` : ''}</td>
+                        <td class="py-2 pr-3 text-right">${fmtN(u.conn)}</td><td class="py-2 pr-3 text-right">${fmtN(u.tx)}</td><td class="py-2 pr-3 text-right">${fmtN(u.mints)}</td><td class="py-2 pr-3 text-right">${fmtN(u.buys)}</td>
+                        <td class="py-2 pr-3 text-right ${u.paid ? 'text-white' : 'text-slate-500'}" title="${esc(T('stPaidTip', { n: fmtXrp(u.spent), f: fmtXrp(u.fees) }))}">${fmtXrp(u.paid)}</td><td class="py-2 pr-3 text-right ${u.sold ? 'text-emerald-300' : 'text-slate-500'}">${fmtXrp(u.sold)}</td><td class="py-2 text-right">${held(u.a)}</td></tr>`).join('')
+                    + `</tbody></table></div>${rows.length > shown.length ? `<div class="pt-1 text-center"><button type="button" data-action="st-more" class="text-[11px] font-mono text-slate-300 hover:text-white underline">${esc(T('showMore'))}</button></div>` : ''}`
+                : `<p class="text-xs font-mono text-slate-500 text-center py-4">${esc(T('stNoData'))}</p>`;
+            const rankHead = `<div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm text-white font-medium">🏆 ${esc(T('stRanking'))}</h3><button type="button" data-action="st-csv" class="bg-obsidian-card border border-obsidian-border hover:border-obsidian-gold/50 text-slate-200 px-3 py-1.5 rounded-lg text-[11px] font-mono transition">⬇ ${esc(T('stCsv'))}</button></div>`;
+            box.innerHTML = statsCard(head, kpis, 'border-obsidian-gold/25')
+                + `<div class="grid grid-cols-1 xl:grid-cols-5 gap-6">`
+                + statsCard(`<h3 class="text-sm text-white font-medium">🌍 ${esc(T('stCountries'))}</h3>`, countries, 'xl:col-span-2')
+                + statsCard(rankHead, ranking + `<p class="text-[10px] text-slate-500 leading-relaxed">${esc(T('stRankNote'))}</p>`, 'xl:col-span-3') + `</div>`;
+        }
+        async function toggleMintCounter() {
+            const d = statsState.data; if (!d || !adminState.token) return;
+            try {
+                const { res, data } = await backendFetch('/api/admin/stats/config', { method: 'POST', body: { showMints: !d.showMints }, headers: { Authorization: 'Bearer ' + adminState.token }, retry: false });
+                if (!res.ok || !data.success) throw new FlowError('backend', data.error || `HTTP ${res.status}`);
+                d.showMints = data.showMints; mintCounterState.t = 0; renderAdminStats();
+                showToast(T(data.showMints ? 'stCounterOn' : 'stCounterOff'), 'success');
+            } catch (e) { reportError(e); }
+        }
+        async function exportStatsCsv() {
+            if (!adminState.token) return;
+            showToast(T('stCsvWait'), 'info');
+            try {
+                const res = await fetchT(BACKEND_URL + `/api/admin/stats?format=csv&days=${adminState.days}`, { headers: { Authorization: 'Bearer ' + adminState.token } }, 90000);
+                if (!res.ok) throw new Error('http ' + res.status);
+                const blob = await res.blob(), url = URL.createObjectURL(blob), a = document.createElement('a');
+                a.href = url; a.download = `aeterna-users-${adminState.days}d.csv`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+            } catch (e) { showToast(T('adminLoadError'), 'error'); }
+        }
+        document.addEventListener('click', e => {
+            const b = e.target.closest('[data-action^="st-"]'); if (!b) return;
+            const a = b.dataset.action;
+            if (a === 'st-counter') toggleMintCounter();
+            else if (a === 'st-csv') exportStatsCsv();
+            else if (a === 'st-more') { statsState.shown += 25; renderAdminStats(); loadStatsHoldings(); }
+        });
+        // Contador público en la sección Mint (solo si el admin lo activó)
+        const mintCounterState = { t: 0, n: null };
+        async function loadMintCounter() {
+            const box = document.getElementById('mint-counter'); if (!box) return;
+            if (Date.now() - mintCounterState.t > 60000) {
+                mintCounterState.t = Date.now();
+                try { const { res, data } = await backendFetch('/api/stats/public', { retry: false, timeout: 15000 }); mintCounterState.n = res.ok && data.success && Number.isFinite(data.mints) ? data.mints : null; } catch (e) { /* se mantiene el último valor */ }
+            }
+            const n = mintCounterState.n;
+            box.classList.toggle('hidden', n === null);
+            if (n !== null) box.innerHTML = `<div class="inline-flex items-center gap-3 rounded-xl border border-obsidian-gold/30 bg-gradient-to-r from-obsidian-gold/10 to-transparent pl-3 pr-5 py-2.5"><span class="grid place-items-center w-9 h-9 rounded-lg bg-obsidian-gold/15 text-obsidian-gold text-lg" aria-hidden="true">✦</span><span class="flex flex-col leading-tight"><span class="text-xl font-light text-white tabular-nums">${esc(fmtN(n))}</span><span class="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-400">${esc(T('mintCounterLbl'))}</span></span></div>`;
         }
         function setAdminRange(v) { adminState.days = [7, 30, 90, 365].includes(+v) ? +v : 30; adminState.shown = 25; loadAnalytics(); }
         async function verifyAdminSession() {
@@ -4924,7 +5063,7 @@
             set('t-chart-daily', T('chartDaily')); set('t-chart-daily-c', T('chartDailyLegendC')); set('t-chart-daily-u', T('chartDailyLegendU')); set('t-chart-hour', T('chartHour')); set('t-table-title', T('tableTitle'));
             const sel = document.getElementById('admin-range');
             if (sel) [['7', 'adminRange7'], ['30', 'adminRange30'], ['90', 'adminRange90'], ['365', 'adminRange365']].forEach(([v, k]) => { const o = sel.querySelector(`option[value="${v}"]`); if (o) o.textContent = T(k); });
-            renderAdmin();
+            renderAdmin(); renderAdminStats();
         }
         let adminResizeTimer = null;
         window.addEventListener('resize', () => { clearTimeout(adminResizeTimer); adminResizeTimer = setTimeout(() => { if (currentTab === 'admin' && adminState.data) renderAdmin(); }, 200); });
@@ -6637,6 +6776,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
             box.scrollIntoView && box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
         function renderMintPage() {
+            loadMintCounter();
             if (!mel('view-mint')) return;
             const locked = !connectedAccount;
             mel('mint-locked').classList.toggle('hidden', !locked);

@@ -1062,7 +1062,7 @@ async function verifyWalletProof(account, purpose, proof) {
 
 /* ---------- Salud ---------- */
 app.get('/', (req, res) => res.json({ ok: true, service: 'aeterna-ledger-backend' }));
-const SERVER_VERSION = '2026-12-05-funds2';
+const SERVER_VERSION = '2026-12-05-funds3';
 app.get('/health', (req, res) => res.json({ ok: true, storage: USE_REDIS ? 'redis' : 'file', version: SERVER_VERSION }));
 
 /* ---------- 1. Conectar billetera (SignIn) ---------- */
@@ -1224,6 +1224,12 @@ app.post('/api/buy-nft-offer', wrap(async (req, res) => {
     let feeDrops = calcFee(offer.Amount, isStoreSale ? FEE_STORE_BPS : FEE_BPS);
     if (req.body.wallet === 'joey' && !FEE_JOEY) feeDrops = 0n;
     if (!isAddr(TREASURY_ADDRESS) || buyerAccount === TREASURY_ADDRESS) feeDrops = 0n;
+    // Joey sin Batch cobra la comisión con el modo broker; si el broker no puede intervenir (venta de la propia tienda/cuenta broker,
+    // oferta privada o sin clave del servidor) la compra es directa SIN comisión. Se decide ANTES de comparar con lo que mostró la web.
+    if (req.body.wallet === 'joey' && !req.body.batch && feeDrops > 0n) {
+        const bw = brokerWallet();
+        if (!(bw && !offer.Destination && offer.Owner !== bw.classicAddress && buyerAccount !== bw.classicAddress)) feeDrops = 0n;
+    }
     const maxFee = req.body.maxFeeDrops;
     if (feeDrops > 0n && maxFee !== undefined && /^\d+$/.test(String(maxFee)) && feeDrops > BigInt(maxFee)) throw new HttpError(409, 'La comisión cambió. Actualiza la página e inténtalo de nuevo.');
 

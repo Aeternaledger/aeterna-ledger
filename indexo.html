@@ -2333,8 +2333,9 @@
         // Comisión de la plataforma (misma fórmula que el backend: hacia arriba, mínimo 1 drop)
         function feeBpsFor(it) {
             if (!FEE || !it) return 0;
-            let bps = CONFIG.STORE_ACCOUNTS.includes(it.owner) ? FEE.storeBps : FEE.bps;
-            if (walletType === 'joey' && (FEE.joeyApplies === false || (CONFIG.STORE_ACCOUNTS.includes(it.owner) && !joeyCanBatch()))) bps = 0;   // Joey: venta de la tienda sin comisión (el broker no puede ser el vendedor)
+            const storeAcc = [...(CONFIG.STORE_ACCOUNTS || []), ...((FEE && FEE.storeAddresses) || [])], isStore = storeAcc.includes(it.owner);
+            let bps = isStore ? FEE.storeBps : FEE.bps;
+            if (walletType === 'joey' && (FEE.joeyApplies === false || (isStore && !joeyCanBatch()))) bps = 0;   // Joey: venta de la tienda sin comisión (el broker no puede ser el vendedor)
             if (connectedAccount && FEE.treasury && connectedAccount === FEE.treasury) bps = 0;
             return bps || 0;
         }

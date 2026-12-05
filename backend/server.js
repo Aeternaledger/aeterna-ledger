@@ -121,7 +121,7 @@ const wrap = handler => async (req, res) => {
     catch (e) {
         const status = e.status || 500;
         if (status >= 500) console.error(`[${req.method} ${req.path}]`, e);
-        res.status(status).json({ success: false, error: e.message || 'Error interno del servidor' });
+        res.status(status).json({ success: false, error: e.message || 'Error interno del servidor', ...(e.data && typeof e.data === 'object' ? e.data : {}) });
     }
 };
 
@@ -1062,7 +1062,7 @@ async function verifyWalletProof(account, purpose, proof) {
 
 /* ---------- Salud ---------- */
 app.get('/', (req, res) => res.json({ ok: true, service: 'aeterna-ledger-backend' }));
-const SERVER_VERSION = '2026-12-05-hist1';
+const SERVER_VERSION = '2026-12-05-funds1';
 app.get('/health', (req, res) => res.json({ ok: true, storage: USE_REDIS ? 'redis' : 'file', version: SERVER_VERSION }));
 
 /* ---------- 1. Conectar billetera (SignIn) ---------- */
@@ -1228,6 +1228,10 @@ app.post('/api/buy-nft-offer', wrap(async (req, res) => {
     if (feeDrops > 0n && maxFee !== undefined && /^\d+$/.test(String(maxFee)) && feeDrops > BigInt(maxFee)) throw new HttpError(409, 'La comisión cambió. Actualiza la página e inténtalo de nuevo.');
 
     const priceXrp = xrpl.dropsToXrp(offer.Amount);
+    {   // saldo DISPONIBLE suficiente (precio + comisión + reserva), antes de pedir ninguna firma
+        const chk = await withClient(client => spendableCheck(client, buyerAccount, (BigInt(offer.Amount) + feeDrops).toString(), 1)).catch(e => (e instanceof HttpError ? Promise.reject(e) : null));
+        if (chk && !chk.ok) throw insufficientError(chk.info);
+    }
     if (req.body.wallet === 'joey' && !req.body.batch && feeDrops > 0n) {
         // Joey sin Batch (app móvil o extensión antigua). Modo BROKER nativo de XRPL: el comprador firma UNA oferta de compra
         // estándar (precio + comisión) y el servidor ejecuta la venta en una sola transacción atómica cobrando la comisión.
@@ -1274,6 +1278,61 @@ async function buildBuyBatch(client, buyer, offerIndex, feeDrops) {
       y NFTokenBrokerFee = comisión. Todo ocurre en UNA transacción: o se vende y se cobra, o no pasa nada.
    La comisión llega a la cuenta broker (MINTING_ADDRESS) y se reenvía automáticamente a TREASURY_ADDRESS. */
 const BROKER_OFFER_TTL = 15 * 60;
+/* Saldo DISPONIBLE: en XRPL parte del saldo queda bloqueada como reserva (1 XRP base + 0,2 XRP por cada objeto de la cuenta:
+   trustlines, páginas de NFTs, ofertas…). Las billeteras muestran el saldo total, pero XRPL solo deja gastar lo que sobra.
+   Antes de pedir la firma se comprueba que alcance para precio + comisión + la reserva de la oferta/página del NFT. */
+let reserveCache = null;
+async function networkReserves(client) {
+    if (reserveCache && Date.now() - reserveCache.t < 600000) return reserveCache;
+    const r = await client.request({ command: 'server_info' });
+    const v = (r.result.info || {}).validated_ledger || {};
+    const base = BigInt(Math.round(Number(v.reserve_base_xrp ?? 1) * 1e6)), inc = BigInt(Math.round(Number(v.reserve_inc_xrp ?? 0.2) * 1e6));
+    reserveCache = { base, inc, t: Date.now() };
+    return reserveCache;
+}
+async function expiredOffersOf(client, account) {
+    const now = Math.floor(Date.now() / 1000) - RIPPLE_EPOCH, out = [];
+    try {
+        let marker, pages = 0;
+        do {
+            const r = await client.request({ command: 'account_objects', account, type: 'nft_offer', limit: 400, ledger_index: 'validated', ...(marker ? { marker } : {}) });
+            for (const o of r.result.account_objects || []) if (o.Expiration && o.Expiration <= now) out.push(o.index);
+            marker = r.result.marker; pages++;
+        } while (marker && pages < 3);
+    } catch (e) { /* sin datos: no se limpia nada */ }
+    return out;
+}
+// Cualquier cuenta puede cancelar ofertas CADUCADAS: la cuenta broker las borra y la reserva (0,2 XRP c/u) vuelve al usuario
+async function cancelExpiredOffers(client, indexes) {
+    const broker = brokerWallet(); if (!broker || !indexes.length) return 0;
+    try { const out = await submitSigned(client, broker, { TransactionType: 'NFTokenCancelOffer', Account: broker.classicAddress, NFTokenOffers: indexes.slice(0, 200) }); return out.code === 'tesSUCCESS' ? Math.min(indexes.length, 200) : 0; }
+    catch (e) { console.warn('[broker] limpieza de ofertas caducadas:', e.message); return 0; }
+}
+async function spendableCheck(client, account, totalDrops, extraObjects = 1) {
+    const res = await client.request({ command: 'account_info', account, ledger_index: 'validated' });
+    const ad = res.result.account_data, rs = await networkReserves(client);
+    let objects = Number(ad.OwnerCount || 0), cleaned = 0;
+    const balance = BigInt(ad.Balance), total = BigInt(totalDrops);
+    const reserveFor = n => rs.base + rs.inc * BigInt(n);
+    if (balance - total < reserveFor(objects + extraObjects)) {           // ¿hay ofertas viejas caducadas ocupando reserva? se limpian y se vuelve a calcular
+        const expired = await expiredOffersOf(client, account);
+        if (expired.length) { cleaned = await cancelExpiredOffers(client, expired); objects = Math.max(0, objects - cleaned); }
+    }
+    const reserved = reserveFor(objects + extraObjects), need = total + reserved;
+    const x = d => String(xrpl.dropsToXrp((d < 0n ? 0n : d).toString()));
+    return { ok: balance >= need, cleaned, info: { code: 'insufficientSpendable', balance: x(balance), reserved: x(reserved), total: x(total), need: x(need), missing: x(need - balance), objects } };
+}
+function insufficientError(info) {
+    const e = new HttpError(409, `Saldo disponible insuficiente: tienes ${info.balance} XRP, pero ${info.reserved} XRP quedan reservados por XRPL (reserva de la cuenta y sus ${info.objects} objetos). Necesitas ${info.need} XRP en total (${info.total} de la compra + reserva); te faltan ${info.missing} XRP.`);
+    e.data = info; return e;
+}
+// Si una compra con broker falla, la oferta de compra del usuario se borra sola cuando caduca (libera su reserva de 0,2 XRP)
+function scheduleOfferCleanup(index, expiration) {
+    if (!index || !expiration) return;
+    const wait = Math.max(5000, ((expiration + RIPPLE_EPOCH) * 1000) - Date.now() + 20000);
+    if (wait > 2 * 3600000) return;
+    setTimeout(() => { withClient(async client => { const o = await getOffer(client, index); if (o) await cancelExpiredOffers(client, [index]); }).catch(() => {}); }, wait).unref?.();
+}
 const brokerInflight = new Set();
 function brokerWallet() {
     if (!MINTING_SECRET) return null;
@@ -1330,7 +1389,14 @@ app.post('/api/broker-settle', rateLimit(30), wrap(async (req, res) => {
             // c) venta atómica en modo broker
             const out = await submitSigned(client, broker, { TransactionType: 'NFTokenAcceptOffer', Account: broker.classicAddress,
                 NFTokenSellOffer: sellOffer.toUpperCase(), NFTokenBuyOffer: buyIndex, ...(fee > 0n ? { NFTokenBrokerFee: fee.toString() } : {}) });
-            if (out.code !== 'tesSUCCESS') throw new HttpError(409, `XRPL rechazó la venta (${out.code}). No se movió nada; tu oferta de compra caduca sola en 15 minutos.`);
+            if (out.code !== 'tesSUCCESS') {
+                scheduleOfferCleanup(buyIndex, buy.Expiration);
+                if (out.code === 'tecINSUFFICIENT_FUNDS' || out.code === 'tecINSUFFICIENT_RESERVE') {
+                    const chk = await spendableCheck(client, buyerAccount, buy.Amount, 0).catch(() => null);
+                    if (chk && !chk.ok) { const e = insufficientError(chk.info); e.message = 'No se movió nada. ' + e.message; throw e; }
+                }
+                throw new HttpError(409, `XRPL rechazó la venta (${out.code}). No se movió nada; tu oferta de compra se borra sola en unos minutos.`);
+            }
             // d) reenviar la comisión a la tesorería (si es otra cuenta)
             let forwarded = null;
             if (fee > 0n && isAddr(TREASURY_ADDRESS) && TREASURY_ADDRESS !== broker.classicAddress) {

@@ -2030,6 +2030,7 @@
         // Llamadas al backend con reintentos: un backend en plan gratuito de Render "duerme" y su primera respuesta
         // llega sin cabeceras CORS (el navegador la reporta como "Failed to fetch"). Se reintenta mientras despierta.
         const BACKEND_RETRY_MS = [3000, 5000, 8000, 12000];
+        const friendlyErrors = new Set();          // mensajes del servidor ya traducidos y claros: se muestran sin el prefijo "Backend error"
         async function backendFetch(path, { method = 'GET', body, timeout = 45000, retry = true, headers = {} } = {}) {
             let lastErr = null, warned = false;
             const tries = retry ? BACKEND_RETRY_MS.length : 0;
@@ -2038,6 +2039,7 @@
                     const res = await fetchT(BACKEND_URL + path, { method, headers: { 'Content-Type': 'application/json', ...headers }, body: body ? JSON.stringify(body) : undefined }, timeout);
                     if ([502, 503, 504].includes(res.status) && attempt < tries) throw new Error('gateway ' + res.status);
                     let data = {}; try { data = await res.json(); } catch (e) {}
+                    if (data && data.code === 'insufficientSpendable') { data.error = T('buyNeedSpendable', data); friendlyErrors.add(data.error); }
                     return { res, data };
                 } catch (e) {
                     lastErr = e;
@@ -2114,6 +2116,7 @@
             if (code === 'rejected') return showToast(T('rejected'), 'warning');
             if (code === 'expired') return showToast(T('expired'), 'warning');
             if (code === 'timeout') return showToast(T('timeout'), 'warning');
+            if (code === 'backend' && friendlyErrors.has(e.message)) return showToast(e.message, 'warning');
             if (code === 'backend') return showToast(T('backendError', { msg: e.message }), 'error');
             if (code === 'joey') return showToast(T('joeyError', { msg: e.message }), 'error');
             if (e && (e.xrplError || /fetch|network|unreachable|HTTP/i.test(e.message || ''))) return showToast(T('rpcDown'), 'error');
@@ -4061,6 +4064,15 @@
             ru: { historyRetry: 'Повторить', historyUnavailable: 'Сейчас не удалось загрузить историю владения.' },
         };
         for (const l in NEWKEYS23) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS23[l]);
+        const NEWKEYS24 = {
+            en: { buyNeedSpendable: 'Not enough available balance. Your account has {balance} XRP, but {reserved} XRP are locked as the XRP Ledger reserve (1 XRP base + 0.2 XRP for each of your {objects} account objects: trust lines, NFT pages, offers). This purchase needs {need} XRP in total ({total} XRP for price and fee + the reserve). You are {missing} XRP short.' },
+            es: { buyNeedSpendable: 'Saldo disponible insuficiente. Tu cuenta tiene {balance} XRP, pero {reserved} XRP quedan bloqueados como reserva del XRP Ledger (1 XRP base + 0,2 XRP por cada uno de los {objects} objetos de tu cuenta: trustlines, páginas de NFTs, ofertas). Esta compra necesita {need} XRP en total ({total} XRP de precio y comisión + la reserva). Te faltan {missing} XRP.' },
+            ja: { buyNeedSpendable: '利用可能な残高が足りません。アカウントには {balance} XRP ありますが、そのうち {reserved} XRP は XRP Ledger のリザーブとしてロックされています（基本 1 XRP + アカウントのオブジェクト {objects} 個 × 0.2 XRP：トラストライン、NFT ページ、オファーなど）。この購入には合計 {need} XRP（価格と手数料 {total} XRP + リザーブ）が必要です。あと {missing} XRP 足りません。' },
+            ko: { buyNeedSpendable: '사용 가능한 잔액이 부족합니다. 계정에 {balance} XRP가 있지만 그중 {reserved} XRP는 XRP Ledger 예치금으로 묶여 있습니다(기본 1 XRP + 계정 객체 {objects}개 × 0.2 XRP: 트러스트라인, NFT 페이지, 오퍼 등). 이 구매에는 총 {need} XRP(가격과 수수료 {total} XRP + 예치금)가 필요합니다. {missing} XRP가 부족합니다.' },
+            zh: { buyNeedSpendable: '可用余额不足。你的账户有 {balance} XRP，但其中 {reserved} XRP 被锁定为 XRP Ledger 储备金（基础 1 XRP + 账户中 {objects} 个对象 × 0.2 XRP：信任线、NFT 页、报价等）。此次购买共需 {need} XRP（价格和手续费 {total} XRP + 储备金），还差 {missing} XRP。' },
+            ru: { buyNeedSpendable: 'Недостаточно доступного баланса. На счёте {balance} XRP, но {reserved} XRP заблокированы как резерв XRP Ledger (1 XRP базовый + 0,2 XRP за каждый из {objects} объектов счёта: линии доверия, страницы NFT, предложения). Для этой покупки нужно {need} XRP ({total} XRP цена и комиссия + резерв). Не хватает {missing} XRP.' },
+        };
+        for (const l in NEWKEYS24) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS24[l]);
         for (const l in NEWKEYS15) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS15[l]);
         for (const l in NEWKEYS13) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS13[l]);
         for (const l in NEWKEYS3) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS3[l]);

@@ -3994,6 +3994,15 @@
             ru: { fsLabel: 'Размер текста', fsNormal: 'Обычный текст', fsLarge: 'Крупный текст', fsLarger: 'Очень крупный текст', mintPrevImage: 'Изображение' },
         };
         for (const l in NEWKEYS17) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS17[l]);
+        const NEWKEYS18 = {
+            en: { mintNeedName: '• Missing: the NFT name.', mintNeedImage: '• Missing: a valid image (CID or ipfs://…).', mintNeedCover: '• Missing: a cover image. Your video is fine, but marketplaces and wallets (Bithomp, Xaman, Joey) need an image to show the NFT in lists. Add a still frame or poster in "Image".' },
+            es: { mintNeedName: '• Falta: el nombre del NFT.', mintNeedImage: '• Falta: una imagen válida (CID o ipfs://…).', mintNeedCover: '• Falta: una imagen de portada. Tu video está bien, pero los marketplaces y billeteras (Bithomp, Xaman, Joey) necesitan una imagen para mostrar el NFT en las listas. Agrega un fotograma o póster en "Imagen".' },
+            ja: { mintNeedName: '• 不足：NFT の名前。', mintNeedImage: '• 不足：有効な画像（CID または ipfs://…）。', mintNeedCover: '• 不足：カバー画像。動画はそのままで大丈夫ですが、マーケットやウォレット（Bithomp、Xaman、Joey）は一覧表示に画像が必要です。「画像」に静止画かポスターを追加してください。' },
+            ko: { mintNeedName: '• 누락: NFT 이름.', mintNeedImage: '• 누락: 유효한 이미지(CID 또는 ipfs://…).', mintNeedCover: '• 누락: 커버 이미지. 동영상은 그대로 괜찮지만 마켓과 지갑(Bithomp, Xaman, Joey)은 목록에 NFT를 표시하려면 이미지가 필요합니다. "이미지"에 정지 화면이나 포스터를 추가하세요.' },
+            zh: { mintNeedName: '• 缺少：NFT 名称。', mintNeedImage: '• 缺少：有效的图片（CID 或 ipfs://…）。', mintNeedCover: '• 缺少：封面图片。视频没问题，但市场和钱包（Bithomp、Xaman、Joey）需要图片才能在列表中显示 NFT。请在“图片”中添加一帧画面或海报。' },
+            ru: { mintNeedName: '• Не хватает: названия NFT.', mintNeedImage: '• Не хватает: корректного изображения (CID или ipfs://…).', mintNeedCover: '• Не хватает: обложки. Видео в порядке, но маркетплейсам и кошелькам (Bithomp, Xaman, Joey) нужно изображение, чтобы показать NFT в списках. Добавьте кадр или постер в поле «Изображение».' },
+        };
+        for (const l in NEWKEYS18) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS18[l]);
         for (const l in NEWKEYS15) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS15[l]);
         for (const l in NEWKEYS13) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS13[l]);
         for (const l in NEWKEYS3) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS3[l]);
@@ -5845,7 +5854,7 @@
                 mintState.autoTried = uriNow;
                 mintState.verifyTimer = setTimeout(verifyMintUri, 900);
             }
-            mel('mint-json').textContent = meta ? JSON.stringify(meta, null, 2) : T('mintJsonEmpty');
+            mel('mint-json').textContent = meta ? JSON.stringify(meta, null, 2) : [!f.name ? T('mintNeedName') : '', !f.image ? T(f.video ? 'mintNeedCover' : 'mintNeedImage') : ''].filter(Boolean).join('\n');
             mel('mint-json-actions').classList.toggle('hidden', !meta);
             // regalía ⇒ transferible
             const roy = parseFloat(mel('mint-royalty').value), tr = mel('mint-f-transferable');

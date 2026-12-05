@@ -1062,7 +1062,7 @@ async function verifyWalletProof(account, purpose, proof) {
 
 /* ---------- Salud ---------- */
 app.get('/', (req, res) => res.json({ ok: true, service: 'aeterna-ledger-backend' }));
-const SERVER_VERSION = '2026-12-05-funds3';
+const SERVER_VERSION = '2026-12-05-funds4';
 app.get('/health', (req, res) => res.json({ ok: true, storage: USE_REDIS ? 'redis' : 'file', version: SERVER_VERSION }));
 
 /* ---------- 1. Conectar billetera (SignIn) ---------- */
@@ -1264,7 +1264,10 @@ app.post('/api/buy-nft-offer', wrap(async (req, res) => {
         }
     }
     if (feeDrops === 0n) {
-        return respondTx(req, res, { TransactionType: 'NFTokenAcceptOffer', Account: buyerAccount, NFTokenSellOffer: offerIndex },
+        // Nota legible en la transacción: algunas billeteras (p. ej. Joey en el teléfono) no logran leer la oferta y no muestran el precio
+        const memo = req.body.wallet === 'joey' ? { Memos: [{ Memo: { MemoType: Buffer.from('aeterna/buy', 'utf8').toString('hex').toUpperCase(),
+            MemoData: Buffer.from(`Aeterna Ledger: buy NFT for ${priceXrp} XRP (price fixed on-ledger by the sell offer)`, 'utf8').toString('hex').toUpperCase() } }] } : {};
+        return respondTx(req, res, { TransactionType: 'NFTokenAcceptOffer', Account: buyerAccount, NFTokenSellOffer: String(offerIndex).toUpperCase(), ...memo },
             `Aeterna Ledger: buy NFT for ${priceXrp} XRP`, { extra: { feeDrops: '0', totalDrops: offer.Amount } });
     }
     const batch = await withClient(client => buildBuyBatch(client, buyerAccount, offerIndex, feeDrops));

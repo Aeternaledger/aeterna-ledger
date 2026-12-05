@@ -391,6 +391,7 @@
                         <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="mintImage"></span><input id="mint-image" type="text" autocomplete="off" spellcheck="false" placeholder="ipfs://bafy..." oninput="mintRecalc()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs font-mono text-white focus:border-obsidian-gold outline-none"></label>
                         <div id="mint-image-status" class="text-[11px] min-h-[1rem]" aria-live="polite"></div>
                         <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="mintVideo"></span><input id="mint-video" type="text" autocomplete="off" spellcheck="false" placeholder="ipfs://bafy..." oninput="mintRecalc()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs font-mono text-white focus:border-obsidian-gold outline-none"></label>
+                        <div id="mint-video-status" class="text-[11px] leading-relaxed min-h-[1rem] -mt-1" aria-live="polite"></div>
                     </section>
                     <section class="rounded-2xl border border-obsidian-border bg-obsidian-card/60 p-5 sm:p-6 space-y-4">
                         <div class="flex items-start gap-3"><span class="w-7 h-7 rounded-full bg-obsidian-gold/15 border border-obsidian-gold/40 text-obsidian-gold text-xs font-mono flex items-center justify-center flex-shrink-0">2</span><div><h3 id="mint-h2" class="text-sm font-semibold text-white" data-i18n="mintStep2"></h3><p class="text-[11px] text-slate-400" data-i18n="mintStep2Sub"></p></div></div>
@@ -4030,6 +4031,24 @@
             ru: { mintVideoLoading: 'Загрузка видео из IPFS…', mintVideoFail: 'Не удалось воспроизвести видео', mintVideoFailHelp: 'Проверьте, что CID указывает на сам видеофайл (а не на папку) и что это MP4 (H.264) или WebM. Видео iPhone в формате .MOV/HEVC не воспроизводятся в большинстве браузеров — экспортируйте их в MP4. Только что загруженный файл может появиться в публичных шлюзах IPFS через несколько минут.' },
         };
         for (const l in NEWKEYS19) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS19[l]);
+        const NEWKEYS20 = {
+            en: { mintVidChecking: 'Checking the video format…', mintVidOk: 'Compatible format: {f}. It plays in every browser and wallet.', mintVidNotFast: 'plays, but is not web-optimized: it may take a while to start. When exporting, tick "Web Optimized".', mintVidHevc: '{f}: it does not play in many browsers (Chrome and Firefox on Windows, among others). Convert it to MP4 H.264 before minting (HandBrake, "Fast 1080p30" preset).', mintVidBad: '{f}: browsers cannot play this format, so the NFT would show no video. Convert it to MP4 H.264 before minting (HandBrake, "Fast 1080p30" preset).', mintVidUnknown: 'The video format could not be checked (the gateway did not answer). Look at the preview before minting.', mintVidNoPicture: 'Your browser can play only the sound of this video, not the picture. Convert it to MP4 H.264 before minting.', mintVid3d: '3D model (GLB) detected.' },
+            es: { mintVidChecking: 'Comprobando el formato del video…', mintVidOk: 'Formato compatible: {f}. Se reproduce en todos los navegadores y billeteras.', mintVidNotFast: 'se reproduce, pero no está optimizado para web: puede tardar en empezar. Al exportar, marca "Web Optimized".', mintVidHevc: '{f}: no se reproduce en muchos navegadores (Chrome y Firefox en Windows, entre otros). Conviértelo a MP4 H.264 antes de mintear (HandBrake, preset "Fast 1080p30").', mintVidBad: '{f}: los navegadores no reproducen este formato, así que el NFT se vería sin video. Conviértelo a MP4 H.264 antes de mintear (HandBrake, preset "Fast 1080p30").', mintVidUnknown: 'No se pudo comprobar el formato del video (el gateway no respondió). Revisa la vista previa antes de mintear.', mintVidNoPicture: 'Tu navegador solo puede reproducir el sonido de este video, no la imagen. Conviértelo a MP4 H.264 antes de mintear.', mintVid3d: 'Modelo 3D (GLB) detectado.' },
+            ja: { mintVidChecking: '動画の形式を確認中…', mintVidOk: '対応形式：{f}。すべてのブラウザとウォレットで再生できます。', mintVidNotFast: '再生できますが、Web 向けに最適化されていないため開始まで時間がかかることがあります。書き出し時に「Web Optimized」を選んでください。', mintVidHevc: '{f}：多くのブラウザ（Windows の Chrome や Firefox など）で再生できません。ミント前に MP4 H.264 に変換してください（HandBrake のプリセット「Fast 1080p30」）。', mintVidBad: '{f}：ブラウザはこの形式を再生できないため、NFT に動画が表示されません。ミント前に MP4 H.264 に変換してください（HandBrake のプリセット「Fast 1080p30」）。', mintVidUnknown: '動画の形式を確認できませんでした（ゲートウェイが応答しません）。ミント前にプレビューを確認してください。', mintVidNoPicture: 'お使いのブラウザではこの動画の音声のみ再生でき、映像は表示されません。ミント前に MP4 H.264 に変換してください。', mintVid3d: '3D モデル（GLB）を検出しました。' },
+            ko: { mintVidChecking: '동영상 형식을 확인하는 중…', mintVidOk: '호환 형식: {f}. 모든 브라우저와 지갑에서 재생됩니다.', mintVidNotFast: '재생은 되지만 웹 최적화가 되어 있지 않아 시작이 느릴 수 있습니다. 내보낼 때 "Web Optimized"를 선택하세요.', mintVidHevc: '{f}: 많은 브라우저(Windows의 Chrome, Firefox 등)에서 재생되지 않습니다. 민팅 전에 MP4 H.264로 변환하세요(HandBrake, "Fast 1080p30" 프리셋).', mintVidBad: '{f}: 브라우저가 이 형식을 재생할 수 없어 NFT에 동영상이 보이지 않습니다. 민팅 전에 MP4 H.264로 변환하세요(HandBrake, "Fast 1080p30" 프리셋).', mintVidUnknown: '동영상 형식을 확인할 수 없습니다(게이트웨이 응답 없음). 민팅 전에 미리보기를 확인하세요.', mintVidNoPicture: '브라우저에서 이 동영상의 소리만 재생되고 화면은 나오지 않습니다. 민팅 전에 MP4 H.264로 변환하세요.', mintVid3d: '3D 모델(GLB)이 감지되었습니다.' },
+            zh: { mintVidChecking: '正在检查视频格式…', mintVidOk: '兼容格式：{f}。可在所有浏览器和钱包中播放。', mintVidNotFast: '可以播放，但未针对网页优化，开始播放可能较慢。导出时请勾选“Web Optimized”。', mintVidHevc: '{f}：在许多浏览器（如 Windows 上的 Chrome 和 Firefox）中无法播放。铸造前请转换为 MP4 H.264（HandBrake，预设“Fast 1080p30”）。', mintVidBad: '{f}：浏览器无法播放此格式，NFT 将不显示视频。铸造前请转换为 MP4 H.264（HandBrake，预设“Fast 1080p30”）。', mintVidUnknown: '无法检查视频格式（网关无响应）。铸造前请查看预览。', mintVidNoPicture: '您的浏览器只能播放此视频的声音，无法显示画面。铸造前请转换为 MP4 H.264。', mintVid3d: '已检测到 3D 模型（GLB）。' },
+            ru: { mintVidChecking: 'Проверяем формат видео…', mintVidOk: 'Совместимый формат: {f}. Воспроизводится во всех браузерах и кошельках.', mintVidNotFast: 'воспроизводится, но не оптимизировано для веба: может долго запускаться. При экспорте отметьте «Web Optimized».', mintVidHevc: '{f}: не воспроизводится во многих браузерах (Chrome и Firefox в Windows и др.). Перед минтом конвертируйте в MP4 H.264 (HandBrake, пресет «Fast 1080p30»).', mintVidBad: '{f}: браузеры не воспроизводят этот формат, и NFT будет без видео. Перед минтом конвертируйте в MP4 H.264 (HandBrake, пресет «Fast 1080p30»).', mintVidUnknown: 'Не удалось проверить формат видео (шлюз не ответил). Посмотрите превью перед минтом.', mintVidNoPicture: 'Ваш браузер воспроизводит только звук этого видео, без изображения. Перед минтом конвертируйте в MP4 H.264.', mintVid3d: 'Обнаружена 3D-модель (GLB).' },
+        };
+        for (const l in NEWKEYS20) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS20[l]);
+        const NEWKEYS21 = {
+            en: { mintVidConfirm: 'The video of this NFT is in a format that many browsers cannot play, and an NFT keeps its video forever. Mint it anyway?' },
+            es: { mintVidConfirm: 'El video de este NFT está en un formato que muchos navegadores no reproducen, y un NFT conserva su video para siempre. ¿Mintearlo de todas formas?' },
+            ja: { mintVidConfirm: 'この NFT の動画は多くのブラウザで再生できない形式で、NFT の動画は後から変更できません。このままミントしますか？' },
+            ko: { mintVidConfirm: '이 NFT의 동영상은 많은 브라우저에서 재생되지 않는 형식이며, NFT의 동영상은 영구히 유지됩니다. 그래도 민팅할까요?' },
+            zh: { mintVidConfirm: '此 NFT 的视频格式在许多浏览器中无法播放，而 NFT 的视频将永久保留。仍要铸造吗？' },
+            ru: { mintVidConfirm: 'Видео этого NFT в формате, который многие браузеры не воспроизводят, а видео NFT остаётся навсегда. Всё равно выполнить минт?' },
+        };
+        for (const l in NEWKEYS21) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS21[l]);
         for (const l in NEWKEYS15) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS15[l]);
         for (const l in NEWKEYS13) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS13[l]);
         for (const l in NEWKEYS3) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS3[l]);
@@ -5835,6 +5854,75 @@
             return m;
         }
         let probeTimer = null;
+        // Lee hasta 128 KB del principio (y si hace falta del final) del archivo para saber su códec, sin descargar el video entero
+        const videoFmtCache = new Map();
+        async function readUpTo(res, limit) {
+            const reader = res.body.getReader(), parts = []; let n = 0;
+            while (n < limit) { const { value, done } = await reader.read(); if (done) break; parts.push(value); n += value.length; }
+            try { reader.cancel(); } catch (e) {}
+            const out = new Uint8Array(Math.min(n, limit)); let o = 0;
+            for (const p of parts) { const take = Math.min(p.length, out.length - o); out.set(p.subarray(0, take), o); o += take; if (o >= out.length) break; }
+            return out;
+        }
+        function analyzeVideoBytes(buf) {
+            if (buf.length >= 4 && buf[0] === 0x67 && buf[1] === 0x6C && buf[2] === 0x54 && buf[3] === 0x46) return { kind: '3d' };
+            if (buf.length >= 4 && buf[0] === 0x1A && buf[1] === 0x45 && buf[2] === 0xDF && buf[3] === 0xA3) {
+                const s = new TextDecoder('latin1').decode(buf);
+                return { kind: 'video', container: 'WebM', codec: /V_AV1/.test(s) ? 'av1' : /V_VP8/.test(s) ? 'vp8' : 'vp9', fast: true };
+            }
+            const s = new TextDecoder('latin1').decode(buf);
+            if (s.slice(4, 8) !== 'ftyp') return { kind: 'unknown' };
+            const brand = s.slice(8, 12), container = brand === 'qt  ' ? 'MOV' : /^3g/.test(brand) ? '3GP' : 'MP4';
+            const has = re => re.test(s);
+            const codec = has(/hvc1|hev1/) ? 'hevc' : has(/s263|h263/) ? 'h263' : has(/avc1|avc3/) ? 'h264' : has(/av01/) ? 'av1' : has(/vp09/) ? 'vp9'
+                : has(/mp4v/) ? 'mpeg4' : has(/apcn|apch|apcs|apco|ap4h/) ? 'prores' : has(/mjpa|mjpb|jpeg/) ? 'mjpeg' : null;
+            const im = s.indexOf('moov'), id = s.indexOf('mdat');
+            return { kind: 'video', container, codec, fast: im >= 0 && (id < 0 || im < id), moovSeen: im >= 0 };
+        }
+        async function probeVideoFormat(raw) {
+            if (videoFmtCache.has(raw)) return videoFmtCache.get(raw);
+            const n = raw.startsWith('ipfs://') ? CONFIG.IPFS_GATEWAYS.length : 1;
+            for (let g = 0; g < n; g++) {
+                const url = resolveMediaUrl(raw, g); if (!url) break;
+                try {
+                    const res = await fetchT(url, { headers: { Range: 'bytes=0-131071' } }, 12000);
+                    if (!res.ok) continue;
+                    let r = analyzeVideoBytes(await readUpTo(res, 131072));
+                    if (r.kind === 'video' && !r.codec && !r.moovSeen) {        // la información del códec está al final del archivo (video no optimizado para web)
+                        try {
+                            const tail = await fetchT(url, { headers: { Range: 'bytes=-262144' } }, 12000);
+                            if (tail.status === 206) { const t2 = analyzeVideoBytes(Uint8Array.from([0, 0, 0, 0, 0x66, 0x74, 0x79, 0x70, 0x6D, 0x70, 0x34, 0x32, ...(await readUpTo(tail, 262144))])); r = { ...r, codec: t2.codec, fast: false }; }
+                        } catch (e) { /* sin final: se queda sin códec */ }
+                    }
+                    videoFmtCache.set(raw, r); return r;
+                } catch (e) { /* probar el siguiente gateway */ }
+            }
+            return null;
+        }
+        const CODEC_NAMES = { h264: 'H.264', hevc: 'H.265 (HEVC)', h263: 'H.263', av1: 'AV1', vp9: 'VP9', vp8: 'VP8', mpeg4: 'MPEG-4 Part 2', prores: 'Apple ProRes', mjpeg: 'Motion JPEG' };
+        let videoCheckTimer = 0, videoCheckKey = '';
+        function scheduleVideoCheck(video) {
+            const box = mel('mint-video-status'); if (!box) return;
+            if (!video) { videoCheckKey = ''; box.innerHTML = ''; mintState.videoBad = false; return; }
+            if (video === videoCheckKey) return;
+            videoCheckKey = video; mintState.videoBad = false;
+            clearTimeout(videoCheckTimer);
+            if (isModelUrl(video)) { box.innerHTML = ''; return; }
+            box.innerHTML = `<span class="text-slate-500">${esc(T('mintVidChecking'))}</span>`;
+            videoCheckTimer = setTimeout(async () => {
+                const r = await probeVideoFormat(video);
+                if (videoCheckKey !== video) return;
+                const say = (cls, txt) => { box.innerHTML = `<span class="${cls}">${esc(txt)}</span>`; };
+                if (!r) return say('text-slate-500', T('mintVidUnknown'));
+                if (r.kind === '3d') { model3dCache.set(video, true); return say('text-emerald-300', '✓ ' + T('mintVid3d')); }
+                if (r.kind !== 'video' || !r.codec) return say('text-slate-500', T('mintVidUnknown'));
+                const label = r.container + ' · ' + (CODEC_NAMES[r.codec] || r.codec);
+                if (['h263', 'mpeg4', 'prores', 'mjpeg'].includes(r.codec)) { mintState.videoBad = true; return say('text-red-300', '✕ ' + T('mintVidBad', { f: label })); }
+                if (r.codec === 'hevc') { mintState.videoBad = true; return say('text-amber-300', '⚠ ' + T('mintVidHevc', { f: label })); }
+                if (!r.fast) return say('text-amber-200', '✓ ' + label + ' · ' + T('mintVidNotFast'));
+                say('text-emerald-300', '✓ ' + T('mintVidOk', { f: label }));
+            }, 500);
+        }
         const mintPrev = { mode: 'video' };
         function mintPreviewMode(m) { mintPrev.mode = m; const box = mel('mint-preview-media'); if (box) box.dataset.key = ''; mintRecalc(); }
         function renderMintPreview(f) {
@@ -5855,6 +5943,7 @@
                 box.innerHTML = toggle + `<div class="mint-pv relative w-full h-full flex items-center justify-center"><video src="${esc(vu)}" data-raw="${esc(f.video)}" data-gw="0" data-mint="1" ${iu ? `poster="${esc(iu)}"` : ''} controls autoplay loop muted playsinline preload="auto" class="w-full h-full object-contain bg-black"></video><div class="mint-vload absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 py-2 bg-black/70 text-[10px] font-mono text-slate-300 pointer-events-none"><span class="spinner" style="width:14px;height:14px;border-width:2px"></span><span>${esc(T('mintVideoLoading'))}</span></div></div>`;
                 const v = box.querySelector('video'), ov = box.querySelector('.mint-vload');
                 if (v && ov) ['loadeddata', 'playing'].forEach(ev => v.addEventListener(ev, () => ov.remove(), { once: true }));
+                if (v) v.addEventListener('loadedmetadata', () => { if (!v.videoWidth && !v.videoHeight && mel('mint-video-status')) { mintState.videoBad = true; mel('mint-video-status').innerHTML = `<span class="text-red-300">✕ ${esc(T('mintVidNoPicture'))}</span>`; } }, { once: true });
             };
             if (isModelUrl(f.video) || model3dCache.get(f.video) === true) {
                 box.innerHTML = toggle + '<div class="mint-pv w-full h-full flex items-center justify-center"></div>';
@@ -5901,6 +5990,7 @@
             const uriRaw = safeNorm(mel('mint-uri').value);
             const bytes = uriRaw ? new TextEncoder().encode(uriRaw).length : 0;
             renderMintPreview(f);
+            scheduleVideoCheck(f.video);
             mel('mint-preview-name').textContent = f.name || '—';
             const sel = mel('mint-collection'), t = getMintTaxon();
             const flags = [];
@@ -7047,6 +7137,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
             if (!requireWallet()) return;
             const v = collectMintInputs();
             if (v.error) return showToast(T(v.error, v.params), 'warning');
+            if (mintState.videoBad && mel('mint-video') && mel('mint-video').value.trim() && !window.confirm(T('mintVidConfirm'))) return;
             if (!(mintState.doc && mintState.uriChecked === v.uri)) {        // URI sin verificar: comprobar que el archivo existe antes de gastar reserva y comisión
                 showToast(T('mintChecking'), 'info');
                 const probe = await fetchMetadataDoc(v.uri);

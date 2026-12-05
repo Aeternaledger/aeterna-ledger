@@ -1062,7 +1062,7 @@ async function verifyWalletProof(account, purpose, proof) {
 
 /* ---------- Salud ---------- */
 app.get('/', (req, res) => res.json({ ok: true, service: 'aeterna-ledger-backend' }));
-const SERVER_VERSION = '2026-12-05-funds1';
+const SERVER_VERSION = '2026-12-05-funds2';
 app.get('/health', (req, res) => res.json({ ok: true, storage: USE_REDIS ? 'redis' : 'file', version: SERVER_VERSION }));
 
 /* ---------- 1. Conectar billetera (SignIn) ---------- */
@@ -1228,8 +1228,19 @@ app.post('/api/buy-nft-offer', wrap(async (req, res) => {
     if (feeDrops > 0n && maxFee !== undefined && /^\d+$/.test(String(maxFee)) && feeDrops > BigInt(maxFee)) throw new HttpError(409, 'La comisión cambió. Actualiza la página e inténtalo de nuevo.');
 
     const priceXrp = xrpl.dropsToXrp(offer.Amount);
+    const brokerPath = req.body.wallet === 'joey' && !req.body.batch && feeDrops > 0n;
+    let reuseBuyOffer = null;
+    if (brokerPath) {   // ¿ya hay una oferta de compra vigente de este comprador para este NFT (de un intento anterior)? se reutiliza: nada de firmar otra
+        const need = BigInt(offer.Amount) + feeDrops, nowR = Math.floor(Date.now() / 1000) - RIPPLE_EPOCH;
+        reuseBuyOffer = await withClient(async client => {
+            const r = await client.request({ command: 'account_objects', account: buyerAccount, type: 'nft_offer', limit: 400, ledger_index: 'validated' });
+            const o = (r.result.account_objects || []).find(x => x.NFTokenID === offer.NFTokenID && !(x.Flags & 1) && typeof x.Amount === 'string' && BigInt(x.Amount) >= need
+                && (!x.Expiration || x.Expiration > nowR + 90) && !x.Destination && (!x.Owner || x.Owner === buyerAccount));
+            return o ? o.index : null;
+        }).catch(() => null);
+    }
     {   // saldo DISPONIBLE suficiente (precio + comisión + reserva), antes de pedir ninguna firma
-        const chk = await withClient(client => spendableCheck(client, buyerAccount, (BigInt(offer.Amount) + feeDrops).toString(), 1)).catch(e => (e instanceof HttpError ? Promise.reject(e) : null));
+        const chk = await withClient(client => spendableCheck(client, buyerAccount, (BigInt(offer.Amount) + feeDrops).toString(), reuseBuyOffer ? 0 : 1)).catch(e => (e instanceof HttpError ? Promise.reject(e) : null));
         if (chk && !chk.ok) throw insufficientError(chk.info);
     }
     if (req.body.wallet === 'joey' && !req.body.batch && feeDrops > 0n) {
@@ -1240,6 +1251,7 @@ app.post('/api/buy-nft-offer', wrap(async (req, res) => {
         if (!canBroker) feeDrops = 0n;   // tienda propia / oferta privada / sin clave del servidor: compra directa sin comisión
         else {
             const total = (BigInt(offer.Amount) + feeDrops).toString();
+            if (reuseBuyOffer) return res.json({ success: true, wallet: 'joey', brokered: true, sellOffer: offerIndex, feeDrops: feeDrops.toString(), totalDrops: total, reuseBuyOffer });
             return res.json({ success: true, wallet: 'joey', brokered: true, sellOffer: offerIndex, feeDrops: feeDrops.toString(), totalDrops: total,
                 txjson: { TransactionType: 'NFTokenCreateOffer', Account: buyerAccount, Owner: offer.Owner, NFTokenID: offer.NFTokenID, Amount: total,
                     Expiration: Math.floor(Date.now() / 1000) - RIPPLE_EPOCH + BROKER_OFFER_TTL } });
@@ -1354,17 +1366,20 @@ async function submitSigned(client, wallet, tx) {
 app.post('/api/broker-settle', rateLimit(30), wrap(async (req, res) => {
     const { buyerAccount, sellOffer } = req.body || {};
     let txHash = req.body && req.body.txHash;
+    const reuseIndex = HEX64.test(String((req.body && req.body.buyOffer) || '')) ? String(req.body.buyOffer).toUpperCase() : null;
     if (!isAddr(buyerAccount)) throw new HttpError(400, 'Cuenta compradora inválida.');
     if (!HEX64.test(sellOffer || '')) throw new HttpError(400, 'Índice de oferta de venta inválido.');
-    if (!HEX64.test(txHash || '')) throw new HttpError(400, 'Falta el hash de la oferta de compra.');
-    txHash = txHash.toUpperCase();
+    if (!reuseIndex && !HEX64.test(txHash || '')) throw new HttpError(400, 'Falta el hash de la oferta de compra.');
+    txHash = reuseIndex ? 'OFFER:' + reuseIndex : txHash.toUpperCase();
     const broker = brokerWallet();
     if (!broker) throw new HttpError(503, 'El servidor no tiene configurada la cuenta broker (MINTING_SECRET).');
     if (brokerInflight.has(txHash)) throw new HttpError(409, 'Esta compra ya se está procesando.');
     brokerInflight.add(txHash);
     try {
         return await withClient(async client => {
-            // a) la oferta de compra del usuario, validada en el ledger
+            // a) la oferta de compra del usuario, validada en el ledger (o una ya existente de un intento anterior)
+            let buyIndex = reuseIndex;
+            if (!buyIndex) {
             let r = null;
             for (let i = 0; i < 12 && !(r && r.validated); i++) {
                 try { r = txView((await client.request({ command: 'tx', transaction: txHash })).result); } catch (e) { if (rippledError(e) !== 'txnNotFound') throw e; }
@@ -1373,9 +1388,10 @@ app.post('/api/broker-settle', rateLimit(30), wrap(async (req, res) => {
             if (!(r && r.validated)) throw new HttpError(504, 'La oferta de compra aún no aparece validada. Inténtalo en unos segundos.');
             if (r.TransactionType !== 'NFTokenCreateOffer' || r.Account !== buyerAccount || !r.meta || r.meta.TransactionResult !== 'tesSUCCESS')
                 throw new HttpError(400, 'La transacción no es una oferta de compra válida de esta cuenta.');
-            let buyIndex = r.meta.offer_id || null;
+            buyIndex = r.meta.offer_id || null;
             for (const n of r.meta.AffectedNodes || []) { const c = n.CreatedNode; if (!buyIndex && c && c.LedgerEntryType === 'NFTokenOffer') buyIndex = c.LedgerIndex; }
             if (!buyIndex) throw new HttpError(400, 'No se encontró la oferta de compra creada.');
+            }
             const [buy, sell] = [await getOffer(client, buyIndex), await getOffer(client, sellOffer)];
             if (!buy) throw new HttpError(410, 'La oferta de compra ya no existe (usada, cancelada o caducada).');
             if (!sell) throw new HttpError(410, 'La oferta de venta ya no existe: el NFT se vendió o se retiró. Tu oferta de compra caduca sola en 15 minutos.');
@@ -1406,6 +1422,7 @@ app.post('/api/broker-settle', rateLimit(30), wrap(async (req, res) => {
                 catch (e) { console.warn('[broker] reenvío de comisión falló:', e.message); }
             }
             trackTx(out.hash).catch(() => {});
+            histCache.delete(String(buy.NFTokenID).toUpperCase());
             res.json({ success: true, txHash: out.hash, nftokenId: buy.NFTokenID, feeDrops: fee.toString(), forwarded });
         });
     } finally { brokerInflight.delete(txHash); }

@@ -2907,6 +2907,12 @@
         // y después el servidor ejecuta la venta atómica. Sin comisión: NFTokenAcceptOffer directo, igual que antes.
         async function joeyBuy({ endpoint, body, description }) {
             const { res, data } = await backendFetch(endpoint, { method: 'POST', body: { ...body, wallet: 'joey', batch: joeyCanBatch() } });
+            if (res.ok && data.brokered && data.reuseBuyOffer) {
+                showToast(T('brokerReuse'), 'info');
+                const r = await backendFetch('/api/broker-settle', { method: 'POST', body: { buyerAccount: connectedAccount, sellOffer: data.sellOffer, buyOffer: data.reuseBuyOffer }, retry: false, timeout: 90000 });
+                if (!r.res.ok || !r.data.success) throw new FlowError('backend', r.data.error || `HTTP ${r.res.status}`);
+                return { account: connectedAccount, txHash: r.data.txHash, response: r.data };
+            }
             if (!res.ok || !data.txjson) throw new FlowError('backend', data.error || `HTTP ${res.status}`);
             if (!data.brokered) return joeySign(data.txjson, description);
             const signed = await joeySign(data.txjson, T('brokerSignDesc', { total: dropsToXrp(data.totalDrops) }));
@@ -4073,6 +4079,15 @@
             ru: { buyNeedSpendable: 'Недостаточно доступного баланса. На счёте {balance} XRP, но {reserved} XRP заблокированы как резерв XRP Ledger (1 XRP базовый + 0,2 XRP за каждый из {objects} объектов счёта: линии доверия, страницы NFT, предложения). Для этой покупки нужно {need} XRP ({total} XRP цена и комиссия + резерв). Не хватает {missing} XRP.' },
         };
         for (const l in NEWKEYS24) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS24[l]);
+        const NEWKEYS25 = {
+            en: { brokerReuse: 'You already signed a buy offer for this NFT: completing the purchase with it (no new signature)…', bidEv: 'Buy offer (no charge)' },
+            es: { brokerReuse: 'Ya firmaste una oferta de compra para este NFT: se completa la compra con ella (sin firmar de nuevo)…', bidEv: 'Oferta de compra (sin cobro)' },
+            ja: { brokerReuse: 'この NFT の購入オファーはすでに署名済みです。それを使って購入を完了します（再署名は不要）…', bidEv: '購入オファー（請求なし）' },
+            ko: { brokerReuse: '이 NFT에 대한 구매 오퍼에 이미 서명했습니다. 그 오퍼로 구매를 완료합니다(다시 서명할 필요 없음)…', bidEv: '구매 오퍼(청구 없음)' },
+            zh: { brokerReuse: '你已为此 NFT 签署过购买报价：将用它完成购买（无需再次签名）…', bidEv: '购买报价（不扣款）' },
+            ru: { brokerReuse: 'Вы уже подписали предложение о покупке этого NFT: завершаем покупку с ним (без новой подписи)…', bidEv: 'Предложение о покупке (без списания)' },
+        };
+        for (const l in NEWKEYS25) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS25[l]);
         for (const l in NEWKEYS15) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS15[l]);
         for (const l in NEWKEYS13) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS13[l]);
         for (const l in NEWKEYS3) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS3[l]);

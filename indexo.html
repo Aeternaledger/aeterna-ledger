@@ -3047,6 +3047,16 @@
                 if (now - (+el.dataset.t || now) > 7000) advanceGateway(el);
             });
         }, 2000);
+        const videoWatch = new WeakMap();
+        setInterval(() => {
+            const now = Date.now();
+            document.querySelectorAll('video[data-raw]').forEach(el => {
+                if (el.readyState >= 1) { videoWatch.delete(el); return; }          // ya responde (metadatos recibidos): no se interrumpe
+                const w = videoWatch.get(el);
+                if (!w || w.src !== el.src) { videoWatch.set(el, { src: el.src, t: now }); return; }
+                if (now - w.t > 15000) { videoWatch.delete(el); if (!advanceGateway(el)) el.dispatchEvent(new Event('error')); }
+            });
+        }, 2000);
         // Si un gateway IPFS falla, probar el siguiente
         document.addEventListener('error', e => {
             const el = e.target;
@@ -3055,6 +3065,14 @@
             if (!raw) return;
             const next = (+el.dataset.gw || 0) + 1;
             if (advanceGateway(el)) return;
+            if (el.dataset.mint) {
+                const ph2 = document.createElement('div');
+                ph2.className = 'w-full h-full bg-slate-900 flex flex-col items-center justify-center gap-2 p-4 text-center';
+                ph2.innerHTML = `<span class="text-amber-300 text-xs font-medium">${esc(T('mintVideoFail'))}</span><span class="text-slate-400 text-[11px] leading-relaxed max-w-xs">${esc(T('mintVideoFailHelp'))}</span>`;
+                el.parentElement && el.parentElement.querySelectorAll('.mint-vload').forEach(x => x.remove());
+                el.replaceWith(ph2);
+                return;
+            }
             const ph = document.createElement('div');
             ph.className = 'w-full h-full bg-slate-900 flex items-center justify-center text-slate-600 text-xs font-mono';
             ph.textContent = T('noMedia');
@@ -4003,6 +4021,15 @@
             ru: { mintNeedName: '• Не хватает: названия NFT.', mintNeedImage: '• Не хватает: корректного изображения (CID или ipfs://…).', mintNeedCover: '• Не хватает: обложки. Видео в порядке, но маркетплейсам и кошелькам (Bithomp, Xaman, Joey) нужно изображение, чтобы показать NFT в списках. Добавьте кадр или постер в поле «Изображение».' },
         };
         for (const l in NEWKEYS18) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS18[l]);
+        const NEWKEYS19 = {
+            en: { mintVideoLoading: 'Loading video from IPFS…', mintVideoFail: 'The video could not be played', mintVideoFailHelp: 'Check that the CID is the video file itself (not a folder) and that it is MP4 (H.264) or WebM. iPhone .MOV/HEVC videos do not play in most browsers: export them as MP4. A file you just uploaded can take a few minutes to reach the public IPFS gateways.' },
+            es: { mintVideoLoading: 'Cargando video desde IPFS…', mintVideoFail: 'No se pudo reproducir el video', mintVideoFailHelp: 'Revisa que el CID sea del archivo de video (no de una carpeta) y que sea MP4 (H.264) o WebM. Los videos .MOV/HEVC del iPhone no se reproducen en la mayoría de los navegadores: expórtalos como MP4. Un archivo recién subido puede tardar unos minutos en llegar a los gateways públicos de IPFS.' },
+            ja: { mintVideoLoading: 'IPFS から動画を読み込み中…', mintVideoFail: '動画を再生できませんでした', mintVideoFailHelp: 'CID がフォルダではなく動画ファイル自体のものか、形式が MP4（H.264）または WebM かを確認してください。iPhone の .MOV/HEVC 動画は多くのブラウザで再生できないため、MP4 で書き出してください。アップロード直後のファイルは公開 IPFS ゲートウェイに届くまで数分かかることがあります。' },
+            ko: { mintVideoLoading: 'IPFS에서 동영상을 불러오는 중…', mintVideoFail: '동영상을 재생할 수 없습니다', mintVideoFailHelp: 'CID가 폴더가 아닌 동영상 파일 자체인지, 형식이 MP4(H.264) 또는 WebM인지 확인하세요. iPhone의 .MOV/HEVC 동영상은 대부분의 브라우저에서 재생되지 않으니 MP4로 내보내세요. 방금 올린 파일은 공개 IPFS 게이트웨이에 도달하기까지 몇 분 걸릴 수 있습니다.' },
+            zh: { mintVideoLoading: '正在从 IPFS 加载视频…', mintVideoFail: '无法播放该视频', mintVideoFailHelp: '请确认 CID 指向视频文件本身（而不是文件夹），且格式为 MP4（H.264）或 WebM。iPhone 的 .MOV/HEVC 视频在多数浏览器中无法播放，请导出为 MP4。刚上传的文件可能需要几分钟才能到达公共 IPFS 网关。' },
+            ru: { mintVideoLoading: 'Загрузка видео из IPFS…', mintVideoFail: 'Не удалось воспроизвести видео', mintVideoFailHelp: 'Проверьте, что CID указывает на сам видеофайл (а не на папку) и что это MP4 (H.264) или WebM. Видео iPhone в формате .MOV/HEVC не воспроизводятся в большинстве браузеров — экспортируйте их в MP4. Только что загруженный файл может появиться в публичных шлюзах IPFS через несколько минут.' },
+        };
+        for (const l in NEWKEYS19) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS19[l]);
         for (const l in NEWKEYS15) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS15[l]);
         for (const l in NEWKEYS13) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS13[l]);
         for (const l in NEWKEYS3) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS3[l]);
@@ -5823,12 +5850,23 @@
                 box.innerHTML = toggle + (iu ? renderCardMedia({ img: f.image, title: f.name || '—', metaLoaded: true }, 'w-full h-full object-contain') : `<span class="text-slate-600 text-xs font-mono">${esc(T('noMedia'))}</span>`);
                 return;
             }
-            box.innerHTML = toggle + '<div class="mint-pv w-full h-full flex items-center justify-center"><div class="spinner"></div></div>';
-            const c = box.querySelector('.mint-pv'), nft = { video: f.video, img: f.image, title: f.name || '3D' };
-            detect3d(nft).then(is3d => {
-                if (box.dataset.key !== key) return;
-                if (is3d) { render3d(c, nft, () => box.dataset.key === key); const vb = box.querySelector('[aria-pressed="true"]'); if (vb && toggle) vb.textContent = '🧊 3D'; return; }
-                c.innerHTML = `<video src="${esc(vu)}" data-raw="${esc(f.video)}" data-gw="0" ${iu ? `poster="${esc(iu)}"` : ''} controls autoplay loop muted playsinline class="w-full h-full object-contain bg-black"></video>`;
+            const nft = { video: f.video, img: f.image, title: f.name || '3D' };
+            const showVideo = () => {
+                box.innerHTML = toggle + `<div class="mint-pv relative w-full h-full flex items-center justify-center"><video src="${esc(vu)}" data-raw="${esc(f.video)}" data-gw="0" data-mint="1" ${iu ? `poster="${esc(iu)}"` : ''} controls autoplay loop muted playsinline preload="auto" class="w-full h-full object-contain bg-black"></video><div class="mint-vload absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 py-2 bg-black/70 text-[10px] font-mono text-slate-300 pointer-events-none"><span class="spinner" style="width:14px;height:14px;border-width:2px"></span><span>${esc(T('mintVideoLoading'))}</span></div></div>`;
+                const v = box.querySelector('video'), ov = box.querySelector('.mint-vload');
+                if (v && ov) ['loadeddata', 'playing'].forEach(ev => v.addEventListener(ev, () => ov.remove(), { once: true }));
+            };
+            if (isModelUrl(f.video) || model3dCache.get(f.video) === true) {
+                box.innerHTML = toggle + '<div class="mint-pv w-full h-full flex items-center justify-center"></div>';
+                render3d(box.querySelector('.mint-pv'), nft, () => box.dataset.key === key);
+                return;
+            }
+            showVideo();
+            if (!model3dCache.has(f.video)) detect3d(nft).then(is3d => {      // en paralelo: si resulta ser un modelo 3D, se cambia el visor
+                if (!is3d || box.dataset.key !== key) return;
+                box.innerHTML = toggle + '<div class="mint-pv w-full h-full flex items-center justify-center"></div>';
+                render3d(box.querySelector('.mint-pv'), nft, () => box.dataset.key === key);
+                const vb = box.querySelector('[aria-pressed="true"]'); if (vb && toggle) vb.textContent = '🧊 3D';
             });
         }
         function mintRecalc() {

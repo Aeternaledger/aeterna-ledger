@@ -107,9 +107,11 @@
         .fs-ctl button:hover { color: #fff; }
         .fs-ctl button[aria-pressed="true"] { color: #d4af37; background: rgba(212, 175, 55, .14); }
         .fs-ctl button:focus-visible { outline: 2px solid #d4af37; outline-offset: 1px; }
-        header.hdr-compact .nav-lbl { display: none; }
-        header.hdr-compact .nav-btn { padding-left: .6rem; padding-right: .6rem; }
-        header.hdr-compact #wallet-balances > span:first-child { display: none; }
+        /* Cabecera que no cabe: 1) se ajusta (menos espacio, sin etiquetas secundarias); 2) si aún no cabe, el menú baja a una segunda fila. Los nombres del menú nunca se ocultan */
+        header.hdr-tight .nav-btn { padding-left: .32rem; padding-right: .32rem; gap: .3rem; }
+        header.hdr-tight #wallet-balances > span:first-child, header.hdr-tight #wallet-type-text { display: none; }
+        header.hdr-tight .xl\:flex-nowrap.gap-2 { column-gap: .3rem; } header.hdr-tight .fs-ctl { padding: 0 2px; } header.hdr-tight .fs-ctl button { width: 19px; } header.hdr-tight #wallet-status, header.hdr-tight #wallet-balances { padding-left: .5rem; padding-right: .5rem; }
+        @media (min-width: 1280px) { header.hdr-stack > div { flex-direction: column; row-gap: .5rem; } header.hdr-stack > div > div:first-child { width: 100%; } header.hdr-stack > div > div:last-child { width: 100%; justify-content: center; flex-wrap: wrap; } }
         @media (min-width: 1280px) and (max-width: 1439px) { .fs-ctl { padding: 0 2px; } .fs-ctl button { width: 19px; } header .xl\:flex-nowrap.gap-2 { column-gap: .3rem; } }
         #view-admin input, #view-admin select, #view-admin textarea { color: #f1f5f9; }
         .nav-btn svg { width: 1.4rem; height: 1.4rem; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -1192,8 +1194,11 @@
             cancelAnimationFrame(hdrFitRaf);
             hdrFitRaf = requestAnimationFrame(() => {
                 const h = document.querySelector('header'), row = h && h.firstElementChild; if (!row) return;
-                h.classList.remove('hdr-compact');
-                if (window.innerWidth >= 1280 && row.scrollWidth > row.clientWidth + 1) h.classList.add('hdr-compact');
+                h.classList.remove('hdr-tight', 'hdr-stack');
+                if (window.innerWidth < 1280) return;
+                const over = () => row.scrollWidth > row.clientWidth + 1;
+                if (over()) h.classList.add('hdr-tight');
+                if (over()) h.classList.add('hdr-stack');
             });
         }
         window.addEventListener('resize', fitHeader);

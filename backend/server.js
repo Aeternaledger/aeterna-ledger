@@ -1062,7 +1062,7 @@ async function verifyWalletProof(account, purpose, proof) {
 
 /* ---------- Salud ---------- */
 app.get('/', (req, res) => res.json({ ok: true, service: 'aeterna-ledger-backend' }));
-const SERVER_VERSION = '2026-12-05-stats2';
+const SERVER_VERSION = '2026-12-05-hist1';
 app.get('/health', (req, res) => res.json({ ok: true, storage: USE_REDIS ? 'redis' : 'file', version: SERVER_VERSION }));
 
 /* ---------- 1. Conectar billetera (SignIn) ---------- */
@@ -2059,6 +2059,52 @@ app.get('/api/admin/stats', rateLimit(60), wrap(async (req, res) => {
     res.json({ success: true, days, mintsAllTime: d.mints, showMints: d.showMints, totals: s.tot, connections: s.connCount,
         visits: s.visits, funnel: s.funnel, topViewed: s.topViewed, collections: s.collections, audience: s.audience,
         users: s.ranking.length, countries: s.countries, daily: s.daily, ranking: s.ranking.slice(0, 100), geoKnown: Object.keys(geoStore.data).length });
+}));
+
+/* ---------- 10c. HISTORIAL DE UN NFT (trazabilidad) ----------
+   nft_history solo existe en servidores Clio; los nodos normales (rippled) responden "unknownCmd".
+   El servidor lo pide a nodos Clio públicos (sin problemas de CORS del navegador) y guarda el resultado 2 minutos. */
+const CLIO_RPC = (process.env.CLIO_RPC || 'https://honeycluster.io/,https://s2.ripple.com:51234/,https://s1.ripple.com:51234/,https://xrplcluster.com/')
+    .split(',').map(x => x.trim()).filter(x => /^https:\/\//.test(x));
+const histCache = new Map();
+async function clioCall(url, method, params) {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method, params: [params] }), signal: AbortSignal.timeout(12000) });
+    if (!res.ok) { const e = new Error('HTTP ' + res.status); e.skip = true; throw e; }
+    const j = await res.json().catch(() => null), r = j && j.result;
+    if (!r) { const e = new Error('respuesta vacía'); e.skip = true; throw e; }
+    if (r.status === 'error' || r.error) { const e = new Error(r.error_message || r.error); e.code = r.error; e.skip = ['unknownCmd', 'notSupported', 'tooBusy', 'slowDown', 'noNetwork', 'lgrIdxsInvalid', 'lgrIdxMalformed', 'internal', 'noCurrent', 'noClosed', 'failedToForward'].includes(r.error); throw e; }
+    return r;
+}
+async function nftHistoryFrom(url, id) {
+    const out = []; let marker, pages = 0;
+    do {
+        const r = await clioCall(url, 'nft_history', { nft_id: id, forward: true, limit: 100, ...(marker ? { marker } : {}) });
+        for (const t of r.transactions || []) out.push({ tx: t.tx || t.tx_json || null, meta: t.meta || null, hash: t.hash || (t.tx && t.tx.hash) || (t.tx_json && t.tx_json.hash) || null, ledger_index: t.ledger_index || null, close_time_iso: t.close_time_iso || null });
+        marker = r.marker; pages++;
+    } while (marker && pages < 10);
+    return out;
+}
+app.get('/api/nft-history/:id', rateLimit(60), wrap(async (req, res) => {
+    const id = String(req.params.id || '').toUpperCase();
+    if (!HEX64.test(id)) throw new HttpError(400, 'NFTokenID inválido.');
+    const c = histCache.get(id);
+    if (c && Date.now() - c.t < 120000) return res.json({ success: true, cached: true, source: c.source, transactions: c.tx });
+    let lastErr = null;
+    for (const url of CLIO_RPC) {
+        try {
+            const tx = await nftHistoryFrom(url, id);
+            const source = new URL(url).hostname;
+            histCache.set(id, { t: Date.now(), tx, source });
+            if (histCache.size > 2000) histCache.delete(histCache.keys().next().value);
+            return res.json({ success: true, source, transactions: tx });
+        } catch (e) {
+            lastErr = e;
+            if (e.code === 'objectNotFound' || e.code === 'nftNotFound') return res.json({ success: true, source: new URL(url).hostname, transactions: [] });
+            if (!e.skip && !/abort|timeout|fetch failed/i.test(e.message)) break;
+        }
+    }
+    console.warn('[history] ningún nodo Clio respondió nft_history:', lastErr && lastErr.message);
+    throw new HttpError(503, 'El historial no está disponible en este momento.');
 }));
 
 /* ---------- 11. ENLACES PARA COMPARTIR con vista previa (Open Graph) ----------

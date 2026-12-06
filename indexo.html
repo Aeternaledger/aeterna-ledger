@@ -103,6 +103,16 @@
             box-shadow: 0 20px 50px -28px rgba(139,92,246,.55); }
         .alu-top::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 2px; background: linear-gradient(90deg, transparent, #a78bfa 25%, #d4af37 75%, transparent); }
         @media (min-width: 640px) { .alu-top { padding: 1.5rem 1.75rem; } }
+        .alu-top-collapsed { padding-top: .9rem; padding-bottom: .9rem; }
+        .alu-chip { white-space: nowrap; display: inline-flex; align-items: center; gap: .45rem; padding: .28rem .7rem; border-radius: 9999px; font: 600 .7rem/1 ui-sans-serif, system-ui, sans-serif; border: 1px solid; background: rgba(7,10,15,.4); }
+        .alu-chip.alu-tone-gold { color: #fcd34d; border-color: rgba(212,175,55,.5); box-shadow: 0 0 14px -4px rgba(212,175,55,.6); }
+        .alu-chip.alu-tone-amber { color: #fcd34d; border-color: rgba(251,191,36,.3); }
+        .alu-chip.alu-tone-live { color: #6ee7b7; border-color: rgba(52,211,153,.4); }
+        .alu-chip.alu-tone-rose { color: #fda4af; border-color: rgba(251,113,133,.4); }
+        .alu-chip.alu-tone-gold .alu-top-dot, .alu-chip.alu-tone-live .alu-top-dot { animation: alLed 1.6s ease-in-out infinite; }
+        .alu-top-toggle { margin-left: auto; display: inline-flex; align-items: center; gap: .4rem; padding: .45rem .9rem; border-radius: .7rem; font: 600 .75rem/1 ui-sans-serif, system-ui, sans-serif; color: #ddd6fe; border: 1px solid rgba(167,139,250,.35); background: rgba(139,92,246,.08); transition: background .2s ease, border-color .2s ease; }
+        .alu-top-toggle:hover { background: rgba(139,92,246,.16); border-color: rgba(167,139,250,.6); }
+        .alu-chev { display: inline-block; transition: transform .25s ease; line-height: .6; }
         .alu-top-title { font: 600 .78rem/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #ddd6fe; }
         .alu-top-item { border-radius: 1rem; padding: 1.1rem 1.2rem; background: rgba(7,10,15,.55); border: 1px solid rgba(148,163,184,.14); transition: border-color .3s ease; }
         .alu-top-badge { display: inline-flex; align-items: center; gap: .5rem; padding: .32rem .8rem; border-radius: 9999px; font: 700 .68rem/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; border: 1px solid; }
@@ -2754,7 +2764,7 @@
             return connectJoey();
         }
         function onWalletConnected(address, type, isAdmin) {
-            connectedAccount = address; walletType = type; currentUserIsAdmin = !!isAdmin; resetMintForm(); statsReportGeo(address);
+            connectedAccount = address; walletType = type; currentUserIsAdmin = !!isAdmin; resetMintForm(); statsReportGeo(address); setTimeout(() => { try { aluAccountChanged(); renderAlAdminShortcut(); } catch (e) {} }, 0);
             if (alchemy.enabled) Promise.all([refreshAlchemyProgress(), refreshAlchemyPending()]).then(renderAlchemy);
             localStorage.setItem('aeterna_wallet', address);
             localStorage.setItem('aeterna_wallet_type', type);
@@ -3078,7 +3088,7 @@
                 wc.client.disconnect({ topic, reason: { code: 6000, message: 'User disconnected' } }).catch(() => {});
             }
             wc.session = null; wc.mode = null; walletType = null;
-            connectedAccount = null; currentUserIsAdmin = false;
+            connectedAccount = null; currentUserIsAdmin = false; setTimeout(() => { try { aluAccountChanged(); renderAlAdminShortcut(); } catch (e) {} }, 0);
             ['aeterna_wallet', 'aeterna_wallet_type', 'aeterna_is_admin', 'aeterna_wc_topic', 'aeterna_joey_mode'].forEach(k => localStorage.removeItem(k));
             document.getElementById('wallet-status').classList.add('hidden');
             document.getElementById('wallet-balances').classList.add('hidden');
@@ -4952,6 +4962,7 @@
                 case 'alu-auth': aluAuthorize(); break;
                 case 'alu-submit': aluSubmit(); break;
                 case 'alu-publish': aluPublish(id); break;
+                case 'alu-top-toggle': aluTopToggle(); break;
                 case 'alu-withdraw': aluWithdraw(id); break;
                 case 'adm-alu-review': admAluReview(id, el.dataset.decision); break;
                 case 'adm-alu-approval': admAluConfig({ approval: !(admAl.data && admAl.data.user && admAl.data.user.approval) }); break;
@@ -6623,10 +6634,19 @@
             renderAlu();
         }
         async function aluLoadMine() {
-            alchemy.u.mine = [];
+            alchemy.u.mine = []; alchemy.u.mineAcct = null;
             if (!connectedAccount) return;
             const acct = connectedAccount;
-            try { const { res, data } = await backendFetch('/api/alchemy/user/mine/' + encodeURIComponent(acct), { retry: false }); if (acct === connectedAccount && res.ok && data.success) alchemy.u.mine = data.recipes || []; } catch (e) { /* sin datos */ }
+            try { const { res, data } = await backendFetch('/api/alchemy/user/mine/' + encodeURIComponent(acct), { retry: false }); if (acct === connectedAccount && res.ok && data.success) { alchemy.u.mine = (data.recipes || []).filter(r => !r.owner || r.owner === acct); alchemy.u.mineAcct = acct; } } catch (e) { /* sin datos */ }
+        }
+        const aluMineList = () => (connectedAccount && alchemy.u.mineAcct === connectedAccount ? alchemy.u.mine || [] : []);
+        function aluAccountChanged() {
+            try {
+                alchemy.u.mine = []; alchemy.u.mineAcct = null; alchemy.u.open = false; alchemy.u.prizeOk = '';
+                alchemy.u.f = { name: '', teaser: '', ings: [], ingsText: '', prize: '', days: 7 };
+                renderAluTop(); renderAlu();
+                if (connectedAccount && alchemy.enabled) aluLoadMine().then(() => renderAlu());
+            } catch (e) { /* Alchemy aún no está inicializado */ }
         }
         const aluHex = s => String(s || '').trim().toUpperCase();
         const aluIssuer = id => { const it = nftIndex.get(id); return it && it.issuer; };
@@ -6790,7 +6810,7 @@
         const aluIsActive = r => !r.withdrawn && !r.winner && !(r.published && r.status === 'ended');
         function aluMineHtml() {
             const u = alchemy.u, price = u.cfg ? u.cfg.priceXrp : 15;
-            const hist = u.mine.filter(r => !aluIsActive(r));
+            const hist = aluMineList().filter(r => !aluIsActive(r));
             if (!hist.length) return '';
             return `<div class="space-y-2.5"><h4 class="text-[10px] font-ui uppercase tracking-[0.18em] text-slate-400">${esc(T('aluMineHist'))}</h4>` + hist.map(r => {
                 const busy = u.busy === 'pub:' + r.id || u.busy === 'cancel:' + r.id;
@@ -6844,12 +6864,12 @@
                 <p class="text-xs text-slate-300 leading-relaxed"><span class="text-obsidian-gold font-semibold">ADMIN</span> · ${esc(T('admAlGoHint'))}</p>
                 <button type="button" data-action="adm-al-new-go" class="flex-shrink-0 inline-flex items-center gap-2 bg-obsidian-gold text-black font-ui font-bold text-sm px-5 py-2.5 rounded-xl shadow-lg shadow-amber-500/20 hover:brightness-110 transition">⚗ ${esc(T('admAlGo'))}</button></div>`;
         }
-        EXTRA_I18N.en = Object.assign(EXTRA_I18N.en || {}, { aluTopTitle: 'Your Alchemy recipes', aluTopCount: '{n} in progress', aluTopApproved: 'Approved', aluTopApprovedMsg: 'Great news: your recipe was approved. Publish it now ({p} XRP) to make it live for everyone.', aluTopPending: 'In review', aluTopPendingMsg: 'Our team is reviewing your recipe. You will see the result here; nothing is charged until it is approved.', aluTopRejectedMsg: 'Your recipe was not approved. You can withdraw it and create a new one.', aluTopLive: 'Live', aluTopLostMsg: 'The prize NFT is no longer available in your wallet, so this recipe cannot be won. Withdraw it and create a new one.', aluStepSent: 'Sent', aluStepApproved: 'Approved', aluStepLive: 'Live', aluMineHist: 'Recipe history', aluDay1: '1 day' });
-        EXTRA_I18N.es = Object.assign(EXTRA_I18N.es || {}, { aluTopTitle: 'Tus recetas de Alchemy', aluTopCount: '{n} en curso', aluTopApproved: 'Aprobada', aluTopApprovedMsg: '¡Buenas noticias! Tu receta fue aprobada. Publícala ahora ({p} XRP) para que quede activa para todos.', aluTopPending: 'En revisión', aluTopPendingMsg: 'Nuestro equipo está revisando tu receta. Verás el resultado aquí; no se cobra nada hasta que se apruebe.', aluTopRejectedMsg: 'Tu receta no fue aprobada. Puedes retirarla y crear una nueva.', aluTopLive: 'Activa', aluTopLostMsg: 'El NFT del premio ya no está en tu billetera, así que nadie puede ganar esta receta. Retírala y crea una nueva.', aluStepSent: 'Enviada', aluStepApproved: 'Aprobada', aluStepLive: 'Publicada', aluMineHist: 'Historial de recetas', aluDay1: '1 día' });
-        EXTRA_I18N.ja = Object.assign(EXTRA_I18N.ja || {}, { aluTopTitle: 'あなたのAlchemyレシピ', aluTopCount: '進行中 {n}件', aluTopApproved: '承認済み', aluTopApprovedMsg: 'レシピが承認されました。今すぐ公開（{p} XRP）すると、全員が参加できるようになります。', aluTopPending: '審査中', aluTopPendingMsg: 'チームがレシピを審査しています。結果はここに表示されます。承認されるまで料金はかかりません。', aluTopRejectedMsg: 'レシピは承認されませんでした。取り下げて新しいレシピを作成できます。', aluTopLive: '公開中', aluTopLostMsg: '賞品のNFTがウォレットにないため、このレシピは達成できません。取り下げて新しいレシピを作成してください。', aluStepSent: '送信済み', aluStepApproved: '承認', aluStepLive: '公開', aluMineHist: 'レシピ履歴' });
-        EXTRA_I18N.ko = Object.assign(EXTRA_I18N.ko || {}, { aluTopTitle: '내 Alchemy 레시피', aluTopCount: '진행 중 {n}개', aluTopApproved: '승인됨', aluTopApprovedMsg: '레시피가 승인되었습니다. 지금 게시하면({p} XRP) 모두에게 공개됩니다.', aluTopPending: '검토 중', aluTopPendingMsg: '팀이 레시피를 검토하고 있습니다. 결과는 여기에 표시되며, 승인 전에는 비용이 청구되지 않습니다.', aluTopRejectedMsg: '레시피가 승인되지 않았습니다. 철회하고 새 레시피를 만들 수 있습니다.', aluTopLive: '공개 중', aluTopLostMsg: '상품 NFT가 더 이상 지갑에 없어 이 레시피는 달성할 수 없습니다. 철회하고 새 레시피를 만드세요.', aluStepSent: '제출', aluStepApproved: '승인', aluStepLive: '게시', aluMineHist: '레시피 기록' });
-        EXTRA_I18N.zh = Object.assign(EXTRA_I18N.zh || {}, { aluTopTitle: '你的 Alchemy 配方', aluTopCount: '{n} 个进行中', aluTopApproved: '已批准', aluTopApprovedMsg: '好消息：你的配方已获批准。立即发布（{p} XRP），所有人即可参与。', aluTopPending: '审核中', aluTopPendingMsg: '我们的团队正在审核你的配方。结果会显示在这里；获批前不会收取任何费用。', aluTopRejectedMsg: '你的配方未获批准。你可以撤回并创建新的配方。', aluTopLive: '进行中', aluTopLostMsg: '奖品 NFT 已不在你的钱包中，此配方无法被完成。请撤回并创建新的配方。', aluStepSent: '已提交', aluStepApproved: '已批准', aluStepLive: '已发布', aluMineHist: '配方历史' });
-        EXTRA_I18N.ru = Object.assign(EXTRA_I18N.ru || {}, { aluTopTitle: 'Ваши рецепты Alchemy', aluTopCount: 'В процессе: {n}', aluTopApproved: 'Одобрен', aluTopApprovedMsg: 'Отличные новости: ваш рецепт одобрен. Опубликуйте его сейчас ({p} XRP), чтобы он стал доступен всем.', aluTopPending: 'На проверке', aluTopPendingMsg: 'Наша команда проверяет ваш рецепт. Результат появится здесь; до одобрения оплата не взимается.', aluTopRejectedMsg: 'Ваш рецепт не одобрен. Вы можете отозвать его и создать новый.', aluTopLive: 'Активен', aluTopLostMsg: 'NFT-приза больше нет в вашем кошельке, поэтому этот рецепт нельзя выиграть. Отзовите его и создайте новый.', aluStepSent: 'Отправлен', aluStepApproved: 'Одобрен', aluStepLive: 'Опубликован', aluMineHist: 'История рецептов' });
+        EXTRA_I18N.en = Object.assign(EXTRA_I18N.en || {}, { aluTopTitle: 'Your Alchemy recipes', aluTopCount: '{n} in progress', aluTopApproved: 'Approved', aluTopApprovedMsg: 'Great news: your recipe was approved. Publish it now ({p} XRP) to make it live for everyone.', aluTopPending: 'In review', aluTopPendingMsg: 'Our team is reviewing your recipe. You will see the result here; nothing is charged until it is approved.', aluTopRejectedMsg: 'Your recipe was not approved. You can withdraw it and create a new one.', aluTopLive: 'Live', aluTopLostMsg: 'The prize NFT is no longer available in your wallet, so this recipe cannot be won. Withdraw it and create a new one.', aluStepSent: 'Sent', aluStepApproved: 'Approved', aluStepLive: 'Live', aluMineHist: 'Recipe history', aluDay1: '1 day', aluTopShow: 'Show', aluTopHide: 'Hide' });
+        EXTRA_I18N.es = Object.assign(EXTRA_I18N.es || {}, { aluTopTitle: 'Tus recetas de Alchemy', aluTopCount: '{n} en curso', aluTopApproved: 'Aprobada', aluTopApprovedMsg: '¡Buenas noticias! Tu receta fue aprobada. Publícala ahora ({p} XRP) para que quede activa para todos.', aluTopPending: 'En revisión', aluTopPendingMsg: 'Nuestro equipo está revisando tu receta. Verás el resultado aquí; no se cobra nada hasta que se apruebe.', aluTopRejectedMsg: 'Tu receta no fue aprobada. Puedes retirarla y crear una nueva.', aluTopLive: 'Activa', aluTopLostMsg: 'El NFT del premio ya no está en tu billetera, así que nadie puede ganar esta receta. Retírala y crea una nueva.', aluStepSent: 'Enviada', aluStepApproved: 'Aprobada', aluStepLive: 'Publicada', aluMineHist: 'Historial de recetas', aluDay1: '1 día', aluTopShow: 'Mostrar', aluTopHide: 'Ocultar' });
+        EXTRA_I18N.ja = Object.assign(EXTRA_I18N.ja || {}, { aluTopTitle: 'あなたのAlchemyレシピ', aluTopCount: '進行中 {n}件', aluTopApproved: '承認済み', aluTopApprovedMsg: 'レシピが承認されました。今すぐ公開（{p} XRP）すると、全員が参加できるようになります。', aluTopPending: '審査中', aluTopPendingMsg: 'チームがレシピを審査しています。結果はここに表示されます。承認されるまで料金はかかりません。', aluTopRejectedMsg: 'レシピは承認されませんでした。取り下げて新しいレシピを作成できます。', aluTopLive: '公開中', aluTopLostMsg: '賞品のNFTがウォレットにないため、このレシピは達成できません。取り下げて新しいレシピを作成してください。', aluStepSent: '送信済み', aluStepApproved: '承認', aluStepLive: '公開', aluMineHist: 'レシピ履歴', aluTopShow: '表示', aluTopHide: '隠す' });
+        EXTRA_I18N.ko = Object.assign(EXTRA_I18N.ko || {}, { aluTopTitle: '내 Alchemy 레시피', aluTopCount: '진행 중 {n}개', aluTopApproved: '승인됨', aluTopApprovedMsg: '레시피가 승인되었습니다. 지금 게시하면({p} XRP) 모두에게 공개됩니다.', aluTopPending: '검토 중', aluTopPendingMsg: '팀이 레시피를 검토하고 있습니다. 결과는 여기에 표시되며, 승인 전에는 비용이 청구되지 않습니다.', aluTopRejectedMsg: '레시피가 승인되지 않았습니다. 철회하고 새 레시피를 만들 수 있습니다.', aluTopLive: '공개 중', aluTopLostMsg: '상품 NFT가 더 이상 지갑에 없어 이 레시피는 달성할 수 없습니다. 철회하고 새 레시피를 만드세요.', aluStepSent: '제출', aluStepApproved: '승인', aluStepLive: '게시', aluMineHist: '레시피 기록', aluTopShow: '보기', aluTopHide: '숨기기' });
+        EXTRA_I18N.zh = Object.assign(EXTRA_I18N.zh || {}, { aluTopTitle: '你的 Alchemy 配方', aluTopCount: '{n} 个进行中', aluTopApproved: '已批准', aluTopApprovedMsg: '好消息：你的配方已获批准。立即发布（{p} XRP），所有人即可参与。', aluTopPending: '审核中', aluTopPendingMsg: '我们的团队正在审核你的配方。结果会显示在这里；获批前不会收取任何费用。', aluTopRejectedMsg: '你的配方未获批准。你可以撤回并创建新的配方。', aluTopLive: '进行中', aluTopLostMsg: '奖品 NFT 已不在你的钱包中，此配方无法被完成。请撤回并创建新的配方。', aluStepSent: '已提交', aluStepApproved: '已批准', aluStepLive: '已发布', aluMineHist: '配方历史', aluTopShow: '显示', aluTopHide: '隐藏' });
+        EXTRA_I18N.ru = Object.assign(EXTRA_I18N.ru || {}, { aluTopTitle: 'Ваши рецепты Alchemy', aluTopCount: 'В процессе: {n}', aluTopApproved: 'Одобрен', aluTopApprovedMsg: 'Отличные новости: ваш рецепт одобрен. Опубликуйте его сейчас ({p} XRP), чтобы он стал доступен всем.', aluTopPending: 'На проверке', aluTopPendingMsg: 'Наша команда проверяет ваш рецепт. Результат появится здесь; до одобрения оплата не взимается.', aluTopRejectedMsg: 'Ваш рецепт не одобрен. Вы можете отозвать его и создать новый.', aluTopLive: 'Активен', aluTopLostMsg: 'NFT-приза больше нет в вашем кошельке, поэтому этот рецепт нельзя выиграть. Отзовите его и создайте новый.', aluStepSent: 'Отправлен', aluStepApproved: 'Одобрен', aluStepLive: 'Опубликован', aluMineHist: 'История рецептов', aluTopShow: 'Показать', aluTopHide: 'Скрыть' });
         function aluTopStep(state, n, label) {     // state: done | current | fail | todo
             const icon = state === 'done' ? '✓' : state === 'fail' ? '✕' : String(n);
             return `<li class="alu-step alu-step-${state}"><span class="alu-step-dot">${icon}</span><span class="alu-step-lbl">${esc(label)}</span></li>`;
@@ -6884,16 +6904,38 @@
                 ${cta || share || withdraw ? `<div class="flex flex-wrap items-center gap-3 pt-4 mt-4 border-t border-white/5">${cta}${share}<span class="flex-1"></span>${withdraw}</div>` : ''}
             </article>`;
         }
+        // Panel plegable: se abre solo cuando hay algo que hacer (aprobada, rechazada, premio perdido) o cuando cambia un estado;
+        // si no, queda como una barra fina con el resumen. La elección del usuario se recuerda por cuenta.
+        const aluTopKey = () => 'aeterna_alu_top_' + (connectedAccount || '');
+        const aluTopPrefs = () => { try { return JSON.parse(localStorage.getItem(aluTopKey()) || '{}') || {}; } catch (e) { return {}; } };
+        const aluTopSave = o => { try { localStorage.setItem(aluTopKey(), JSON.stringify(o)); } catch (e) {} };
+        const aluTopKind = r => r.prizeLost ? 'rose' : r.published ? 'live' : r.review === 'approved' ? 'gold' : r.review === 'rejected' ? 'rose' : 'amber';
+        function aluTopToggle() {
+            const p = aluTopPrefs(); p.collapsed = !p.collapsed; aluTopSave(p); renderAluTop();
+            if (!p.collapsed) { const b = document.getElementById('alu-top'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+        }
         function renderAluTop() {
             const box = document.getElementById('alu-top'); if (!box) return;
-            const u = alchemy.u, act = connectedAccount ? (u.mine || []).filter(aluIsActive) : [];
+            const u = alchemy.u, act = aluMineList().filter(aluIsActive);
             if (!act.length) { box.innerHTML = ''; return; }
             const order = r => (r.review === 'approved' && !r.published && !r.prizeLost) ? 0 : (r.review === 'rejected' || r.prizeLost) ? 1 : !r.published ? 2 : 3;
             act.sort((a, b) => order(a) - order(b));
             const price = u.cfg ? u.cfg.priceXrp : 15;
-            box.innerHTML = `<section class="alu-top">
-                <div class="flex items-center justify-between gap-3 mb-4"><h2 class="alu-top-title"><span aria-hidden="true">⚗</span> ${esc(T('aluTopTitle'))}</h2><span class="text-[11px] text-slate-400 font-ui">${esc(T('aluTopCount', { n: act.length }))}</span></div>
-                <div class="space-y-3">${act.map(r => aluTopItem(r, price)).join('')}</div></section>`;
+            const needs = act.filter(r => order(r) <= 1).length;
+            const sig = act.map(r => r.id + ':' + aluTopKind(r)).sort().join('|');
+            const p = aluTopPrefs();
+            if (p.sig !== sig) { p.collapsed = needs ? false : (p.sig === undefined ? true : !!p.collapsed && !needs); p.sig = sig; aluTopSave(p); }   // algo cambió: se abre si hay que actuar
+            const collapsed = !!p.collapsed;
+            const cnt = {}; act.forEach(r => { const k = aluTopKind(r) === 'rose' ? (r.prizeLost ? 'lost' : 'rej') : aluTopKind(r); cnt[k] = (cnt[k] || 0) + 1; });
+            const LBL = { gold: 'aluTopApproved', amber: 'aluTopPending', live: 'aluTopLive', rej: 'aluRvRejected', lost: 'aluLost' };
+            const TONE = { gold: 'gold', amber: 'amber', live: 'live', rej: 'rose', lost: 'rose' };
+            const chips = ['gold', 'rej', 'lost', 'amber', 'live'].filter(k => cnt[k]).map(k => `<span class="alu-chip alu-tone-${TONE[k]}"><span class="alu-top-dot"></span>${cnt[k]} · ${esc(T(LBL[k]))}</span>`).join('');
+            const btn = `<button type="button" data-action="alu-top-toggle" aria-expanded="${!collapsed}" aria-controls="alu-top-list" class="alu-top-toggle">${esc(T(collapsed ? 'aluTopShow' : 'aluTopHide'))}<span class="alu-chev ${collapsed ? '' : 'rotate-180'}" aria-hidden="true">⌄</span></button>`;
+            box.innerHTML = `<section class="alu-top ${collapsed ? 'alu-top-collapsed' : ''}">
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-2.5 ${collapsed ? '' : 'mb-4'}">
+                    <h2 class="alu-top-title"><span aria-hidden="true">⚗</span> ${esc(T('aluTopTitle'))}</h2>
+                    <div class="flex flex-wrap items-center gap-2 min-w-0 order-last basis-full sm:order-none sm:basis-auto sm:flex-1">${chips}</div>${btn}</div>
+                ${collapsed ? '' : `<div id="alu-top-list" class="space-y-3">${act.map(r => aluTopItem(r, price)).join('')}</div>`}</section>`;
         }
         function renderAlu() {
             renderAluTop();

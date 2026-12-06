@@ -186,10 +186,35 @@
         .al-thumb-ok { position: absolute; right: 1px; bottom: 1px; width: .9rem; height: .9rem; border-radius: 9999px; background: #34d399; color: #04130d; font: 700 .55rem/.9rem ui-sans-serif, system-ui, sans-serif; text-align: center; }
         .al-gsecret { flex-shrink: 0; display: inline-flex; padding: .3rem; border-radius: .8rem; border: 1px solid rgba(167,139,250,.22); }
         .al-mystery.al-mini { width: 2.5rem; height: 2.5rem; }
+        .al-gprize { font-size: 0; flex-shrink: 0; width: 3.1rem; height: 3.1rem; border-radius: .8rem; overflow: hidden; background: #000; border: 1.5px solid rgba(212,175,55,.6); box-shadow: 0 0 14px -2px rgba(212,175,55,.45); transition: transform .15s; }
+        .al-gprize:hover { transform: scale(1.08); }
         .al-mystery.al-mini .al-q { font-size: 1.2rem; }
         .al-flash { animation: alFlash 1.8s ease-out; }
         @keyframes alFlash { 0% { box-shadow: 0 0 0 3px rgba(212,175,55,.75); } 100% { box-shadow: 0 0 0 0 rgba(212,175,55,0); } }
         @media (prefers-reduced-motion: reduce) { .al-gcard:hover, .al-thumb:hover { transform: none; } }
+        /* Revelación del premio */
+        .al-reveal { position: relative; overflow: hidden; border-radius: 1.4rem; padding: 1.6rem; border: 1.5px solid transparent;
+            background: radial-gradient(90% 120% at 15% 30%, rgba(139,92,246,.20), transparent 60%), radial-gradient(80% 100% at 90% 90%, rgba(52,211,153,.14), transparent 60%), linear-gradient(#0b1019, #0b1019) padding-box,
+                        linear-gradient(120deg, #c084fc, #34d399, #d4af37, #a78bfa, #c084fc) border-box;
+            background-size: 100% 100%, 100% 100%, 100% 100%, 300% 300%;
+            box-shadow: 0 25px 60px -30px rgba(139,92,246,.7), 0 0 40px -20px rgba(52,211,153,.5);
+            animation: alRevealIn .7s cubic-bezier(.2,.8,.2,1) both, alRevealBorder 8s ease-in-out infinite alternate; }
+        @media (min-width: 640px) { .al-reveal { padding: 2rem 2.25rem; } }
+        .al-reveal-kicker { font: 700 .8rem/1.2 ui-sans-serif, system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase;
+            background: linear-gradient(90deg, #e9d5ff, #6ee7b7, #fcd34d); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .al-reveal-art { position: relative; width: 13rem; height: 13rem; flex-shrink: 0; border-radius: 1.1rem; overflow: hidden; background: #000; display: flex; align-items: center; justify-content: center;
+            border: 1px solid rgba(212,175,55,.45); box-shadow: 0 0 0 6px rgba(212,175,55,.06), 0 20px 45px -15px rgba(0,0,0,.9), 0 0 50px -10px rgba(167,139,250,.55); transition: transform .3s ease; }
+        .al-reveal-art:hover { transform: scale(1.03); }
+        .al-reveal-art.is-ready > :first-child { animation: alRevealImg 1.2s ease-out both; }
+        @media (min-width: 640px) { .al-reveal-art { width: 15rem; height: 15rem; } }
+        .al-reveal-spark { position: absolute; width: 6px; height: 6px; border-radius: 9999px; background: #fde68a; box-shadow: 0 0 10px 3px rgba(253,230,138,.7); opacity: 0; animation: alSpark 3.2s ease-in-out infinite; pointer-events: none; }
+        .al-reveal-spark.s1 { left: 12%; top: 18%; } .al-reveal-spark.s2 { left: 30%; top: 82%; animation-delay: .8s; background: #c4b5fd; box-shadow: 0 0 10px 3px rgba(196,181,253,.7); }
+        .al-reveal-spark.s3 { right: 18%; top: 22%; animation-delay: 1.6s; background: #6ee7b7; box-shadow: 0 0 10px 3px rgba(110,231,183,.7); } .al-reveal-spark.s4 { right: 8%; bottom: 16%; animation-delay: 2.4s; }
+        @keyframes alRevealIn { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+        @keyframes alRevealBorder { from { background-position: 0 0, 0 0, 0 0, 0% 50%; } to { background-position: 0 0, 0 0, 0 0, 100% 50%; } }
+        @keyframes alRevealImg { from { filter: blur(14px) brightness(1.6); transform: scale(1.12); } to { filter: none; transform: none; } }
+        @keyframes alSpark { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1.2); } }
+        @media (prefers-reduced-motion: reduce) { .al-reveal, .al-reveal-art.is-ready > :first-child, .al-reveal-spark { animation: none; } .al-reveal-spark { opacity: .6; } }
         .al-mystery { width: 4.5rem; height: 4.5rem; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 700; color: #D4AF37; background: radial-gradient(circle at 35% 30%, rgba(212,175,55,.28), rgba(212,175,55,.04) 70%); border: 1px solid rgba(212,175,55,.45); box-shadow: 0 0 28px rgba(212,175,55,.18); animation: alPulse 3.2s ease-in-out infinite; }
         @keyframes alPulse { 0%, 100% { box-shadow: 0 0 18px rgba(212,175,55,.12); transform: scale(1); } 50% { box-shadow: 0 0 34px rgba(212,175,55,.32); transform: scale(1.04); } }
         @media (prefers-reduced-motion: reduce) { .al-mystery { animation: none; } }
@@ -5017,6 +5042,8 @@
                 case 'adm-alu-push': admAluPushTest(); break;
                 case 'al-accept': acceptAlchemyPrize(id, el.dataset.offer, el.dataset.from); break;
                 case 'al-dismiss': alchemy.result = null; renderAlchemy(); break;
+                case 'al-reveal-close': alchemy.reveal = null; renderAlchemy(); break;
+                case 'al-reveal-holdings': alchemy.reveal = null; switchTab('mynfts'); break;
                 case 'adm-al-toggle': adminAlchemyToggle(); break;
                 case 'adm-al-save': adminAlchemySave(); break;
                 case 'adm-al-new': openAdminRecipeForm(false); break;
@@ -6640,9 +6667,9 @@
             if (r.status === 'claimed' && mine && r.prizeNftId) {          // el premio ya existe: el mismo botón que la tarjeta de arriba
                 action = pend
                     ? `<button type="button" data-action="al-accept" data-id="${esc(r.prizeNftId)}" data-offer="${esc(pend.offerIndex)}" data-from="${esc(pend.from || '')}" class="btn-buy px-5 py-3 rounded-xl text-xs font-bold tracking-wide">🎁 ${esc(T('alAccept'))}</button>`
-                    : `<p class="text-xs font-ui text-emerald-300">✓ ${esc(T('alInWallet'))}</p>`;
+                    : `<p class="text-xs font-ui text-emerald-300">✓ ${esc(T('alInWallet'))}</p><button type="button" data-action="details" data-id="${esc(r.prizeNftId)}" class="alu-cta !py-2.5 !text-xs">🎁 ${esc(T('alViewYourPrize'))}</button>`;
             } else if (r.status === 'claimed' && mine && r.community) {
-                action = `<p class="text-xs font-ui text-emerald-300">✓ ${esc(T('alInWallet'))}</p>`;
+                action = `<p class="text-xs font-ui text-emerald-300">✓ ${esc(T('alInWallet'))}</p>${r.prizeNftId ? `<button type="button" data-action="details" data-id="${esc(r.prizeNftId)}" class="alu-cta !py-2.5 !text-xs">🎁 ${esc(T('alViewYourPrize'))}</button>` : ''}`;
             } else if (r.status === 'open') {
                 const busy = alchemy.claiming && alchemy.claimingId === r.id;
                 if (!connectedAccount) action = `<button type="button" onclick="openWalletModal()" class="btn-xaman px-4 py-2.5 rounded-lg text-xs font-semibold">${esc(T('connectBtnLabel'))}</button>`;
@@ -6719,19 +6746,22 @@
             return `<article class="al-gcard ${live ? 'al-live' : r.status === 'upcoming' ? 'al-soon' : ''} relative rounded-2xl border border-obsidian-border bg-obsidian-card/60 p-4 flex flex-col gap-3" data-al-recipe="${esc(r.id)}">
                 <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0"><h3 class="text-[15px] text-white font-medium leading-snug line-clamp-2 break-words" title="${esc(r.name)}">${esc(r.name)}</h3>${alOriginHtml(r)}</div>
+                    ${['claimed', 'ended', 'unavailable'].includes(r.status) ? `<span class="flex-shrink-0 text-[10px] font-ui uppercase tracking-wider border rounded px-2 py-0.5 ${r.status === 'claimed' ? 'text-obsidian-gold border-obsidian-gold/40 bg-obsidian-gold/10' : 'text-slate-300 border-obsidian-border'}">${esc(T(AL_STATUS[r.status]))}</span>` : ''}
                     ${live ? `<span class="al-mini-pill"><span class="al-led" aria-hidden="true"></span>${esc(T('alStOpen'))}</span>` : r.status === 'upcoming' ? `<span class="al-mini-pill al-mini-soon"><span class="al-led al-led-amber" aria-hidden="true"></span>${esc(T('alStUpcoming'))}</span>` : ''}</div>
                 ${cd}
                 <div class="flex items-center gap-2.5">
                     <div class="flex flex-wrap gap-1.5 flex-1 min-w-0">${thumbs}</div>
-                    <span class="al-secret al-gsecret" title="${esc(T('alPrize'))}"><span class="al-mystery al-mini" aria-hidden="true"><span class="al-q">?</span></span></span></div>
+                    ${r.status === 'claimed' && r.prizeNftId ? (() => { const pz = alchemy.items.get(r.prizeNftId) || { nftokenId: r.prizeNftId, title: '', metaLoaded: false }; return `<button type="button" data-action="details" data-id="${esc(r.prizeNftId)}" title="${esc(pz.title || T('alViewPrize'))}" class="al-gprize">${renderCardMedia(pz, 'w-full h-full object-cover')}</button>`; })()
+                      : `<span class="al-secret al-gsecret" title="${esc(T('alPrize'))}"><span class="al-mystery al-mini" aria-hidden="true"><span class="al-q">?</span></span></span>`}</div>
+                    ${r.status === 'claimed' && r.winner ? `<p class="text-[11px] text-slate-400 -mt-1">${esc(T('alWinner', { a: short(r.winner, 6, 4) }))}</p>` : ''}
                 ${connectedAccount && prog && live ? alProgressBar(have, total) : ''}
                 <div class="flex items-center gap-2 mt-auto pt-1">${action}<button type="button" data-action="al-open-detail" data-id="${esc(r.id)}" class="${action ? '' : 'flex-1'} text-xs font-ui font-semibold text-slate-200 border border-obsidian-border hover:border-obsidian-gold/60 hover:text-obsidian-gold rounded-lg px-3 py-2 transition">${esc(T('alDetails'))} →</button></div>
             </article>`;
         }
         // Barra de herramientas (se crea una sola vez para no perder el foco del buscador)
-        function renderAlTools(cur) {
+        function renderAlTools(cur, past = []) {
             const box = document.getElementById('al-tools'); if (!box) return;
-            const show = cur.length > 0;
+            const show = cur.length + past.length > 0;
             box.classList.toggle('hidden', !show);
             if (!show) return;
             if (!box.querySelector('#al-q')) {
@@ -6754,7 +6784,7 @@
             if (!sorts.includes(alView.sort)) alView.sort = 'featured';
             sel.innerHTML = sorts.map(k => `<option value="${k}" ${alView.sort === k ? 'selected' : ''}>${esc(T({ featured: 'alSortFeatured', newest: 'alSortNewest', ending: 'alSortEnding', az: 'alSortAz', progress: 'alSortProgress' }[k]))}</option>`).join('');
             sel.setAttribute('aria-label', T('alSortLbl'));
-            const hasC = cur.some(r => r.community), hasSoon = cur.some(r => r.status === 'upcoming');
+            const hasC = cur.concat(past).some(r => r.community), hasSoon = cur.some(r => r.status === 'upcoming');
             const fl = ['all', 'open'].concat(hasSoon ? ['soon'] : [], hasC ? ['official', 'community'] : []);
             if (!fl.includes(alView.filter)) alView.filter = 'all';
             box.querySelector('#al-filters').innerHTML = fl.map(k => `<button type="button" data-action="al-filter" data-id="${k}" aria-pressed="${alView.filter === k}" class="al-fchip ${alView.filter === k ? 'on' : ''}">${esc(T({ all: 'alFAll', open: 'alFOpen', soon: 'alFSoon', official: 'alFOfficial', community: 'alFCommunity' }[k]))}</button>`).join('');
@@ -6762,24 +6792,66 @@
             box.querySelector('#al-showing').textContent = T('alShowing', { n: alApplyView(cur).length, t: cur.length });
         }
         function alRefreshList() {
-            const box = document.getElementById('al-recipes'); if (!box) return;
-            const pastEl = document.getElementById('al-past');
-            const { cur } = alSplitRecipes();
-            renderAlTools(cur);
-            box.innerHTML = cur.length ? alRecipesListHtml(cur) : emptyBox(T('alNoActive'));
-            if (pastEl && !document.getElementById('al-past-box').contains(pastEl)) document.getElementById('al-past-box').appendChild(pastEl);
-            alTick();
+            renderAlchemy();
             if (alView.flash) {
-                const el = box.querySelector(`[data-al-recipe="${CSS.escape(alView.flash)}"]`); alView.flash = '';
-                if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.add('al-flash'); setTimeout(() => el.classList.remove('al-flash'), 1800); }
+                const el = document.querySelector(`#view-alchemy article[data-al-recipe="${CSS.escape(alView.flash)}"]`); alView.flash = '';
+                if (el) { if (el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.add('al-flash'); setTimeout(() => el.classList.remove('al-flash'), 1800); }
             }
+        }
+        // Recetas anteriores: buscador + Oficial/Comunidad (los filtros "Abiertas/Próximas" no aplican aquí)
+        function alPastListHtml(past) {
+            const keep = alView.filter, f = keep === 'open' || keep === 'soon' ? 'all' : keep;
+            alView.filter = f; const list = alApplyView(past); alView.filter = keep;
+            if (!list.length) return `<p class="text-center text-xs text-slate-500 py-6">${esc(T('alNoMatch'))}</p>`;
+            return alView.mode === 'grid' ? `<div class="al-grid">${list.map(alRecipeCardHtml).join('')}</div>` : `<div class="space-y-6">${list.map(alRecipeHtml).join('')}</div>`;
         }
         function alToolAction(action, id) {
             if (action === 'al-view') { alView.mode = id === 'grid' ? 'grid' : 'list'; alViewSave(); }
             else if (action === 'al-filter') alView.filter = id;
             else if (action === 'al-clear') { alView.filter = 'all'; alView.q = ''; const qi = document.getElementById('al-q'); if (qi) qi.value = ''; }
-            else if (action === 'al-open-detail') { alView.mode = 'list'; alViewSave(); alView.flash = id; }
+            else if (action === 'al-open-detail') { alView.mode = 'list'; alViewSave(); alView.flash = id; if (alSplitRecipes().past.some(r => r.id === id)) alchemy.pastOpen = true; }
             alRefreshList();
+        }
+        EXTRA_I18N.en = Object.assign(EXTRA_I18N.en || {}, { alRvTitle: 'Secret creation unlocked!', alRvSub: 'You completed “{r}”. This is your prize:', alRvView: 'View your prize', alRvHoldings: 'Go to Holdings', alRvToast: 'Your prize has arrived ✨', alRvLoading: 'Revealing your prize…', alRvClose: 'Close', alViewYourPrize: 'View your prize' });
+        EXTRA_I18N.es = Object.assign(EXTRA_I18N.es || {}, { alRvTitle: '¡Creación secreta desbloqueada!', alRvSub: 'Completaste «{r}». Este es tu premio:', alRvView: 'Ver tu premio', alRvHoldings: 'Ir a Holdings', alRvToast: 'Tu premio ha llegado ✨', alRvLoading: 'Revelando tu premio…', alRvClose: 'Cerrar', alViewYourPrize: 'Ver tu premio' });
+        EXTRA_I18N.ja = Object.assign(EXTRA_I18N.ja || {}, { alRvTitle: '秘密の作品を解放しました！', alRvSub: '「{r}」を達成しました。あなたの賞品はこちら：', alRvView: '賞品を見る', alRvHoldings: '保有資産へ', alRvToast: '賞品が届きました ✨', alRvLoading: '賞品を公開中…', alRvClose: '閉じる', alViewYourPrize: '賞品を見る' });
+        EXTRA_I18N.ko = Object.assign(EXTRA_I18N.ko || {}, { alRvTitle: '비밀 작품이 해제되었습니다!', alRvSub: '“{r}”을(를) 완성했습니다. 당신의 상품입니다:', alRvView: '상품 보기', alRvHoldings: '보유 자산으로', alRvToast: '상품이 도착했습니다 ✨', alRvLoading: '상품을 공개하는 중…', alRvClose: '닫기', alViewYourPrize: '상품 보기' });
+        EXTRA_I18N.zh = Object.assign(EXTRA_I18N.zh || {}, { alRvTitle: '秘密作品已解锁！', alRvSub: '你完成了“{r}”。这是你的奖品：', alRvView: '查看你的奖品', alRvHoldings: '前往持有', alRvToast: '你的奖品到了 ✨', alRvLoading: '正在揭晓你的奖品…', alRvClose: '关闭', alViewYourPrize: '查看你的奖品' });
+        EXTRA_I18N.ru = Object.assign(EXTRA_I18N.ru || {}, { alRvTitle: 'Тайное творение открыто!', alRvSub: 'Вы завершили «{r}». Ваш приз:', alRvView: 'Посмотреть приз', alRvHoldings: 'Перейти в Holdings', alRvToast: 'Ваш приз прибыл ✨', alRvLoading: 'Открываем ваш приз…', alRvClose: 'Закрыть', alViewYourPrize: 'Посмотреть приз' });
+        // Tarjeta de revelación del premio
+        async function alReveal(nftId, recipeName) {
+            if (!nftId) return;
+            const id = String(nftId).toUpperCase();
+            alchemy.reveal = { id, name: recipeName || '', ready: false };
+            renderAlchemy();
+            const box = document.getElementById('al-result'); if (box && box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            try {
+                let it = alchemy.items.get(id);
+                if (!it || !it.metaLoaded || !(it.image || it.video)) {
+                    const info = await alWithTimeout(resolveNft(id, [connectedAccount]), 12000);
+                    it = makeItem({ ...(info || { nftokenId: id }), uri: (info && info.uri) || alchemy.uris[id] || (it && it.uri) || undefined, owner: connectedAccount });
+                    await alWithTimeout(loadMetadata(it), 30000);
+                    alchemy.items.set(id, it);
+                }
+            } catch (e) { /* se muestra igualmente */ }
+            if (alchemy.reveal && alchemy.reveal.id === id) { alchemy.reveal.ready = true; renderAlchemy(); }
+        }
+        function alRevealHtml() {
+            const rv = alchemy.reveal, it = alchemy.items.get(rv.id) || nftIndex.get(rv.id) || { nftokenId: rv.id, title: short(rv.id, 8, 6), metaLoaded: false };
+            const media = rv.ready ? renderCardMedia(it, 'w-full h-full object-contain') : '<div class="spinner"></div>';
+            return `<section class="al-reveal" role="status" aria-live="polite">
+                <span class="al-reveal-spark s1" aria-hidden="true"></span><span class="al-reveal-spark s2" aria-hidden="true"></span><span class="al-reveal-spark s3" aria-hidden="true"></span><span class="al-reveal-spark s4" aria-hidden="true"></span>
+                <button type="button" data-action="al-reveal-close" class="absolute top-3 right-3 w-8 h-8 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition" aria-label="${esc(T('alRvClose'))}">✕</button>
+                <div class="flex flex-col md:flex-row items-center gap-6 md:gap-8">
+                    <button type="button" data-action="details" data-id="${esc(rv.id)}" class="al-reveal-art ${rv.ready ? 'is-ready' : ''}" title="${esc(T('alRvView'))}">${media}</button>
+                    <div class="text-center md:text-left space-y-3 min-w-0">
+                        <p class="al-reveal-kicker">✨ ${esc(T('alRvTitle'))}</p>
+                        <p class="text-sm text-slate-300">${esc(rv.name ? T('alRvSub', { r: rv.name }) : T('alRvLoading'))}</p>
+                        <h3 class="text-2xl sm:text-3xl text-white font-light break-words">${esc(rv.ready ? (it.title || short(rv.id, 8, 6)) : T('alRvLoading'))}</h3>
+                        <div class="flex flex-wrap justify-center md:justify-start gap-2.5 pt-1">
+                            <button type="button" data-action="details" data-id="${esc(rv.id)}" class="alu-cta">🎁 ${esc(T('alRvView'))}</button>
+                            <button type="button" data-action="al-reveal-holdings" class="text-sm font-ui font-semibold text-slate-200 border border-obsidian-border hover:border-obsidian-gold/60 hover:text-obsidian-gold rounded-xl px-5 py-3 transition">${esc(T('alRvHoldings'))} →</button>
+                        </div></div></div></section>`;
         }
         function renderAlchemy() {
             const box = document.getElementById('al-recipes'); if (!box) return;
@@ -6787,16 +6859,16 @@
             set('al-badge', T('alBadge')); set('al-title', T('alTitle')); set('al-sub', T('alSub')); set('al-note', T('alNote')); set('al-connect-text', T('alConnect')); set('al-connect-btn', T('connectBtnLabel'));
             document.getElementById('al-connect').classList.toggle('hidden', !!connectedAccount);
             const rs = document.getElementById('al-result'), res = alchemy.result;
-            rs.innerHTML = res ? `<div class="rounded-2xl border border-emerald-500/30 bg-gradient-to-b from-emerald-950/30 to-transparent p-5 sm:p-6 space-y-3">
+            rs.innerHTML = alchemy.reveal ? alRevealHtml() : res ? `<div class="rounded-2xl border border-emerald-500/30 bg-gradient-to-b from-emerald-950/30 to-transparent p-5 sm:p-6 space-y-3">
                 <p class="text-sm text-white font-medium">✅ ${esc(T('alMinted'))}</p>
                 <div class="flex flex-col sm:flex-row gap-2"><button type="button" data-action="al-accept" data-id="${esc(res.nftokenId || '')}" data-offer="${esc(res.offerIndex || '')}" data-from="${esc(res.from || '')}" class="btn-buy px-4 py-2.5 rounded-lg text-xs font-bold">${esc(T('alAccept'))}</button>
                 <button type="button" data-action="al-dismiss" class="bg-obsidian-border hover:bg-slate-800 text-slate-200 px-4 py-2.5 rounded-lg text-xs font-ui transition">${esc(T('cancel'))}</button></div></div>` : '';
             if (alchemy.loading && !alchemy.recipes.length) { box.innerHTML = '<div class="flex justify-center py-12"><div class="spinner"></div></div>'; return; }
             const { cur, past } = alSplitRecipes();
-            renderAlTools(cur);
+            renderAlTools(cur, past);
             box.innerHTML = !alchemy.recipes.length ? emptyBox(T('alNone'))
                 : (cur.length ? alRecipesListHtml(cur) : emptyBox(T('alNoActive')))
-                + (past.length ? `<details id="al-past" ${alchemy.pastOpen ? 'open' : ''} class="rounded-2xl border border-obsidian-border bg-obsidian-card/40 overflow-hidden"><summary class="cursor-pointer select-none px-5 py-4 text-sm font-ui text-slate-200 flex items-center justify-between gap-3 hover:bg-white/5 transition"><span>📜 ${esc(T('alPast'))} <span class="text-slate-500">(${past.length})</span></span><span class="text-obsidian-gold" aria-hidden="true">⌄</span></summary><div class="p-4 sm:p-6 pt-2 space-y-6">${past.map(alRecipeHtml).join('')}</div></details>` : '');
+                + (past.length ? `<details id="al-past" ${alchemy.pastOpen ? 'open' : ''} class="rounded-2xl border border-obsidian-border bg-obsidian-card/40 overflow-hidden"><summary class="cursor-pointer select-none px-5 py-4 text-sm font-ui text-slate-200 flex items-center justify-between gap-3 hover:bg-white/5 transition"><span>📜 ${esc(T('alPast'))} <span class="text-slate-500">(${past.length})</span></span><span class="text-obsidian-gold" aria-hidden="true">⌄</span></summary><div class="p-4 sm:p-6 pt-2 space-y-6">${alPastListHtml(past)}</div></details>` : '');
             const pastBox = document.getElementById('al-past-box'), pastEl = box.querySelector('#al-past');
             if (pastBox) { pastBox.innerHTML = ''; if (pastEl) pastBox.appendChild(pastEl); }
             alTick();
@@ -6823,7 +6895,7 @@
         const aluMineList = () => (connectedAccount && alchemy.u.mineAcct === connectedAccount ? alchemy.u.mine || [] : []);
         function aluAccountChanged() {
             try {
-                alchemy.u.mine = []; alchemy.u.mineAcct = null; alchemy.u.open = false; alchemy.u.prizeOk = '';
+                alchemy.u.mine = []; alchemy.u.mineAcct = null; alchemy.u.open = false; alchemy.u.prizeOk = ''; alchemy.reveal = null;
                 alchemy.u.f = { name: '', teaser: '', ings: [], ingsText: '', prize: '', days: 7 };
                 renderAluTop(); renderAlu();
                 if (connectedAccount && alchemy.enabled) aluLoadMine().then(() => renderAlu());
@@ -6971,7 +7043,8 @@
                     const r = alchemy.recipes.find(x => x.id === recipeId);
                     if (r) { r.status = 'claimed'; r.winner = connectedAccount; r.prizeNftId = claim.nftokenId; r.claimedAt = Date.now(); }
                     if (alchemy.progress[recipeId]) alchemy.progress[recipeId].canClaim = false;
-                    showToast(T('aluDelivered'), 'success');
+                    showToast(T('alRvToast'), 'success');
+                    alReveal(claim.nftokenId || (r && r.prizeNftId), r && r.name);
                 } else if (claim.state === 'unknown') showToast(T('alUnknown'), 'warning');
                 else showToast(claim.error === 'prize' ? T('aluPrizeGone') : T('alFailed'), 'error');
             } catch (e) { reportError(e); }
@@ -7378,7 +7451,13 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
                 await acceptTransfer(it.nftokenId, oi);
                 // solo se da por reclamado si el NFT ya está en la billetera (si se canceló la firma, el botón sigue disponible)
                 const owned = await pollCondition(async () => (await currentOwner(it.nftokenId)) === connectedAccount, 8000);
-                if (owned) { delete alchemy.pending[it.nftokenId]; delete alchemy.pendingLocal[it.nftokenId]; alchemy.result = null; }
+                if (owned) {
+                    delete alchemy.pending[it.nftokenId]; delete alchemy.pendingLocal[it.nftokenId]; alchemy.result = null;
+                    alchemy.items.set(it.nftokenId, it);
+                    const rr = alchemy.recipes.find(x => x.prizeNftId && String(x.prizeNftId).toUpperCase() === it.nftokenId);
+                    showToast(T('alRvToast'), 'success');
+                    alReveal(it.nftokenId, rr && rr.name);
+                }
                 await loadAlchemy();
             } catch (e) { reportError(e); }
         }

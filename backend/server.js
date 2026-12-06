@@ -533,13 +533,26 @@ async function offerExistingPrize(r, destination) {
         return { txHash: result.hash || signed.hash, nftokenId: nftId, offerIndex: offerIndex && String(offerIndex).toUpperCase(), issuer: wallet.classicAddress };
     });
 }
+// Opciones de minteo del premio (solo para premios que se mintean al reclamarse).
+// Por defecto (y en recetas antiguas sin este campo): transferible + solo XRP.
+function prizeFlagsFrom(f, royaltyPct) {
+    const o = f && typeof f === 'object' ? f : {};
+    const b = (v, d) => (v === undefined || v === null ? d : !!v);
+    const flags = { transferable: b(o.transferable, true), onlyXrp: b(o.onlyXrp, true), burnable: b(o.burnable, false), mutable: b(o.mutable, false) };
+    if (Number(royaltyPct) > 0) flags.transferable = true;      // XRPL exige tfTransferable para cobrar TransferFee
+    return flags;
+}
+function prizeMintFlags(p) {
+    const f = prizeFlagsFrom(p.flags, p.royaltyPct);
+    return (f.burnable ? 1 : 0) | (f.onlyXrp ? 2 : 0) | (f.transferable ? 8 : 0) | (f.mutable ? 16 : 0);
+}
 async function mintPrize(r, uri, destination) {
     if (!MINTING_SECRET) throw new Error('MINTING_SECRET no configurada.');
     const wallet = xrpl.Wallet.fromSeed(MINTING_SECRET);
     if (MINTING_ADDRESS && wallet.classicAddress !== MINTING_ADDRESS) throw new Error('MINTING_SECRET no corresponde a MINTING_ADDRESS.');
     const p = r.prize;
     const tx = {
-        TransactionType: 'NFTokenMint', Account: wallet.classicAddress, NFTokenTaxon: p.taxon, Flags: 8 | 2,      // transferible + solo XRP
+        TransactionType: 'NFTokenMint', Account: wallet.classicAddress, NFTokenTaxon: p.taxon, Flags: prizeMintFlags(p),      // opciones elegidas por el admin (por defecto: transferible + solo XRP)
         URI: Buffer.from(uri, 'utf8').toString('hex').toUpperCase(), Amount: '0', Destination: destination,        // oferta de 0 XRP solo para el usuario
         ...(p.royaltyPct > 0 ? { TransferFee: Math.round(p.royaltyPct * 1000) } : {})
     };
@@ -638,7 +651,8 @@ function parseRecipe(body) {
         name: str(p.name, 120, !existingNftId, 'el nombre del premio'), existingNftId, description: str(p.description, 1000, false, 'la descripción del premio'),
         image: normalizeMedia(p.image) || '', video: normalizeMedia(p.video) || '', metadataUri: normalizeMedia(p.metadataUri) || '',
         category: CATEGORIES.includes(p.category) ? p.category : '', collectionName: str(p.collectionName, 80, false, 'el nombre de la colección'),
-        collectionDescription: str(p.collectionDescription, 500, false, 'la descripción de la colección'), attributes, taxon, royaltyPct: Math.round(royaltyPct * 1000) / 1000
+        collectionDescription: str(p.collectionDescription, 500, false, 'la descripción de la colección'), attributes, taxon, royaltyPct: Math.round(royaltyPct * 1000) / 1000,
+        flags: prizeFlagsFrom(p.flags, royaltyPct)
     };
     if (!existingNftId && !prize.image && !prize.metadataUri) throw new HttpError(400, 'Falta la imagen del premio (CID o ipfs://…), una URI de metadatos ya subida o el NFTokenID de un NFT ya minteado.');
     const num = v => (v === null || v === undefined || v === '' ? null : Number(v));
@@ -1160,7 +1174,7 @@ async function verifyWalletProof(account, purpose, proof) {
 
 /* ---------- Salud ---------- */
 app.get('/', (req, res) => res.json({ ok: true, service: 'aeterna-ledger-backend' }));
-const SERVER_VERSION = '2026-12-06-verify1';
+const SERVER_VERSION = '2026-12-06-prizeflags1';
 app.get('/health', (req, res) => res.json({ ok: true, storage: USE_REDIS ? 'redis' : 'file', version: SERVER_VERSION }));
 
 /* ---------- 1. Conectar billetera (SignIn) ---------- */

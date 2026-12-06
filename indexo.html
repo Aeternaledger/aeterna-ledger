@@ -604,6 +604,7 @@
                                 <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="admAlStart"></span><input id="al-f-start" type="datetime-local" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2 text-xs text-white focus:border-obsidian-gold outline-none"></label>
                                 <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="admAlEnd"></span><input id="al-f-end" type="datetime-local" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2 text-xs text-white focus:border-obsidian-gold outline-none"></label>
                             </div>
+                            <div id="al-f-flags" class="space-y-2"><p class="text-[11px] text-slate-300" data-i18n="admAlPFlags"></p><div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"><label class="flex items-start gap-3 cursor-pointer rounded-xl border border-obsidian-border bg-obsidian-dark/50 px-3 py-2.5 hover:border-obsidian-gold/40 transition"><input type="checkbox" id="al-f-ftransfer" class="mt-0.5 accent-yellow-500"><span class="min-w-0"><span class="block text-xs text-slate-100" data-i18n="mintFlagTransferable"></span><span class="block text-[10px] text-slate-400 leading-relaxed" data-i18n="mintFlagTransferableHelp"></span></span></label><label class="flex items-start gap-3 cursor-pointer rounded-xl border border-obsidian-border bg-obsidian-dark/50 px-3 py-2.5 hover:border-obsidian-gold/40 transition"><input type="checkbox" id="al-f-fonlyxrp" class="mt-0.5 accent-yellow-500"><span class="min-w-0"><span class="block text-xs text-slate-100" data-i18n="mintFlagOnlyXrp"></span><span class="block text-[10px] text-slate-400 leading-relaxed" data-i18n="mintFlagOnlyXrpHelp"></span></span></label><label class="flex items-start gap-3 cursor-pointer rounded-xl border border-obsidian-border bg-obsidian-dark/50 px-3 py-2.5 hover:border-obsidian-gold/40 transition"><input type="checkbox" id="al-f-fburn" class="mt-0.5 accent-yellow-500"><span class="min-w-0"><span class="block text-xs text-slate-100" data-i18n="mintFlagBurnable"></span><span class="block text-[10px] text-slate-400 leading-relaxed" data-i18n="mintFlagBurnableHelp"></span></span></label><label class="flex items-start gap-3 cursor-pointer rounded-xl border border-obsidian-border bg-obsidian-dark/50 px-3 py-2.5 hover:border-obsidian-gold/40 transition"><input type="checkbox" id="al-f-fmutable" class="mt-0.5 accent-yellow-500"><span class="min-w-0"><span class="block text-xs text-slate-100" data-i18n="mintFlagMutable"></span><span class="block text-[10px] text-slate-400 leading-relaxed" data-i18n="mintFlagMutableHelp"></span></span></label></div><p id="al-f-flags-note" class="text-[10px] text-slate-500"></p></div>
                             <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="admAlPUri"></span><input id="al-f-puri" spellcheck="false" placeholder="ipfs://bafy..." class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2 text-xs text-white focus:border-obsidian-gold outline-none font-mono"></label>
                             <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer"><input type="checkbox" id="al-f-active" checked class="accent-yellow-500"><span data-i18n="admAlActive"></span></label>
                             <div class="flex flex-wrap gap-2"><button type="button" data-action="adm-al-save" class="btn-buy px-4 py-2.5 rounded-lg text-xs font-bold" data-i18n="admAlSave"></button></div>
@@ -7106,6 +7107,9 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
             g('al-f-pattrs').value = (p.attributes || []).map(a => `${a.trait_type}: ${a.value}`).join('\n');
             g('al-f-ptaxon').value = p.taxon != null ? p.taxon : 100; g('al-f-proy').value = p.royaltyPct != null ? p.royaltyPct : 5; g('al-f-puri').value = p.metadataUri || '';
             g('al-f-start').value = r ? toLocalInput(r.start) : ''; g('al-f-end').value = r ? toLocalInput(r.end) : ''; g('al-f-active').checked = r ? !!r.active : true;
+            const pf = Object.assign({ transferable: true, onlyXrp: true, burnable: false, mutable: false }, p.flags || {});
+            g('al-f-ftransfer').checked = !!pf.transferable; g('al-f-fonlyxrp').checked = !!pf.onlyXrp; g('al-f-fburn').checked = !!pf.burnable; g('al-f-fmutable').checked = !!pf.mutable;
+            alPrizeFlagsSync();
             g('adm-al-form-wrap').open = true;
             if (alIng.mode === 'grid') setAlIngMode('grid'); else renderAlIngPicker();
         }
@@ -7193,6 +7197,24 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
             if (loading) alIng.timer = setTimeout(renderAlIngPicker, 1500);
         }
         document.addEventListener('input', e => { if (e.target && e.target.id === 'al-f-ings' && alIng.mode === 'grid') renderAlIngPicker(); });
+        EXTRA_I18N.en = Object.assign(EXTRA_I18N.en || {}, { admAlPFlags: 'Mint options of the prize (used only when the prize is minted at claim time)', admAlPFlagsRoy: 'With a royalty the NFT must be transferable.', admAlPFlagsFixed: 'This recipe uses an already minted NFT: its options are already fixed on the ledger.' });
+        EXTRA_I18N.es = Object.assign(EXTRA_I18N.es || {}, { admAlPFlags: 'Opciones de minteo del premio (solo se usan si el premio se mintea al reclamarse)', admAlPFlagsRoy: 'Con regalía el NFT debe ser transferible.', admAlPFlagsFixed: 'Esta receta usa un NFT ya minteado: sus opciones ya están fijadas en el ledger.' });
+        EXTRA_I18N.ja = Object.assign(EXTRA_I18N.ja || {}, { admAlPFlags: '賞品のミントオプション（受け取り時にミントされる場合のみ使用）', admAlPFlagsRoy: 'ロイヤリティを設定する場合、NFTは譲渡可能である必要があります。', admAlPFlagsFixed: 'このレシピはミント済みのNFTを使用します。オプションはすでにレジャー上で固定されています。' });
+        EXTRA_I18N.ko = Object.assign(EXTRA_I18N.ko || {}, { admAlPFlags: '상품 민팅 옵션(수령 시 민팅되는 경우에만 사용)', admAlPFlagsRoy: '로열티가 있으면 NFT는 양도 가능해야 합니다.', admAlPFlagsFixed: '이 레시피는 이미 민팅된 NFT를 사용합니다. 옵션은 이미 원장에 고정되어 있습니다.' });
+        EXTRA_I18N.zh = Object.assign(EXTRA_I18N.zh || {}, { admAlPFlags: '奖品的铸造选项（仅在领取时铸造奖品时使用）', admAlPFlagsRoy: '设置版税时，NFT 必须可转让。', admAlPFlagsFixed: '此配方使用已铸造的 NFT：其选项已在账本上固定。' });
+        EXTRA_I18N.ru = Object.assign(EXTRA_I18N.ru || {}, { admAlPFlags: 'Параметры чеканки приза (используются, только если приз чеканится при получении)', admAlPFlagsRoy: 'С роялти NFT должен быть передаваемым.', admAlPFlagsFixed: 'В этом рецепте используется уже отчеканенный NFT: его параметры уже зафиксированы в леджере.' });
+        // Regalía > 0 obliga a "Transferible"; con un NFT ya minteado las opciones no aplican
+        function alPrizeFlagsSync() {
+            const g = x => document.getElementById(x), roy = g('al-f-proy'), tr = g('al-f-ftransfer'), box = g('al-f-flags'), note = g('al-f-flags-note');
+            if (!roy || !tr || !box) return;
+            const existing = !!(g('al-f-pexisting').value || '').trim(), needT = Number(roy.value) > 0;
+            if (needT) tr.checked = true;
+            tr.disabled = needT || existing;
+            ['al-f-fonlyxrp', 'al-f-fburn', 'al-f-fmutable'].forEach(id => { g(id).disabled = existing; });
+            box.classList.toggle('opacity-50', existing);
+            note.textContent = existing ? T('admAlPFlagsFixed') : (needT ? T('admAlPFlagsRoy') : '');
+        }
+        document.addEventListener('input', e => { if (e.target && (e.target.id === 'al-f-proy' || e.target.id === 'al-f-pexisting')) alPrizeFlagsSync(); });
         function openAdminRecipeForm(fromAlchemy) {
             if (fromAlchemy) switchTab('admin');
             const go = () => {
@@ -7209,7 +7231,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
             const attrs = v('al-f-pattrs').split(/\r?\n/).map(l => { const i = l.indexOf(':'); return i > 0 ? { trait_type: l.slice(0, i).trim(), value: l.slice(i + 1).trim() } : null; }).filter(Boolean);
             const dt = x => { const s = v(x); return s ? new Date(s).getTime() : null; };
             return { id: admAl.editing || undefined, name: v('al-f-name'), teaser: v('al-f-teaser'), ingredients: lines(v('al-f-ings')), active: document.getElementById('al-f-active').checked, start: dt('al-f-start'), end: dt('al-f-end'),
-                prize: { existingNftId: v('al-f-pexisting').trim(), name: v('al-f-pname'), description: v('al-f-pdesc'), image: v('al-f-pimage'), video: v('al-f-pvideo'), category: v('al-f-pcat'), collectionName: v('al-f-pcoll'), collectionDescription: v('al-f-pcolldesc'), attributes: attrs, taxon: v('al-f-ptaxon'), royaltyPct: v('al-f-proy'), metadataUri: v('al-f-puri') } };
+                prize: { flags: { transferable: document.getElementById('al-f-ftransfer').checked, onlyXrp: document.getElementById('al-f-fonlyxrp').checked, burnable: document.getElementById('al-f-fburn').checked, mutable: document.getElementById('al-f-fmutable').checked }, existingNftId: v('al-f-pexisting').trim(), name: v('al-f-pname'), description: v('al-f-pdesc'), image: v('al-f-pimage'), video: v('al-f-pvideo'), category: v('al-f-pcat'), collectionName: v('al-f-pcoll'), collectionDescription: v('al-f-pcolldesc'), attributes: attrs, taxon: v('al-f-ptaxon'), royaltyPct: v('al-f-proy'), metadataUri: v('al-f-puri') } };
         }
         async function adminAlchemySave() {
             try {

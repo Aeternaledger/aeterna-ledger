@@ -145,6 +145,51 @@
         .alu-step-fail .alu-step-lbl { color: #fda4af; }
         @keyframes alStepPulse { 0%, 100% { box-shadow: 0 0 0 3px rgba(212,175,55,.12), 0 0 10px rgba(212,175,55,.35); } 50% { box-shadow: 0 0 0 6px rgba(212,175,55,.06), 0 0 18px rgba(212,175,55,.6); } }
         @media (prefers-reduced-motion: reduce) { .alu-top-dot, .alu-step-current .alu-step-dot { animation: none; } }
+        /* Alchemy: barra de búsqueda / filtros / vista */
+        .al-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .75rem; padding: .7rem; border-radius: 1rem; border: 1px solid #1E293B; background: linear-gradient(180deg, rgba(13,19,31,.85), rgba(10,14,22,.85)); }
+        .al-search { position: relative; flex: 1 1 14rem; min-width: 12rem; max-width: 22rem; }
+        .al-search > span { position: absolute; left: .75rem; top: 50%; transform: translateY(-52%); color: #64748b; font-size: 1rem; pointer-events: none; }
+        .al-search input { width: 100%; background: #070A0F; border: 1px solid #1E293B; border-radius: .7rem; padding: .55rem .8rem .55rem 2rem; font-size: .8rem; color: #f1f5f9; outline: none; transition: border-color .2s; }
+        .al-search input:focus { border-color: rgba(212,175,55,.6); }
+        .al-filters { display: flex; flex-wrap: wrap; gap: .35rem; }
+        .al-fchip { padding: .42rem .8rem; border-radius: 9999px; font: 600 .72rem/1 ui-sans-serif, system-ui, sans-serif; color: #cbd5e1; border: 1px solid #1E293B; background: rgba(7,10,15,.6); transition: all .2s; }
+        .al-fchip:hover { border-color: rgba(212,175,55,.45); color: #fff; }
+        .al-fchip.on { color: #111; background: #D4AF37; border-color: #D4AF37; }
+        .al-select { background: #070A0F; border: 1px solid #1E293B; border-radius: .7rem; padding: .5rem .7rem; font-size: .75rem; color: #e2e8f0; outline: none; }
+        .al-select:focus { border-color: rgba(212,175,55,.6); }
+        .al-viewtog { display: inline-flex; border: 1px solid #1E293B; border-radius: .7rem; padding: .15rem; background: #070A0F; }
+        .al-viewtog button { width: 2.1rem; height: 1.9rem; display: inline-flex; align-items: center; justify-content: center; border-radius: .5rem; color: #94a3b8; transition: all .2s; }
+        .al-viewtog button svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+        .al-viewtog button.on { background: rgba(212,175,55,.16); color: #D4AF37; }
+        .al-viewtog button:hover { color: #fff; }
+        /* Cuadrícula de recetas */
+        .al-grid { display: grid; gap: 1rem; grid-template-columns: repeat(1, minmax(0, 1fr)); }
+        @media (min-width: 640px) { .al-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (min-width: 1024px) { .al-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        .al-gcard { transition: transform .2s ease, box-shadow .2s ease; }
+        .al-gcard:hover { transform: translateY(-3px); }
+        .al-mini-pill { flex-shrink: 0; display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .6rem; border-radius: 9999px; font: 700 .62rem/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase;
+            color: #6ee7b7; border: 1px solid rgba(52,211,153,.4); background: rgba(16,185,129,.1); }
+        .al-mini-pill .al-led { width: .45rem; height: .45rem; }
+        .al-mini-soon { color: #fcd34d; border-color: rgba(212,175,55,.4); background: rgba(212,175,55,.08); }
+        .al-gcd { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .45rem .7rem; border-radius: .7rem; border: 1px solid rgba(212,175,55,.2); background: rgba(255,255,255,.025); }
+        .al-gcd .al-cd-title { font-size: .58rem; }
+        .al-gcd-t { font: 600 .9rem/1 ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #f8fafc; letter-spacing: .03em; }
+        .al-gcd.al-cd-urgent { border-color: rgba(251,113,133,.35); }
+        .al-gcd.al-cd-urgent .al-gcd-t, .al-gcd.al-cd-urgent .al-cd-title { color: #fda4af; }
+        .al-thumb { font-size: 0; position: relative; width: 2.6rem; height: 2.6rem; border-radius: .55rem; overflow: hidden; background: #000; border: 1.5px solid #1E293B; flex-shrink: 0; transition: transform .15s; }
+        .al-thumb:hover { transform: scale(1.08); z-index: 1; }
+        .al-thumb-have { border-color: #34d399; box-shadow: 0 0 8px rgba(52,211,153,.35); }
+        .al-thumb-miss { border-color: rgba(251,113,133,.45); }
+        .al-thumb-miss > :not(.al-thumb-ok) { opacity: .7; }
+        .al-thumb-used { border-color: rgba(251,191,36,.5); }
+        .al-thumb-ok { position: absolute; right: 1px; bottom: 1px; width: .9rem; height: .9rem; border-radius: 9999px; background: #34d399; color: #04130d; font: 700 .55rem/.9rem ui-sans-serif, system-ui, sans-serif; text-align: center; }
+        .al-gsecret { flex-shrink: 0; display: inline-flex; padding: .3rem; border-radius: .8rem; border: 1px solid rgba(167,139,250,.22); }
+        .al-mystery.al-mini { width: 2.5rem; height: 2.5rem; }
+        .al-mystery.al-mini .al-q { font-size: 1.2rem; }
+        .al-flash { animation: alFlash 1.8s ease-out; }
+        @keyframes alFlash { 0% { box-shadow: 0 0 0 3px rgba(212,175,55,.75); } 100% { box-shadow: 0 0 0 0 rgba(212,175,55,0); } }
+        @media (prefers-reduced-motion: reduce) { .al-gcard:hover, .al-thumb:hover { transform: none; } }
         .al-mystery { width: 4.5rem; height: 4.5rem; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 700; color: #D4AF37; background: radial-gradient(circle at 35% 30%, rgba(212,175,55,.28), rgba(212,175,55,.04) 70%); border: 1px solid rgba(212,175,55,.45); box-shadow: 0 0 28px rgba(212,175,55,.18); animation: alPulse 3.2s ease-in-out infinite; }
         @keyframes alPulse { 0%, 100% { box-shadow: 0 0 18px rgba(212,175,55,.12); transform: scale(1); } 50% { box-shadow: 0 0 34px rgba(212,175,55,.32); transform: scale(1.04); } }
         @media (prefers-reduced-motion: reduce) { .al-mystery { animation: none; } }
@@ -616,6 +661,7 @@
             </div>
             <div id="al-result"></div>
             <div id="alu-top" class="empty:hidden"></div>
+            <div id="al-tools" class="hidden"></div>
             <div id="al-recipes" class="space-y-6"></div>
             <div id="al-admin-shortcut" class="empty:hidden"></div>
             <div id="alu-box" class="empty:hidden"></div>
@@ -4949,6 +4995,7 @@
                 case 'goto-mint': switchTab('mint'); break;
                 case 'retry-media': retryMedia(id); break;
                 case 'al-claim': claimAlchemy(id); break;
+                case 'al-view': case 'al-filter': case 'al-clear': case 'al-open-detail': alToolAction(action, id); break;
                 case 'share-nft': shareNft(id); break;
                 case 'share-coll': shareCollection(id); break;
                 case 'share-recipe': shareRecipe(id); break;
@@ -6601,6 +6648,125 @@
                     <div class="space-y-2"><h4 class="text-[10px] font-ui uppercase tracking-[0.18em] text-slate-400">${esc(T('alPrize'))}</h4>${alPrizeHtml(r)}</div></div>
                 ${action ? `<div class="flex flex-wrap items-center gap-3 pt-1">${action}</div>` : ''}</article>`;
         }
+        EXTRA_I18N.en = Object.assign(EXTRA_I18N.en || {}, { alSearch: 'Search recipes…', alSortFeatured: 'Featured', alSortNewest: 'Newest', alSortEnding: 'Closing soon', alSortAz: 'Name A–Z', alSortProgress: 'Closest to complete', alFAll: 'All', alFOpen: 'Open', alFSoon: 'Coming soon', alFOfficial: 'Official', alFCommunity: 'Community', alViewList: 'List', alViewGrid: 'Grid', alShowing: '{n} of {t} recipes', alNoMatch: 'No recipes match your search.', alClear: 'Clear filters', alDetails: 'View recipe', alSortLbl: 'Sort' });
+        EXTRA_I18N.es = Object.assign(EXTRA_I18N.es || {}, { alSearch: 'Buscar recetas…', alSortFeatured: 'Destacadas', alSortNewest: 'Más recientes', alSortEnding: 'Cierran pronto', alSortAz: 'Nombre A–Z', alSortProgress: 'Más cerca de completar', alFAll: 'Todas', alFOpen: 'Abiertas', alFSoon: 'Próximas', alFOfficial: 'Oficiales', alFCommunity: 'Comunidad', alViewList: 'Lista', alViewGrid: 'Cuadrícula', alShowing: '{n} de {t} recetas', alNoMatch: 'Ninguna receta coincide con tu búsqueda.', alClear: 'Quitar filtros', alDetails: 'Ver receta', alSortLbl: 'Ordenar' });
+        EXTRA_I18N.ja = Object.assign(EXTRA_I18N.ja || {}, { alSearch: 'レシピを検索…', alSortFeatured: 'おすすめ', alSortNewest: '新しい順', alSortEnding: 'まもなく終了', alSortAz: '名前 A–Z', alSortProgress: '完成に近い順', alFAll: 'すべて', alFOpen: '公開中', alFSoon: '近日公開', alFOfficial: '公式', alFCommunity: 'コミュニティ', alViewList: 'リスト', alViewGrid: 'グリッド', alShowing: '{t}件中 {n}件', alNoMatch: '一致するレシピがありません。', alClear: 'フィルターを解除', alDetails: 'レシピを見る', alSortLbl: '並べ替え' });
+        EXTRA_I18N.ko = Object.assign(EXTRA_I18N.ko || {}, { alSearch: '레시피 검색…', alSortFeatured: '추천', alSortNewest: '최신순', alSortEnding: '곧 마감', alSortAz: '이름 A–Z', alSortProgress: '완성에 가까운 순', alFAll: '전체', alFOpen: '진행 중', alFSoon: '오픈 예정', alFOfficial: '공식', alFCommunity: '커뮤니티', alViewList: '목록', alViewGrid: '그리드', alShowing: '{t}개 중 {n}개', alNoMatch: '검색과 일치하는 레시피가 없습니다.', alClear: '필터 지우기', alDetails: '레시피 보기', alSortLbl: '정렬' });
+        EXTRA_I18N.zh = Object.assign(EXTRA_I18N.zh || {}, { alSearch: '搜索配方…', alSortFeatured: '精选', alSortNewest: '最新', alSortEnding: '即将结束', alSortAz: '名称 A–Z', alSortProgress: '最接近完成', alFAll: '全部', alFOpen: '进行中', alFSoon: '即将开放', alFOfficial: '官方', alFCommunity: '社区', alViewList: '列表', alViewGrid: '网格', alShowing: '{t} 个配方中的 {n} 个', alNoMatch: '没有符合搜索的配方。', alClear: '清除筛选', alDetails: '查看配方', alSortLbl: '排序' });
+        EXTRA_I18N.ru = Object.assign(EXTRA_I18N.ru || {}, { alSearch: 'Поиск рецептов…', alSortFeatured: 'Рекомендуемые', alSortNewest: 'Новые', alSortEnding: 'Скоро закроются', alSortAz: 'Название А–Я', alSortProgress: 'Ближе к завершению', alFAll: 'Все', alFOpen: 'Открытые', alFSoon: 'Скоро', alFOfficial: 'Официальные', alFCommunity: 'Сообщество', alViewList: 'Список', alViewGrid: 'Сетка', alShowing: '{n} из {t} рецептов', alNoMatch: 'Нет рецептов по вашему запросу.', alClear: 'Сбросить фильтры', alDetails: 'Открыть рецепт', alSortLbl: 'Сортировка' });
+        var alView = (() => { let p = {}; try { p = JSON.parse(localStorage.getItem('aeterna_al_view') || '{}') || {}; } catch (e) {} return { mode: p.mode === 'grid' ? 'grid' : 'list', sort: p.sort || 'featured', filter: 'all', q: '', flash: '' }; })();
+        const alViewSave = () => { try { localStorage.setItem('aeterna_al_view', JSON.stringify({ mode: alView.mode, sort: alView.sort })); } catch (e) {} };
+        function alApplyView(cur) {
+            const q = alView.q.trim().toLowerCase();
+            let list = cur.filter(r => {
+                if (alView.filter === 'open' && r.status !== 'open') return false;
+                if (alView.filter === 'soon' && r.status !== 'upcoming') return false;
+                if (alView.filter === 'official' && r.community) return false;
+                if (alView.filter === 'community' && !r.community) return false;
+                if (!q) return true;
+                const ingNames = r.ingredients.map(id => ((alchemy.items.get(id) || {}).title || '')).join(' ');
+                return [r.name, r.teaser, r.owner, ingNames].some(v => v && String(v).toLowerCase().includes(q));
+            });
+            const prog = r => { const p = alchemy.progress[r.id]; return p && r.ingredients.length ? p.have.length / r.ingredients.length : 0; };
+            const endKey = r => r.status === 'open' && r.end ? r.end : r.status === 'upcoming' && r.start ? 9e15 + r.start : 9.9e15;
+            const by = {
+                newest: (a, b) => (b.createdAt || 0) - (a.createdAt || 0),
+                ending: (a, b) => endKey(a) - endKey(b),
+                az: (a, b) => String(a.name || '').localeCompare(String(b.name || ''), getCurrentLang(), { sensitivity: 'base', numeric: true }),
+                progress: (a, b) => prog(b) - prog(a) || endKey(a) - endKey(b)
+            }[alView.sort];
+            if (by) list = list.slice().sort(by);
+            return list;
+        }
+        function alRecipesListHtml(cur) {
+            const list = alApplyView(cur);
+            if (!list.length) return `<div class="text-center py-10 border border-dashed border-obsidian-border rounded-2xl space-y-3"><p class="text-slate-400 text-sm">${esc(T('alNoMatch'))}</p><button type="button" data-action="al-clear" class="text-xs font-ui text-obsidian-gold hover:underline">${esc(T('alClear'))}</button></div>`;
+            return alView.mode === 'grid' ? `<div class="al-grid">${list.map(alRecipeCardHtml).join('')}</div>` : list.map(alRecipeHtml).join('');
+        }
+        // Tarjeta compacta para la vista en cuadrícula
+        function alRecipeCardHtml(r) {
+            const prog = alchemy.progress[r.id], total = r.ingredients.length, have = prog ? prog.have.length : 0;
+            const live = r.status === 'open';
+            const thumbs = r.ingredients.map(id => {
+                const it = alchemy.items.get(id) || { nftokenId: id, title: short(id, 8, 6), metaLoaded: false };
+                const st = connectedAccount && prog ? (prog.used.includes(id) ? 'used' : prog.have.includes(id) ? 'have' : 'miss') : '';
+                return `<button type="button" data-action="details" data-id="${esc(id)}" title="${esc(it.title || id)}" class="al-thumb ${st ? 'al-thumb-' + st : ''}">${renderCardMedia(it, 'w-full h-full object-cover')}${st === 'have' ? '<span class="al-thumb-ok">✓</span>' : ''}</button>`;
+            }).join('');
+            let cd = '';
+            const upcoming = r.status === 'upcoming' && r.start, closing = live && r.end;
+            if (upcoming || closing) {
+                const target = upcoming ? r.start : r.end;
+                cd = `<div class="al-gcd" data-al-cd="${esc(r.id)}" data-target="${target}" data-kind="${upcoming ? 'open' : 'close'}"><span class="al-cd-title">${esc(T(upcoming ? 'alOpensIn' : 'alClosesIn'))}</span>
+                    <span class="al-gcd-t"><span data-cd="d">0</span>d <span data-cd="h">00</span>:<span data-cd="m">00</span>:<span data-cd="s">00</span></span></div>`;
+            }
+            let action = '';
+            const busy = alchemy.claiming && alchemy.claimingId === r.id;
+            if (live && connectedAccount && prog && prog.canClaim) action = `<button type="button" data-action="al-claim" data-id="${esc(r.id)}" ${alchemy.claiming ? 'disabled' : ''} class="btn-buy flex-1 px-3 py-2 rounded-lg text-xs font-bold">${busy ? '…' : '⚗ ' + esc(T('alClaim'))}</button>`;
+            return `<article class="al-gcard ${live ? 'al-live' : r.status === 'upcoming' ? 'al-soon' : ''} relative rounded-2xl border border-obsidian-border bg-obsidian-card/60 p-4 flex flex-col gap-3" data-al-recipe="${esc(r.id)}">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0"><h3 class="text-[15px] text-white font-medium leading-snug line-clamp-2 break-words" title="${esc(r.name)}">${esc(r.name)}</h3>${alOriginHtml(r)}</div>
+                    ${live ? `<span class="al-mini-pill"><span class="al-led" aria-hidden="true"></span>${esc(T('alStOpen'))}</span>` : r.status === 'upcoming' ? `<span class="al-mini-pill al-mini-soon"><span class="al-led al-led-amber" aria-hidden="true"></span>${esc(T('alStUpcoming'))}</span>` : ''}</div>
+                ${cd}
+                <div class="flex items-center gap-2.5">
+                    <div class="flex flex-wrap gap-1.5 flex-1 min-w-0">${thumbs}</div>
+                    <span class="al-secret al-gsecret" title="${esc(T('alPrize'))}"><span class="al-mystery al-mini" aria-hidden="true"><span class="al-q">?</span></span></span></div>
+                ${connectedAccount && prog && live ? alProgressBar(have, total) : ''}
+                <div class="flex items-center gap-2 mt-auto pt-1">${action}<button type="button" data-action="al-open-detail" data-id="${esc(r.id)}" class="${action ? '' : 'flex-1'} text-xs font-ui font-semibold text-slate-200 border border-obsidian-border hover:border-obsidian-gold/60 hover:text-obsidian-gold rounded-lg px-3 py-2 transition">${esc(T('alDetails'))} →</button></div>
+            </article>`;
+        }
+        // Barra de herramientas (se crea una sola vez para no perder el foco del buscador)
+        function renderAlTools(cur) {
+            const box = document.getElementById('al-tools'); if (!box) return;
+            const show = cur.length > 1;
+            box.classList.toggle('hidden', !show);
+            if (!show) return;
+            if (!box.querySelector('#al-q')) {
+                box.innerHTML = `<div class="al-tools">
+                    <div class="al-search"><span aria-hidden="true">⌕</span><input id="al-q" type="search" autocomplete="off" spellcheck="false"></div>
+                    <div class="al-filters" id="al-filters" role="group"></div>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <label class="sr-only" for="al-sort" id="al-sort-lbl"></label><select id="al-sort" class="al-select"></select>
+                        <div class="al-viewtog" role="group"><button type="button" data-action="al-view" data-id="list" id="al-v-list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><button type="button" data-action="al-view" data-id="grid" id="al-v-grid"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button></div>
+                    </div></div>
+                    <p id="al-showing" class="text-[11px] text-slate-500 font-ui mt-2 px-1"></p>`;
+                const qi = box.querySelector('#al-q');
+                qi.value = alView.q;
+                qi.addEventListener('input', () => { alView.q = qi.value; alRefreshList(); });
+                box.querySelector('#al-sort').addEventListener('change', e => { alView.sort = e.target.value; alViewSave(); alRefreshList(); });
+            }
+            const qi = box.querySelector('#al-q'); qi.placeholder = T('alSearch'); qi.setAttribute('aria-label', T('alSearch'));
+            box.querySelector('#al-sort-lbl').textContent = T('alSortLbl');
+            const sel = box.querySelector('#al-sort'), sorts = ['featured', 'newest', 'ending', 'az'].concat(connectedAccount ? ['progress'] : []);
+            if (!sorts.includes(alView.sort)) alView.sort = 'featured';
+            sel.innerHTML = sorts.map(k => `<option value="${k}" ${alView.sort === k ? 'selected' : ''}>${esc(T({ featured: 'alSortFeatured', newest: 'alSortNewest', ending: 'alSortEnding', az: 'alSortAz', progress: 'alSortProgress' }[k]))}</option>`).join('');
+            sel.setAttribute('aria-label', T('alSortLbl'));
+            const hasC = cur.some(r => r.community), hasSoon = cur.some(r => r.status === 'upcoming');
+            const fl = ['all', 'open'].concat(hasSoon ? ['soon'] : [], hasC ? ['official', 'community'] : []);
+            if (!fl.includes(alView.filter)) alView.filter = 'all';
+            box.querySelector('#al-filters').innerHTML = fl.map(k => `<button type="button" data-action="al-filter" data-id="${k}" aria-pressed="${alView.filter === k}" class="al-fchip ${alView.filter === k ? 'on' : ''}">${esc(T({ all: 'alFAll', open: 'alFOpen', soon: 'alFSoon', official: 'alFOfficial', community: 'alFCommunity' }[k]))}</button>`).join('');
+            [['list', 'alViewList'], ['grid', 'alViewGrid']].forEach(([m, k]) => { const b = box.querySelector('#al-v-' + m); b.title = T(k); b.setAttribute('aria-label', T(k)); b.setAttribute('aria-pressed', alView.mode === m); b.classList.toggle('on', alView.mode === m); });
+            box.querySelector('#al-showing').textContent = T('alShowing', { n: alApplyView(cur).length, t: cur.length });
+        }
+        function alRefreshList() {
+            const box = document.getElementById('al-recipes'); if (!box) return;
+            const pastEl = document.getElementById('al-past');
+            const { cur } = alSplitRecipes();
+            renderAlTools(cur);
+            box.innerHTML = cur.length ? alRecipesListHtml(cur) : emptyBox(T('alNoActive'));
+            if (pastEl && !document.getElementById('al-past-box').contains(pastEl)) document.getElementById('al-past-box').appendChild(pastEl);
+            alTick();
+            if (alView.flash) {
+                const el = box.querySelector(`[data-al-recipe="${CSS.escape(alView.flash)}"]`); alView.flash = '';
+                if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.add('al-flash'); setTimeout(() => el.classList.remove('al-flash'), 1800); }
+            }
+        }
+        function alToolAction(action, id) {
+            if (action === 'al-view') { alView.mode = id === 'grid' ? 'grid' : 'list'; alViewSave(); }
+            else if (action === 'al-filter') alView.filter = id;
+            else if (action === 'al-clear') { alView.filter = 'all'; alView.q = ''; const qi = document.getElementById('al-q'); if (qi) qi.value = ''; }
+            else if (action === 'al-open-detail') { alView.mode = 'list'; alViewSave(); alView.flash = id; }
+            alRefreshList();
+        }
         function renderAlchemy() {
             const box = document.getElementById('al-recipes'); if (!box) return;
             const set = (id, txt) => { const e = document.getElementById(id); if (e) e.textContent = txt; };
@@ -6613,8 +6779,9 @@
                 <button type="button" data-action="al-dismiss" class="bg-obsidian-border hover:bg-slate-800 text-slate-200 px-4 py-2.5 rounded-lg text-xs font-ui transition">${esc(T('cancel'))}</button></div></div>` : '';
             if (alchemy.loading && !alchemy.recipes.length) { box.innerHTML = '<div class="flex justify-center py-12"><div class="spinner"></div></div>'; return; }
             const { cur, past } = alSplitRecipes();
+            renderAlTools(cur);
             box.innerHTML = !alchemy.recipes.length ? emptyBox(T('alNone'))
-                : (cur.length ? cur.map(alRecipeHtml).join('') : emptyBox(T('alNoActive')))
+                : (cur.length ? alRecipesListHtml(cur) : emptyBox(T('alNoActive')))
                 + (past.length ? `<details id="al-past" ${alchemy.pastOpen ? 'open' : ''} class="rounded-2xl border border-obsidian-border bg-obsidian-card/40 overflow-hidden"><summary class="cursor-pointer select-none px-5 py-4 text-sm font-ui text-slate-200 flex items-center justify-between gap-3 hover:bg-white/5 transition"><span>📜 ${esc(T('alPast'))} <span class="text-slate-500">(${past.length})</span></span><span class="text-obsidian-gold" aria-hidden="true">⌄</span></summary><div class="p-4 sm:p-6 pt-2 space-y-6">${past.map(alRecipeHtml).join('')}</div></details>` : '');
             const pastBox = document.getElementById('al-past-box'), pastEl = box.querySelector('#al-past');
             if (pastBox) { pastBox.innerHTML = ''; if (pastEl) pastBox.appendChild(pastEl); }

@@ -2137,8 +2137,8 @@
         }
         function finalizeCategory(it) { it.category = Registry.category(it.nftokenId) || normalizeCategory(it.rawCategory); }
         function loadMetadata(it) {
-            if (it.metaPromise && !it.metaRetry) return it.metaPromise;
-            it.metaRetry = false;
+            if (it.metaPromise && !it.metaRetry && it.metaUriUsed === (it.uri || '')) return it.metaPromise;   // si llegó una URI nueva, se vuelve a leer
+            it.metaRetry = false; it.metaUriUsed = it.uri || '';
             it.metaPromise = (async () => {
                 const cached = metaStore[it.nftokenId];
                 if (cached && cached.uri === it.uri) { applyMetadata(it, cached.meta); it.metaFailed = false; it.metaMissing = false; }
@@ -6508,28 +6508,42 @@
                 else if (!alchemy.pending[id]) alchemy.pending[id] = { offerIndex: v.offerIndex, from: v.from };
             }
         }
+        const alWithTimeout = (p, ms) => Promise.race([Promise.resolve(p).catch(() => null), new Promise(r => setTimeout(() => r(null), ms))]);
         async function loadAlchemy() {
-            if (alchemy.loading) return;
-            alchemy.loading = true; renderAlchemy();
+            if (alchemy.loading) { alchemy.reloadAgain = true; return; }       // se repetirá al terminar la carga en curso
+            alchemy.loading = true; alchemy.reloadAgain = false; renderAlchemy();
             try {
                 await loadAlchemyConfig();
                 if (alchemy.enabled) aluLoad();
                 if (alchemy.enabled) {
                     await Promise.all([refreshAlchemyProgress(), refreshAlchemyPending()]);   // primero: URIs de los ingredientes del usuario (no dependen de nft_info) y premios pendientes de reclamar
                     const ids = [...new Set(alchemy.recipes.flatMap(r => r.ingredients.concat(r.prizeNftId ? [r.prizeNftId] : [])))];
+                    const prizeIds = new Set(alchemy.recipes.map(r => r.prizeNftId).filter(Boolean));
+                    // Premios con URI conocida: se muestran de inmediato, sin esperar a la cola
+                    prizeIds.forEach(id => {
+                        const uri = alchemy.uris[id]; if (!uri) return;
+                        const it = makeItem({ nftokenId: id, uri });
+                        alchemy.items.set(id, it);
+                        alWithTimeout(loadMetadata(it), 45000).then(() => renderAlchemy());
+                    });
                     await pool(ids, async id => {
                         let info = null;
                         for (let i = 0; i < 3 && !info; i++) {   // los nodos públicos a veces fallan un instante: se reintenta
-                            info = await resolveNft(id, [connectedAccount]).catch(() => null);
+                            info = await alWithTimeout(resolveNft(id, [connectedAccount]), 12000);
                             if (!info && i < 2) await sleep(alchemy.retryMs * (i + 1));
                         }
                         const it = makeItem({ ...(info || { nftokenId: id }), uri: (info && info.uri) || alchemy.uris[id] || undefined });
-                        await enrichOffers(it).catch(() => {});
-                        await loadMetadata(it);
+                        if (!alchemy.items.has(id)) alchemy.items.set(id, it);
+                        await alWithTimeout(enrichOffers(it), 12000);
+                        await alWithTimeout(loadMetadata(it), 30000);
+                        if (!it.metaLoaded) { it.metaLoaded = true; it.metaFailed = true; it.metaRetry = true; loadMetadata(it).then(() => renderAlchemy()); }   // no se queda girando: sigue cargando en segundo plano
                         alchemy.items.set(id, it);
                     }, 3, () => renderAlchemy());
                 }
-            } finally { alchemy.loading = false; alchemy.loadedAt = Date.now(); renderAlchemy(); }
+            } finally {
+                alchemy.loading = false; alchemy.loadedAt = Date.now(); renderAlchemy();
+                if (alchemy.reloadAgain) { alchemy.reloadAgain = false; setTimeout(loadAlchemy, 300); }
+            }
         }
         // Tras comprar o aceptar un NFT: se actualiza el progreso sin recargar la página (hasta ver el NFT en la billetera)
         async function alchemyAfterTrade(id) {

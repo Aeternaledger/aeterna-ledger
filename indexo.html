@@ -97,6 +97,44 @@
         @keyframes alIriRing { 0% { background-position: 0 0, 0 0, 0% 50%; } 100% { background-position: 0 0, 0 0, 100% 50%; } }
         @keyframes alIriGlow { 0% { box-shadow: 0 0 22px rgba(167,139,250,.25); } 100% { box-shadow: 0 0 26px rgba(52,211,153,.25); } }
         @media (prefers-reduced-motion: reduce) { .al-secret .al-mystery, .al-mystery .al-q { animation: none; } }
+        /* Panel "Tus recetas de Alchemy" (arriba, bajo el banner) */
+        .alu-top { position: relative; border-radius: 1.25rem; padding: 1.25rem; border: 1px solid rgba(167,139,250,.28); overflow: hidden;
+            background: radial-gradient(110% 120% at 0% 0%, rgba(139,92,246,.16), transparent 55%), radial-gradient(90% 100% at 100% 100%, rgba(212,175,55,.10), transparent 60%), linear-gradient(180deg, #0f1424, #0a0e18);
+            box-shadow: 0 20px 50px -28px rgba(139,92,246,.55); }
+        .alu-top::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 2px; background: linear-gradient(90deg, transparent, #a78bfa 25%, #d4af37 75%, transparent); }
+        @media (min-width: 640px) { .alu-top { padding: 1.5rem 1.75rem; } }
+        .alu-top-title { font: 600 .78rem/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #ddd6fe; }
+        .alu-top-item { border-radius: 1rem; padding: 1.1rem 1.2rem; background: rgba(7,10,15,.55); border: 1px solid rgba(148,163,184,.14); transition: border-color .3s ease; }
+        .alu-top-badge { display: inline-flex; align-items: center; gap: .5rem; padding: .32rem .8rem; border-radius: 9999px; font: 700 .68rem/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; border: 1px solid; }
+        .alu-top-dot { width: .5rem; height: .5rem; border-radius: 9999px; background: currentColor; box-shadow: 0 0 8px currentColor; }
+        .alu-tone-gold { border-color: rgba(212,175,55,.55); background: linear-gradient(135deg, rgba(212,175,55,.12), rgba(7,10,15,.6) 55%); box-shadow: 0 0 0 1px rgba(212,175,55,.12), 0 14px 40px -22px rgba(212,175,55,.6); }
+        .alu-tone-gold .alu-top-badge { color: #fcd34d; border-color: rgba(212,175,55,.5); background: rgba(212,175,55,.12); }
+        .alu-tone-gold .alu-top-dot { animation: alLed 1.6s ease-in-out infinite; }
+        .alu-tone-amber .alu-top-badge { color: #fcd34d; border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.08); }
+        .alu-tone-amber .alu-top-dot { animation: alLed 2.4s ease-in-out infinite; }
+        .alu-tone-live { border-color: rgba(52,211,153,.35); }
+        .alu-tone-live .alu-top-badge { color: #6ee7b7; border-color: rgba(52,211,153,.45); background: rgba(16,185,129,.12); }
+        .alu-tone-live .alu-top-dot { animation: alLed 1.6s ease-in-out infinite; }
+        .alu-tone-rose { border-color: rgba(251,113,133,.35); }
+        .alu-tone-rose .alu-top-badge { color: #fda4af; border-color: rgba(251,113,133,.4); background: rgba(244,63,94,.1); }
+        .alu-cta { display: inline-flex; align-items: center; gap: .55rem; padding: .75rem 1.4rem; border-radius: .85rem; font: 700 .85rem/1 ui-sans-serif, system-ui, sans-serif; color: #111;
+            background: linear-gradient(180deg, #f3d77a, #d4af37); box-shadow: 0 10px 26px -10px rgba(212,175,55,.8), inset 0 1px 0 rgba(255,255,255,.45); transition: transform .15s ease, filter .15s ease; }
+        .alu-cta:hover { filter: brightness(1.07); transform: translateY(-1px); }
+        .alu-steps { display: flex; align-items: flex-start; flex-shrink: 0; counter-reset: s; }
+        .alu-step { position: relative; display: flex; flex-direction: column; align-items: center; gap: .4rem; width: 5.2rem; text-align: center; }
+        .alu-step + .alu-step::before { content: ""; position: absolute; top: .85rem; right: 50%; width: 100%; height: 2px; background: rgba(148,163,184,.2); z-index: 0; }
+        .alu-step-done + .alu-step::before, .alu-step-done + .alu-step-done::before { background: linear-gradient(90deg, #34d399, #34d399); }
+        .alu-step-dot { position: relative; z-index: 1; width: 1.75rem; height: 1.75rem; border-radius: 9999px; display: flex; align-items: center; justify-content: center;
+            font: 700 .72rem/1 ui-sans-serif, system-ui, sans-serif; border: 1.5px solid rgba(148,163,184,.3); color: #64748b; background: #0b1019; }
+        .alu-step-lbl { font-size: .62rem; letter-spacing: .08em; text-transform: uppercase; color: #64748b; line-height: 1.2; }
+        .alu-step-done .alu-step-dot { border-color: #34d399; color: #04130d; background: #34d399; box-shadow: 0 0 10px rgba(52,211,153,.5); }
+        .alu-step-done .alu-step-lbl { color: #a7f3d0; }
+        .alu-step-current .alu-step-dot { border-color: #d4af37; color: #fcd34d; box-shadow: 0 0 0 4px rgba(212,175,55,.15), 0 0 14px rgba(212,175,55,.45); animation: alStepPulse 2s ease-in-out infinite; }
+        .alu-step-current .alu-step-lbl { color: #fcd34d; font-weight: 600; }
+        .alu-step-fail .alu-step-dot { border-color: #fb7185; color: #fff; background: #e11d48; }
+        .alu-step-fail .alu-step-lbl { color: #fda4af; }
+        @keyframes alStepPulse { 0%, 100% { box-shadow: 0 0 0 3px rgba(212,175,55,.12), 0 0 10px rgba(212,175,55,.35); } 50% { box-shadow: 0 0 0 6px rgba(212,175,55,.06), 0 0 18px rgba(212,175,55,.6); } }
+        @media (prefers-reduced-motion: reduce) { .alu-top-dot, .alu-step-current .alu-step-dot { animation: none; } }
         .al-mystery { width: 4.5rem; height: 4.5rem; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 700; color: #D4AF37; background: radial-gradient(circle at 35% 30%, rgba(212,175,55,.28), rgba(212,175,55,.04) 70%); border: 1px solid rgba(212,175,55,.45); box-shadow: 0 0 28px rgba(212,175,55,.18); animation: alPulse 3.2s ease-in-out infinite; }
         @keyframes alPulse { 0%, 100% { box-shadow: 0 0 18px rgba(212,175,55,.12); transform: scale(1); } 50% { box-shadow: 0 0 34px rgba(212,175,55,.32); transform: scale(1.04); } }
         @media (prefers-reduced-motion: reduce) { .al-mystery { animation: none; } }
@@ -567,6 +605,7 @@
                 <button type="button" onclick="openWalletModal()" id="al-connect-btn" class="btn-xaman px-5 py-2.5 rounded-lg text-xs font-semibold"></button>
             </div>
             <div id="al-result"></div>
+            <div id="alu-top" class="empty:hidden"></div>
             <div id="al-recipes" class="space-y-6"></div>
             <div id="al-admin-shortcut" class="empty:hidden"></div>
             <div id="alu-box" class="empty:hidden"></div>
@@ -6748,10 +6787,12 @@
             if (r.review === 'rejected') return chip('text-rose-300 border-rose-500/40', T('aluRvRejected'));
             return chip('text-amber-200 border-amber-500/40 bg-amber-950/20', T('aluRvPending'));
         }
+        const aluIsActive = r => !r.withdrawn && !r.winner && !(r.published && r.status === 'ended');
         function aluMineHtml() {
             const u = alchemy.u, price = u.cfg ? u.cfg.priceXrp : 15;
-            if (!u.mine.length) return '';
-            return `<div class="space-y-2.5"><h4 class="text-[10px] font-ui uppercase tracking-[0.18em] text-slate-400">${esc(T('aluMine'))}</h4>` + u.mine.map(r => {
+            const hist = u.mine.filter(r => !aluIsActive(r));
+            if (!hist.length) return '';
+            return `<div class="space-y-2.5"><h4 class="text-[10px] font-ui uppercase tracking-[0.18em] text-slate-400">${esc(T('aluMineHist'))}</h4>` + hist.map(r => {
                 const busy = u.busy === 'pub:' + r.id || u.busy === 'cancel:' + r.id;
                 const canPublish = r.review === 'approved' && !r.published && !r.withdrawn && !r.prizeLost;
                 const canWithdraw = !r.withdrawn && !r.winner && !(r.published && r.status === 'ended');
@@ -6803,7 +6844,59 @@
                 <p class="text-xs text-slate-300 leading-relaxed"><span class="text-obsidian-gold font-semibold">ADMIN</span> · ${esc(T('admAlGoHint'))}</p>
                 <button type="button" data-action="adm-al-new-go" class="flex-shrink-0 inline-flex items-center gap-2 bg-obsidian-gold text-black font-ui font-bold text-sm px-5 py-2.5 rounded-xl shadow-lg shadow-amber-500/20 hover:brightness-110 transition">⚗ ${esc(T('admAlGo'))}</button></div>`;
         }
+        EXTRA_I18N.en = Object.assign(EXTRA_I18N.en || {}, { aluTopTitle: 'Your Alchemy recipes', aluTopCount: '{n} in progress', aluTopApproved: 'Approved', aluTopApprovedMsg: 'Great news: your recipe was approved. Publish it now ({p} XRP) to make it live for everyone.', aluTopPending: 'In review', aluTopPendingMsg: 'Our team is reviewing your recipe. You will see the result here; nothing is charged until it is approved.', aluTopRejectedMsg: 'Your recipe was not approved. You can withdraw it and create a new one.', aluTopLive: 'Live', aluTopLostMsg: 'The prize NFT is no longer available in your wallet, so this recipe cannot be won. Withdraw it and create a new one.', aluStepSent: 'Sent', aluStepApproved: 'Approved', aluStepLive: 'Live', aluMineHist: 'Recipe history', aluDay1: '1 day' });
+        EXTRA_I18N.es = Object.assign(EXTRA_I18N.es || {}, { aluTopTitle: 'Tus recetas de Alchemy', aluTopCount: '{n} en curso', aluTopApproved: 'Aprobada', aluTopApprovedMsg: '¡Buenas noticias! Tu receta fue aprobada. Publícala ahora ({p} XRP) para que quede activa para todos.', aluTopPending: 'En revisión', aluTopPendingMsg: 'Nuestro equipo está revisando tu receta. Verás el resultado aquí; no se cobra nada hasta que se apruebe.', aluTopRejectedMsg: 'Tu receta no fue aprobada. Puedes retirarla y crear una nueva.', aluTopLive: 'Activa', aluTopLostMsg: 'El NFT del premio ya no está en tu billetera, así que nadie puede ganar esta receta. Retírala y crea una nueva.', aluStepSent: 'Enviada', aluStepApproved: 'Aprobada', aluStepLive: 'Publicada', aluMineHist: 'Historial de recetas', aluDay1: '1 día' });
+        EXTRA_I18N.ja = Object.assign(EXTRA_I18N.ja || {}, { aluTopTitle: 'あなたのAlchemyレシピ', aluTopCount: '進行中 {n}件', aluTopApproved: '承認済み', aluTopApprovedMsg: 'レシピが承認されました。今すぐ公開（{p} XRP）すると、全員が参加できるようになります。', aluTopPending: '審査中', aluTopPendingMsg: 'チームがレシピを審査しています。結果はここに表示されます。承認されるまで料金はかかりません。', aluTopRejectedMsg: 'レシピは承認されませんでした。取り下げて新しいレシピを作成できます。', aluTopLive: '公開中', aluTopLostMsg: '賞品のNFTがウォレットにないため、このレシピは達成できません。取り下げて新しいレシピを作成してください。', aluStepSent: '送信済み', aluStepApproved: '承認', aluStepLive: '公開', aluMineHist: 'レシピ履歴' });
+        EXTRA_I18N.ko = Object.assign(EXTRA_I18N.ko || {}, { aluTopTitle: '내 Alchemy 레시피', aluTopCount: '진행 중 {n}개', aluTopApproved: '승인됨', aluTopApprovedMsg: '레시피가 승인되었습니다. 지금 게시하면({p} XRP) 모두에게 공개됩니다.', aluTopPending: '검토 중', aluTopPendingMsg: '팀이 레시피를 검토하고 있습니다. 결과는 여기에 표시되며, 승인 전에는 비용이 청구되지 않습니다.', aluTopRejectedMsg: '레시피가 승인되지 않았습니다. 철회하고 새 레시피를 만들 수 있습니다.', aluTopLive: '공개 중', aluTopLostMsg: '상품 NFT가 더 이상 지갑에 없어 이 레시피는 달성할 수 없습니다. 철회하고 새 레시피를 만드세요.', aluStepSent: '제출', aluStepApproved: '승인', aluStepLive: '게시', aluMineHist: '레시피 기록' });
+        EXTRA_I18N.zh = Object.assign(EXTRA_I18N.zh || {}, { aluTopTitle: '你的 Alchemy 配方', aluTopCount: '{n} 个进行中', aluTopApproved: '已批准', aluTopApprovedMsg: '好消息：你的配方已获批准。立即发布（{p} XRP），所有人即可参与。', aluTopPending: '审核中', aluTopPendingMsg: '我们的团队正在审核你的配方。结果会显示在这里；获批前不会收取任何费用。', aluTopRejectedMsg: '你的配方未获批准。你可以撤回并创建新的配方。', aluTopLive: '进行中', aluTopLostMsg: '奖品 NFT 已不在你的钱包中，此配方无法被完成。请撤回并创建新的配方。', aluStepSent: '已提交', aluStepApproved: '已批准', aluStepLive: '已发布', aluMineHist: '配方历史' });
+        EXTRA_I18N.ru = Object.assign(EXTRA_I18N.ru || {}, { aluTopTitle: 'Ваши рецепты Alchemy', aluTopCount: 'В процессе: {n}', aluTopApproved: 'Одобрен', aluTopApprovedMsg: 'Отличные новости: ваш рецепт одобрен. Опубликуйте его сейчас ({p} XRP), чтобы он стал доступен всем.', aluTopPending: 'На проверке', aluTopPendingMsg: 'Наша команда проверяет ваш рецепт. Результат появится здесь; до одобрения оплата не взимается.', aluTopRejectedMsg: 'Ваш рецепт не одобрен. Вы можете отозвать его и создать новый.', aluTopLive: 'Активен', aluTopLostMsg: 'NFT-приза больше нет в вашем кошельке, поэтому этот рецепт нельзя выиграть. Отзовите его и создайте новый.', aluStepSent: 'Отправлен', aluStepApproved: 'Одобрен', aluStepLive: 'Опубликован', aluMineHist: 'История рецептов' });
+        function aluTopStep(state, n, label) {     // state: done | current | fail | todo
+            const icon = state === 'done' ? '✓' : state === 'fail' ? '✕' : String(n);
+            return `<li class="alu-step alu-step-${state}"><span class="alu-step-dot">${icon}</span><span class="alu-step-lbl">${esc(label)}</span></li>`;
+        }
+        function aluTopItem(r, price) {
+            const u = alchemy.u, busy = u.busy === 'pub:' + r.id || u.busy === 'cancel:' + r.id;
+            const live = r.published && !r.prizeLost, approved = r.review === 'approved' && !r.published && !r.prizeLost;
+            const rejected = r.review === 'rejected', lost = !!r.prizeLost;
+            const tone = lost || rejected ? 'rose' : live ? 'live' : approved ? 'gold' : 'amber';
+            const s1 = 'done', s2 = rejected ? 'fail' : (approved || live || r.review === 'approved') ? 'done' : 'current', s3 = live ? 'done' : approved ? 'current' : 'todo';
+            let head, msg, cta = '';
+            if (lost) { head = T('aluLost'); msg = T('aluTopLostMsg'); }
+            else if (live) { head = T('aluTopLive'); msg = T('aluLive', { d: new Date(r.end).toLocaleDateString(getCurrentLang(), { dateStyle: 'medium' }) }); }
+            else if (approved) {
+                head = T('aluTopApproved'); msg = T('aluTopApprovedMsg', { p: price });
+                cta = `<button type="button" data-action="alu-publish" data-id="${esc(r.id)}" ${busy ? 'disabled' : ''} class="alu-cta ${busy ? 'opacity-60 cursor-wait' : ''}">${busy ? '<span class="spinner" style="width:14px;height:14px;border-width:2px"></span>' : '🚀'} ${esc(T('aluPublish', { p: price }))}</button>`;
+            }
+            else if (rejected) { head = T('aluRvRejected'); msg = r.reviewNote ? r.reviewNote : T('aluTopRejectedMsg'); }
+            else { head = T('aluTopPending'); msg = T('aluTopPendingMsg'); }
+            const withdraw = !r.winner ? `<button type="button" data-action="alu-withdraw" data-id="${esc(r.id)}" ${busy ? 'disabled' : ''} class="text-xs font-ui text-slate-400 hover:text-rose-200 underline-offset-4 hover:underline transition">${esc(T('aluWithdraw'))}</button>` : '';
+            const share = live ? shareTriggerHtml('share-recipe', r.id, 'text-xs px-3 py-2') : '';
+            return `<article class="alu-top-item alu-tone-${tone}">
+                <div class="flex flex-col md:flex-row md:items-center gap-4 md:gap-6">
+                    <div class="min-w-0 flex-1 space-y-2">
+                        <div class="flex flex-wrap items-center gap-2.5"><span class="alu-top-badge"><span class="alu-top-dot"></span>${esc(head)}</span>
+                            <span class="text-[10px] text-slate-500 font-ui">${esc(T('admAlIngCount', { n: r.ingredients.length }))} · ${esc(r.days === 1 && T('aluDay1') !== 'aluDay1' ? T('aluDay1') : T('aluDaysN', { n: r.days }))}</span></div>
+                        <h3 class="text-lg sm:text-xl text-white font-medium break-words">${esc(r.name)}</h3>
+                        <p class="text-sm ${rejected || lost ? 'text-rose-200/90' : 'text-slate-300'} leading-relaxed">${esc(msg)}</p>
+                    </div>
+                    <ol class="alu-steps">${aluTopStep(s1, 1, T('aluStepSent'))}${aluTopStep(s2, 2, T(rejected ? 'aluRvRejected' : 'aluStepApproved'))}${aluTopStep(s3, 3, T('aluStepLive'))}</ol>
+                </div>
+                ${cta || share || withdraw ? `<div class="flex flex-wrap items-center gap-3 pt-4 mt-4 border-t border-white/5">${cta}${share}<span class="flex-1"></span>${withdraw}</div>` : ''}
+            </article>`;
+        }
+        function renderAluTop() {
+            const box = document.getElementById('alu-top'); if (!box) return;
+            const u = alchemy.u, act = connectedAccount ? (u.mine || []).filter(aluIsActive) : [];
+            if (!act.length) { box.innerHTML = ''; return; }
+            const order = r => (r.review === 'approved' && !r.published && !r.prizeLost) ? 0 : (r.review === 'rejected' || r.prizeLost) ? 1 : !r.published ? 2 : 3;
+            act.sort((a, b) => order(a) - order(b));
+            const price = u.cfg ? u.cfg.priceXrp : 15;
+            box.innerHTML = `<section class="alu-top">
+                <div class="flex items-center justify-between gap-3 mb-4"><h2 class="alu-top-title"><span aria-hidden="true">⚗</span> ${esc(T('aluTopTitle'))}</h2><span class="text-[11px] text-slate-400 font-ui">${esc(T('aluTopCount', { n: act.length }))}</span></div>
+                <div class="space-y-3">${act.map(r => aluTopItem(r, price)).join('')}</div></section>`;
+        }
         function renderAlu() {
+            renderAluTop();
             renderAlAdminShortcut();
             const box = document.getElementById('alu-box'); if (!box) return;
             const u = alchemy.u, cfg = u.cfg;

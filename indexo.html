@@ -500,6 +500,7 @@
                 <button type="button" onclick="openWalletModal()" id="al-connect-btn" class="btn-xaman px-5 py-2.5 rounded-lg text-xs font-semibold"></button>
             </div>
             <div id="al-result"></div>
+            <div id="al-admin-shortcut" class="empty:hidden"></div>
             <div id="alu-box" class="empty:hidden"></div>
             <div id="al-recipes" class="space-y-6"></div>
             <p id="al-note" class="text-[11px] text-slate-500 text-center leading-relaxed"></p>
@@ -564,11 +565,9 @@
                         <button type="button" id="adm-al-toggle" data-action="adm-al-toggle" class="px-4 py-2 rounded-lg text-xs font-bold tracking-wide transition bg-obsidian-border text-slate-300">OFF</button>
                     </div>
                     <div id="adm-al-warn" class="space-y-1.5"></div>
-                    <div class="flex items-center justify-between gap-2"><h4 class="text-xs font-mono uppercase tracking-wider text-slate-400" data-i18n="admAlRecipes"></h4><button type="button" data-action="adm-al-new" class="text-[11px] font-mono text-obsidian-gold hover:underline" data-i18n="admAlNew"></button></div>
-                    <div id="adm-al-list" class="space-y-2.5"></div>
-                    <div id="adm-alu" class="space-y-3"></div>
-                    <details id="adm-al-form-wrap" class="rounded-xl border border-obsidian-border bg-obsidian-dark/50 px-3.5 py-3">
-                        <summary id="adm-al-form-title" class="cursor-pointer text-xs text-slate-200 font-mono"></summary>
+                    <div class="flex flex-wrap items-center justify-between gap-3"><h4 class="text-xs font-mono uppercase tracking-wider text-slate-400" data-i18n="admAlRecipes"></h4><button type="button" data-action="adm-al-new" class="inline-flex items-center gap-2 bg-obsidian-gold text-black font-ui font-bold text-sm px-5 py-2.5 rounded-xl shadow-lg shadow-amber-500/20 hover:brightness-110 transition">⚗ <span data-i18n="admAlNew"></span></button></div>
+                    <details id="adm-al-form-wrap" class="rounded-xl border border-obsidian-gold/40 bg-obsidian-dark/60 px-3.5 py-3 scroll-mt-28">
+                        <summary id="adm-al-form-title" class="cursor-pointer text-sm text-obsidian-gold font-ui font-semibold"></summary>
                         <div class="pt-4 space-y-3">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="admAlName"></span><input id="al-f-name" maxlength="80" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2 text-xs text-white focus:border-obsidian-gold outline-none"></label>
@@ -602,6 +601,8 @@
                             <div class="flex flex-wrap gap-2"><button type="button" data-action="adm-al-save" class="btn-buy px-4 py-2.5 rounded-lg text-xs font-bold" data-i18n="admAlSave"></button></div>
                         </div>
                     </details>
+                    <div id="adm-al-list" class="space-y-2.5"></div>
+                    <div id="adm-alu" class="space-y-3"></div>
                     <pre id="adm-al-test-out" class="hidden text-[10px] font-mono text-slate-300 bg-black/40 border border-obsidian-border rounded-xl p-3 overflow-x-auto max-h-72 whitespace-pre-wrap break-words"></pre>
                     <div id="adm-al-claims"></div>
                 </div>
@@ -4732,6 +4733,7 @@
             }
             currentTab = tab;
             if (tab !== 'collection' && /^#collection=/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+            if (tab === 'alchemy') renderAlAdminShortcut();
             if (tab === 'store') loadStore();
             else if (tab === 'market') loadMarket();
             else if (tab === 'mynfts') loadHoldings();
@@ -4843,7 +4845,8 @@
                 case 'al-dismiss': alchemy.result = null; renderAlchemy(); break;
                 case 'adm-al-toggle': adminAlchemyToggle(); break;
                 case 'adm-al-save': adminAlchemySave(); break;
-                case 'adm-al-new': adminAlchemyForm(null); break;
+                case 'adm-al-new': openAdminRecipeForm(false); break;
+                case 'adm-al-new-go': openAdminRecipeForm(true); break;
                 case 'adm-al-edit': adminAlchemyForm(id); break;
                 case 'adm-al-delete': adminAlchemyDelete(id); break;
                 case 'adm-al-test': adminAlchemyTest(id); break;
@@ -6699,7 +6702,15 @@
                     <button type="button" data-action="alu-auth" ${u.busy ? 'disabled' : ''} class="${authed ? 'border border-emerald-500/40 text-emerald-300 bg-emerald-950/30' : 'btn-xaman'} px-4 py-2.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-2">${u.busy === 'auth' ? '<span class="spinner" style="width:14px;height:14px;border-width:2px"></span>' : ''}${esc(authed ? T('aluStep1Done') : T('aluStep1'))}</button>
                     <button type="button" data-action="alu-submit" ${u.busy || !authed ? 'disabled' : ''} class="btn-buy px-4 py-2.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-2 ${!authed ? 'opacity-50 cursor-not-allowed' : ''}">${u.busy === 'submit' ? '<span class="spinner" style="width:14px;height:14px;border-width:2px"></span>' : ''}${esc(T(approval ? 'aluStep2' : 'aluStep2Auto'))}</button></div></div>`;
         }
+        function renderAlAdminShortcut() {
+            const b = document.getElementById('al-admin-shortcut'); if (!b) return;
+            if (!(connectedAccount && currentUserIsAdmin)) { b.innerHTML = ''; return; }
+            b.innerHTML = `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-obsidian-gold/40 bg-gradient-to-r from-obsidian-gold/10 to-transparent px-5 py-4">
+                <p class="text-xs text-slate-300 leading-relaxed"><span class="text-obsidian-gold font-semibold">ADMIN</span> · ${esc(T('admAlGoHint'))}</p>
+                <button type="button" data-action="adm-al-new-go" class="flex-shrink-0 inline-flex items-center gap-2 bg-obsidian-gold text-black font-ui font-bold text-sm px-5 py-2.5 rounded-xl shadow-lg shadow-amber-500/20 hover:brightness-110 transition">⚗ ${esc(T('admAlGo'))}</button></div>`;
+        }
         function renderAlu() {
+            renderAlAdminShortcut();
             const box = document.getElementById('alu-box'); if (!box) return;
             const u = alchemy.u, cfg = u.cfg;
             if (!alchemy.enabled || !cfg || !cfg.enabled) { if (box.innerHTML) box.innerHTML = ''; return; }
@@ -7085,6 +7096,23 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
             g('al-f-ptaxon').value = p.taxon != null ? p.taxon : 100; g('al-f-proy').value = p.royaltyPct != null ? p.royaltyPct : 5; g('al-f-puri').value = p.metadataUri || '';
             g('al-f-start').value = r ? toLocalInput(r.start) : ''; g('al-f-end').value = r ? toLocalInput(r.end) : ''; g('al-f-active').checked = r ? !!r.active : true;
             g('adm-al-form-wrap').open = true;
+        }
+        EXTRA_I18N.en = Object.assign(EXTRA_I18N.en || {}, { admAlGo: 'Admin recipe (new prize)', admAlGoHint: 'Opens Admin → Alchemy to create an official recipe whose prize is minted when it is claimed.', admAlNeedSession: 'Verify your admin session in the Admin tab first, then press the button again.' });
+        EXTRA_I18N.es = Object.assign(EXTRA_I18N.es || {}, { admAlGo: 'Receta de admin (premio nuevo)', admAlGoHint: 'Abre Admin → Alchemy para crear una receta oficial cuyo premio se mintea al reclamarse.', admAlNeedSession: 'Primero verifica tu sesión de admin en la pestaña Admin y luego vuelve a pulsar el botón.' });
+        EXTRA_I18N.ja = Object.assign(EXTRA_I18N.ja || {}, { admAlGo: '管理者レシピ（新しい賞品）', admAlGoHint: '管理 → Alchemy を開き、受け取り時にミントされる賞品の公式レシピを作成します。', admAlNeedSession: 'まず管理タブで管理者セッションを確認してから、もう一度ボタンを押してください。' });
+        EXTRA_I18N.ko = Object.assign(EXTRA_I18N.ko || {}, { admAlGo: '관리자 레시피(새 상품)', admAlGoHint: '관리 → Alchemy를 열어 수령 시 민팅되는 상품의 공식 레시피를 만듭니다.', admAlNeedSession: '먼저 관리 탭에서 관리자 세션을 확인한 뒤 버튼을 다시 누르세요.' });
+        EXTRA_I18N.zh = Object.assign(EXTRA_I18N.zh || {}, { admAlGo: '管理员配方（新奖品）', admAlGoHint: '打开 管理 → Alchemy，创建奖品在领取时才铸造的官方配方。', admAlNeedSession: '请先在管理标签中验证管理员会话，然后再次点击按钮。' });
+        EXTRA_I18N.ru = Object.assign(EXTRA_I18N.ru || {}, { admAlGo: 'Рецепт админа (новый приз)', admAlGoHint: 'Открывает Админ → Alchemy, чтобы создать официальный рецепт, приз которого чеканится при получении.', admAlNeedSession: 'Сначала подтвердите сессию администратора во вкладке «Админ», затем нажмите кнопку снова.' });
+        function openAdminRecipeForm(fromAlchemy) {
+            if (fromAlchemy) switchTab('admin');
+            const go = () => {
+                const w = document.getElementById('adm-al-form-wrap');
+                if (!w || !w.offsetParent) { if (fromAlchemy && !adminState.token) showToast(T('admAlNeedSession'), 'info'); return; }
+                adminAlchemyForm(null);
+                w.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                setTimeout(() => { const n = document.getElementById('al-f-name'); if (n) n.focus({ preventScroll: true }); }, 450);
+            };
+            fromAlchemy ? setTimeout(go, 250) : go();
         }
         function adminAlchemyCollect() {
             const v = x => document.getElementById(x).value, lines = s => s.split(/[\r\n,]+/).map(x => x.trim()).filter(Boolean);

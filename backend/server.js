@@ -788,7 +788,7 @@ const collStore = jsonStore('collections', process.env.COLLECTIONS_FILE || path.
 const CL = () => { const d = collStore.data; if (!d.items) d.items = {}; return d; };
 const pendingColl = new Map();            // uuid de SignIn -> acción de colección pendiente de firma
 const issuerNftCache = new Map();         // emisor -> { t, list, truncated }
-setInterval(() => { const now = Date.now(); for (const [k, v] of pendingColl) if (now - v.ts > 15 * 60 * 1000) pendingColl.delete(k); for (const [k, v] of issuerNftCache) if (now - v.t > 5 * 60 * 1000) issuerNftCache.delete(k); }, 5 * 60 * 1000).unref();
+setInterval(() => { const now = Date.now(); for (const [k, v] of pendingColl) if (now - v.ts > 15 * 60 * 1000) pendingColl.delete(k); for (const [k, v] of pendingVerifyPay) if (now - v.ts > 15 * 60 * 1000) pendingVerifyPay.delete(k); for (const [k, v] of issuerNftCache) if (now - v.t > 5 * 60 * 1000) issuerNftCache.delete(k); }, 5 * 60 * 1000).unref();
 const SOCIAL_HOSTS = { x: /^(?:www\.)?(?:x|twitter)\.com$/i, discord: /^(?:www\.)?(?:discord\.gg|discord\.com)$/i, telegram: /^(?:t\.me|telegram\.me|telegram\.org)$/i, instagram: /^(?:www\.)?instagram\.com$/i };
 function cleanUrl(v, kind) {
     const s = typeof v === 'string' ? v.trim() : '';
@@ -817,6 +817,69 @@ const framePaymentTx = account => ({ TransactionType: 'Payment', Account: accoun
     Memos: [{ Memo: { MemoType: Buffer.from('aeterna/collection-frame', 'utf8').toString('hex').toUpperCase(), MemoData: Buffer.from('frame', 'utf8').toString('hex').toUpperCase() } }] });
 const framePayInflight = new Set();
 const FRAME_MEMO_TYPE = Buffer.from('aeterna/collection-frame', 'utf8').toString('hex').toUpperCase();
+/* Insignia "Verificada" (de pago, con revisión): el emisor la SOLICITA al crear o editar la colección (gratis); el admin la revisa;
+   solo si la aprueba, el emisor paga (10 XRP por defecto, a la tesorería) y la insignia se activa sola al validarse el pago en el ledger.
+   Así nunca hay que devolver dinero y la insignia sigue significando que la colección fue revisada. */
+const VERIFY_PRICE_XRP = (() => { const n = Number(process.env.COLLECTION_VERIFY_XRP); return Number.isFinite(n) && n > 0 && n <= 10000 ? n : 10; })();
+const VERIFY_DROPS = String(Math.round(VERIFY_PRICE_XRP * 1e6));
+const VERIFY_ENABLED = isAddr(TREASURY_ADDRESS);
+const VERIFY_MEMO_TYPE = Buffer.from('aeterna/collection-verify', 'utf8').toString('hex').toUpperCase();
+const VERIFY_CREDIT_DAYS = 30;
+const pendingVerifyPay = new Map();                  // uuid de Xaman → { account, id, ts }
+const verifyPaymentTx = (account, id) => ({ TransactionType: 'Payment', Account: account, Destination: TREASURY_ADDRESS, Amount: VERIFY_DROPS,
+    Memos: [{ Memo: { MemoType: VERIFY_MEMO_TYPE, MemoData: Buffer.from(String(id), 'utf8').toString('hex').toUpperCase() } }] });
+const verifyMemoId = tx => { for (const m of tx.Memos || []) { if (m && m.Memo && String(m.Memo.MemoType || '').toUpperCase() === VERIFY_MEMO_TYPE) { try { return Buffer.from(String(m.Memo.MemoData || ''), 'hex').toString('utf8'); } catch (e) { return null; } } } return null; };
+function isVerifyPayment(tx, account, id) {
+    return !!tx && tx.TransactionType === 'Payment' && tx.Account === account && tx.Destination === TREASURY_ADDRESS && typeof tx.Amount === 'string'
+        && BigInt(tx.Amount) >= BigInt(VERIFY_DROPS) && tx.meta && typeof tx.meta === 'object' && tx.meta.TransactionResult === 'tesSUCCESS'
+        && verifyMemoId(tx) === id && Number.isFinite(Number(tx.date)) && (Date.now() / 1000 - (Number(tx.date) + RIPPLE_EPOCH)) < VERIFY_CREDIT_DAYS * 86400;
+}
+// Pago de verificación ya hecho para ESA colección y aún no aplicado (p. ej. si se cerró la página antes de terminar)
+async function findVerifyCredit(account, id) {
+    if (!VERIFY_ENABLED) return null;
+    const d = CL(); d.paid = d.paid || {};
+    try {
+        const r = await withClient(async client => (await client.request({ command: 'account_tx', account, limit: 200, forward: false })).result);
+        for (const e of r.transactions || []) {
+            const tx = txView(e);
+            if (tx && tx.hash && !d.paid[tx.hash] && !framePayInflight.has(tx.hash) && e.validated !== false && isVerifyPayment(tx, account, id)) return tx.hash;
+        }
+    } catch (e) { console.warn('[verify] búsqueda de pago previo:', e.message); }
+    return null;
+}
+async function checkVerifyPayment(account, hash, id) {
+    const bad = m => new HttpError(402, m || 'No se pudo verificar el pago de la verificación en el ledger.');
+    if (typeof hash !== 'string' || !HEX64.test(hash)) throw bad('Falta el hash del pago.');
+    hash = hash.toUpperCase();
+    const d = CL(); d.paid = d.paid || {};
+    if (d.paid[hash] || framePayInflight.has(hash)) throw bad('Este pago ya se usó.');
+    framePayInflight.add(hash);
+    try {
+        for (let i = 0; i < 10; i++) {
+            let r = null;
+            try { r = txView(await withClient(async client => (await client.request({ command: 'tx', transaction: hash })).result)); }
+            catch (e) { if (rippledError(e) !== 'txnNotFound') throw bad('No se pudo consultar el ledger. Inténtalo de nuevo en unos segundos: el pago no se pierde.'); }
+            if (r && r.validated) { if (!isVerifyPayment(r, account, id)) throw bad(); return hash; }
+            await new Promise(ok => setTimeout(ok, 2000));
+        }
+        throw bad('El pago aún no aparece validado. Si ya pagaste, vuelve a intentarlo en unos segundos: no se cobra de nuevo.');
+    } finally { framePayInflight.delete(hash); }
+}
+function applyVerifyPaid(c, hash) {
+    const d = CL(); d.paid = d.paid || {}; d.paid[hash] = Date.now();
+    c.verified = true; c.verify = { ...(c.verify || {}), status: 'paid', paidTx: hash, paidAt: Date.now() };
+    collStore.save();
+    adminNotify('✅ Verified badge paid', `"${c.name}" paid ${VERIFY_PRICE_XRP} XRP: the verified badge is now active.`).catch(() => {});
+}
+function verifyPayTarget(id, account) {
+    const c = /^[a-z0-9-]{1,60}$/.test(String(id || '')) ? CL().items[id] : null;
+    if (!c) throw new HttpError(404, 'Colección no encontrada.');
+    if (c.issuer !== account) throw new HttpError(403, 'Solo el emisor de la colección puede pagar su verificación.');
+    if (!VERIFY_ENABLED) throw new HttpError(503, 'La verificación no está disponible ahora.');
+    if (c.verified) throw new HttpError(409, 'Esta colección ya está verificada.');
+    if (!c.verify || c.verify.status !== 'approved') throw new HttpError(409, 'La verificación de esta colección aún no fue aprobada.');
+    return c;
+}
 const FRAME_CREDIT_DAYS = 7;                          // un pago del marco no usado sigue valiendo 7 días (se aplica solo al volver a guardar)
 /* xrpl.js 4 usa la API v2 de rippled: la transacción llega dentro de tx_json, el monto de un Payment como DeliverMax
    y la fecha como close_time_iso. Esta función devuelve siempre la misma forma plana (también para respuestas v1). */
@@ -886,7 +949,7 @@ function parseCollection(body) {
     const img = (v, label) => { const x = normalizeMedia(v) || ''; if (x && !/^ipfs:\/\//i.test(x)) throw new HttpError(400, `${label} debe ser un CID o una dirección ipfs://…`); return x; };
     return { name: str(body.name, 60, true, 'el nombre de la colección'), description: str(body.description, 600, false, 'la descripción'), taxons: taxons.sort((a, b) => a - b),
         logo: img(body.logo, 'El logo'), banner: img(body.banner, 'El banner'),
-        frame: parseFrame(body.frame),
+        frame: parseFrame(body.frame), requestVerify: body.requestVerify === true,
         links: { website: cleanUrl(body.website, 'web'), x: cleanUrl(body.x, 'x'), discord: cleanUrl(body.discord, 'discord'), telegram: cleanUrl(body.telegram, 'telegram'), instagram: cleanUrl(body.instagram, 'instagram') } };
 }
 function checkTaxonConflicts(d, issuer, selfId, taxons) {          // un taxon solo puede pertenecer a una colección del mismo emisor
@@ -896,7 +959,7 @@ function checkTaxonConflicts(d, issuer, selfId, taxons) {          // un taxon s
         if (dup !== undefined) throw new HttpError(409, `El número de colección ${dup} ya pertenece a "${c.name}".`);
     }
 }
-const publicColl = c => ({ id: c.id, issuer: c.issuer, name: c.name, description: c.description || '', taxons: c.taxons, logo: c.logo || '', banner: c.banner || '', links: c.links || {}, hidden: !!c.hidden, frame: c.frame && c.frame.paid ? { colors: c.frame.colors, style: c.frame.style, glow: !!c.frame.glow } : null, verified: !!c.verified, createdAt: c.createdAt || 0 });
+const publicColl = c => ({ id: c.id, issuer: c.issuer, name: c.name, description: c.description || '', taxons: c.taxons, logo: c.logo || '', banner: c.banner || '', links: c.links || {}, hidden: !!c.hidden, frame: c.frame && c.frame.paid ? { colors: c.frame.colors, style: c.frame.style, glow: !!c.frame.glow } : null, verified: !!c.verified, verifyStatus: c.verified ? 'verified' : (c.verify && c.verify.status) || null, createdAt: c.createdAt || 0 });
 function applyCollectionAction(p) {
     const d = CL();
     if (p.kind === 'delete') {
@@ -918,8 +981,12 @@ function applyCollectionAction(p) {
         for (let n = 2; d.items[id]; n++) id = base + '-' + n;
         c = { id, issuer: p.account, createdAt: Date.now(), verified: false }; d.items[id] = c;
     }
-    const { frame, ...rest } = p.fields;
+    const { frame, requestVerify, ...rest } = p.fields;
     Object.assign(c, rest, { updatedAt: Date.now() });
+    if (requestVerify && VERIFY_ENABLED && !c.verified && (!c.verify || c.verify.status === 'rejected')) {   // solicitud gratuita: se cobra solo si se aprueba
+        c.verify = { status: 'pending', requestedAt: Date.now() };
+        adminNotify('🔵 Verification request', `"${c.name}" by ${c.issuer.slice(0, 6)}…${c.issuer.slice(-4)} asks for the verified badge. Review it in the Admin panel.`).catch(() => {});
+    }
     if (frame) {
         if (p.paidTx) { c.frame = { ...frame, paid: true, paidTx: p.paidTx, paidAt: Date.now() }; d.paid = d.paid || {}; d.paid[p.paidTx] = Date.now(); }
         else if (c.frame && c.frame.paid) c.frame = { ...c.frame, ...frame, paid: true };
@@ -927,7 +994,7 @@ function applyCollectionAction(p) {
     collStore.save(); return { id: c.id };
 }
 app.get('/api/collections', rateLimit(120), wrap(async (req, res) => {
-    res.json({ success: true, frame: { enabled: FRAME_ENABLED, priceXrp: FRAME_PRICE_XRP }, collections: Object.values(CL().items).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 500).map(publicColl) });
+    res.json({ success: true, frame: { enabled: FRAME_ENABLED, priceXrp: FRAME_PRICE_XRP }, verify: { enabled: VERIFY_ENABLED, priceXrp: VERIFY_PRICE_XRP }, collections: Object.values(CL().items).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 500).map(publicColl) });
 }));
 app.get('/api/collections/:id', rateLimit(120), wrap(async (req, res) => {
     const c = /^[a-z0-9-]{1,60}$/.test(req.params.id) ? CL().items[req.params.id] : null;
@@ -976,6 +1043,37 @@ async function collSignRequest(req, res, kind, id) {
 app.post('/api/collections/save', rateLimit(60), wrap(async (req, res) => collSignRequest(req, res, 'save', typeof req.body.id === 'string' && req.body.id ? req.body.id : null)));
 app.post('/api/collections/:id/hide', rateLimit(60), wrap(async (req, res) => collSignRequest(req, res, 'hide', req.params.id)));
 app.post('/api/collections/:id/delete', rateLimit(60), wrap(async (req, res) => collSignRequest(req, res, 'delete', req.params.id)));
+// Pago de la verificación aprobada. Primero se busca un pago ya hecho y no aplicado (no se cobra dos veces).
+app.post('/api/collections/:id/verify-pay', rateLimit(30), wrap(async (req, res) => {
+    const account = req.body && req.body.account;
+    if (!isAddr(account)) throw new HttpError(400, 'Cuenta inválida.');
+    const c = verifyPayTarget(req.params.id, account);
+    if (req.body.payTx) { const h = await checkVerifyPayment(account, req.body.payTx, c.id); applyVerifyPaid(c, h); return res.json({ success: true, verified: true }); }
+    const credit = await findVerifyCredit(account, c.id);
+    if (credit) { const h = await checkVerifyPayment(account, credit, c.id); applyVerifyPaid(c, h); return res.json({ success: true, verified: true, credit: true }); }
+    if (req.body.wallet === 'joey') return res.json({ success: true, wallet: 'joey', needPayment: true, priceXrp: VERIFY_PRICE_XRP, txjson: verifyPaymentTx(account, c.id) });
+    const tx = verifyPaymentTx(account, c.id); delete tx.Account;
+    const created = await createPayload(tx, `Aeterna Ledger: verified badge for "${c.name}" (${VERIFY_PRICE_XRP} XRP)`, { signer: account });
+    pendingVerifyPay.set(created.uuid, { account, id: c.id, ts: Date.now() });
+    res.json({ success: true, ...created });
+}));
+app.get('/api/admin/collections/verify-requests', rateLimit(60), wrap(async (req, res) => {
+    adminFromReq(req);
+    const rows = Object.values(CL().items).filter(c => c.verify && c.verify.status).map(c => ({ ...publicColl(c), verify: { status: c.verify.status, requestedAt: c.verify.requestedAt || null, reviewedAt: c.verify.reviewedAt || null, note: c.verify.note || '', paidAt: c.verify.paidAt || null, paidTx: c.verify.paidTx || null } }));
+    const order = { pending: 0, approved: 1, paid: 2, rejected: 3 };
+    rows.sort((a, b) => (order[a.verify.status] ?? 9) - (order[b.verify.status] ?? 9) || (b.verify.requestedAt || 0) - (a.verify.requestedAt || 0));
+    res.json({ success: true, priceXrp: VERIFY_PRICE_XRP, enabled: VERIFY_ENABLED, requests: rows.slice(0, 200) });
+}));
+app.post('/api/admin/collections/:id/verify-review', rateLimit(60), wrap(async (req, res) => {
+    adminFromReq(req);
+    const c = CL().items[req.params.id];
+    if (!c) throw new HttpError(404, 'Colección no encontrada.');
+    if (!c.verify || !['pending', 'approved'].includes(c.verify.status)) throw new HttpError(409, 'Esta solicitud ya no está pendiente.');
+    const approve = req.body.approve === true, note = typeof req.body.note === 'string' ? req.body.note.trim().slice(0, 200) : '';
+    c.verify = { ...c.verify, status: approve ? 'approved' : 'rejected', reviewedAt: Date.now(), note };
+    collStore.save();
+    res.json({ success: true, status: c.verify.status });
+}));
 app.post('/api/admin/collections/:id/verify', rateLimit(60), wrap(async (req, res) => {
     adminFromReq(req);
     const c = CL().items[req.params.id];
@@ -1062,7 +1160,7 @@ async function verifyWalletProof(account, purpose, proof) {
 
 /* ---------- Salud ---------- */
 app.get('/', (req, res) => res.json({ ok: true, service: 'aeterna-ledger-backend' }));
-const SERVER_VERSION = '2026-12-05-funds4';
+const SERVER_VERSION = '2026-12-06-verify1';
 app.get('/health', (req, res) => res.json({ ok: true, storage: USE_REDIS ? 'redis' : 'file', version: SERVER_VERSION }));
 
 /* ---------- 1. Conectar billetera (SignIn) ---------- */
@@ -1762,6 +1860,14 @@ async function notifyNtfy(r, test, link) {
         return { sent: true };
     } catch (e) { console.warn('[alchemy-user] ntfy no respondió:', e.message); return { sent: false, reason: 'network' }; }
 }
+async function adminNotify(title, message) {
+    const jobs = [];
+    if (ntfyReady()) jobs.push(fetch(NTFY_SERVER + '/', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({ topic: NTFY_TOPIC, title, message, tags: ['bell'], click: SHARE_SITE_URL, actions: [{ action: 'view', label: 'Admin panel', url: SHARE_SITE_URL }] }) }).catch(e => console.warn('[notify] ntfy:', e.message)));
+    if (telegramReady()) jobs.push(fetch('https://api.telegram.org/bot' + TG_TOKEN + '/sendMessage', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({ chat_id: TG_CHAT, text: title + '\n\n' + message, disable_web_page_preview: true }) }).catch(e => console.warn('[notify] telegram:', e.message)));
+    await Promise.all(jobs);
+}
 async function notifyAdminReview(r, test) {
     let xa;
     if (!adminPushActive()) xa = { pushed: false, reason: 'token' };
@@ -1928,7 +2034,7 @@ async function classifyTx(client, tx) {
         case 'Payment': {
             const dest = tx.Destination, amt = xrpDrops(typeof meta.delivered_amount === 'string' ? meta.delivered_amount : tx.Amount);
             if (amt && (dest === TREASURY_ADDRESS || isAdminAccount(dest)) && !isAdminAccount(a)) {
-                out.push({ t, a, k: memoIs(tx, FRAME_MEMO_TYPE) ? 'frame' : memoIs(tx, ALU_MEMO_TYPE) ? 'alchemy' : 'pay', x: amt, h });
+                out.push({ t, a, k: memoIs(tx, FRAME_MEMO_TYPE) ? 'frame' : memoIs(tx, VERIFY_MEMO_TYPE) ? 'verify' : memoIs(tx, ALU_MEMO_TYPE) ? 'alchemy' : 'pay', x: amt, h });
             } else out.push({ t, a, k: 'other', h });
             break;
         }
@@ -2093,6 +2199,7 @@ function buildStats(days) {
         }
         else if (e.k === 'frame') { u.fees += e.x || 0; tot.feesFrame += e.x || 0; }
         else if (e.k === 'alchemy') { u.fees += e.x || 0; tot.feesAlchemy += e.x || 0; }
+        else if (e.k === 'verify') { u.fees += e.x || 0; tot.feesVerify = (tot.feesVerify || 0) + (e.x || 0); }
         else if (e.k === 'pay') { u.fees += e.x || 0; tot.payments += e.x || 0; }
         else if (e.k === 'offer') tot.offers++;
         else if (e.k === 'list') tot.listings = (tot.listings || 0) + 1;
@@ -2347,6 +2454,16 @@ app.get('/api/check-status/:uuid', wrap(async (req, res) => {
             if (pcl.account !== account) collectionError = 'La cuenta firmante no coincide.';
             else { try { if (pcl.pay) pcl.paidTx = await verifyFramePayment(account, info.response.txid); else if (pcl.creditTx) pcl.paidTx = await verifyFramePayment(account, pcl.creditTx); const r = applyCollectionAction(pcl); collectionId = r.id; collectionDeleted = !!r.deleted; } catch (e) { collectionError = e.message; } }
         }
+        let verifyApplied = false, verifyError = null;
+        const pv = pendingVerifyPay.get(req.params.uuid);
+        if (pv) {                                               // pago de la insignia "Verificada"
+            pendingVerifyPay.delete(req.params.uuid);
+            try {
+                if (pv.account !== account) throw new HttpError(400, 'La cuenta firmante no coincide.');
+                const c = verifyPayTarget(pv.id, account), h = await checkVerifyPayment(account, info.response.txid, c.id);
+                applyVerifyPaid(c, h); verifyApplied = true;
+            } catch (e) { verifyError = e.message; }
+        }
         let claimId = null, claimError = null;
         const pc = pendingClaim.get(req.params.uuid);
         if (pc) {                                               // reclamo de Alchemy (firma verificada)
@@ -2362,7 +2479,7 @@ app.get('/api/check-status/:uuid', wrap(async (req, res) => {
         }
         try { rememberAdminToken(account, info); } catch (e) { /* sin aviso push */ }
         if (info.response.txid && !(info.payload && info.payload.tx_type === 'SignIn')) trackTx(info.response.txid, { account }).catch(() => {});   // estadísticas (se comprueba en el ledger)
-        return res.json({ signed: true, expired: false, account, txHash: info.response.txid || null, isAdmin: isAdminAccount(account), adminApplied, adminToken, claimId, claimError, collectionId, collectionError, collectionDeleted, ...alu });
+        return res.json({ signed: true, expired: false, account, txHash: info.response.txid || null, isAdmin: isAdminAccount(account), adminApplied, adminToken, claimId, claimError, collectionId, collectionError, collectionDeleted, verifyApplied, verifyError, ...alu });
     }
     if (expired) return res.json({ signed: false, expired: true });
     if (cancelled || resolved) return res.json({ signed: false, expired: false, rejected: true });   // el usuario rechazó en Xaman

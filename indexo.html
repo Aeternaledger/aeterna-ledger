@@ -626,6 +626,7 @@
                         <div id="admin-table"></div>
                     </div>
                 </div>
+                <div id="admin-verify"></div>
                 <div id="admin-stats" class="space-y-6"></div>
                 <p id="admin-storage" class="text-[11px] font-mono leading-relaxed text-slate-500"></p>
             </div>
@@ -3186,7 +3187,7 @@
                 try {
                     const { res, data } = await backendFetch('/api/collections', { retry: false, timeout: 20000 });
                     if (res.ok && Array.isArray(data.collections)) {
-                        collReg.list = data.collections; collReg.frameInfo = data.frame || null; collReg.byTaxon = new Map(); collReg.byId = new Map();
+                        collReg.list = data.collections; collReg.frameInfo = data.frame || null; collReg.verifyInfo = data.verify || null; collReg.byTaxon = new Map(); collReg.byId = new Map();
                         for (const c of data.collections) { collReg.byId.set(c.id, c); for (const x of c.taxons) collReg.byTaxon.set(c.issuer + ':' + x, c); }
                         collReg.loadedAt = Date.now();
                     }
@@ -3419,6 +3420,7 @@
             const mine = connectedAccount && issuer === connectedAccount;
             const stat = (lbl, val) => `<div class="bg-obsidian-dark/60 border border-obsidian-border rounded-xl px-4 py-2.5 min-w-[5.5rem]"><span class="block text-[9px] uppercase tracking-wider text-slate-500 font-ui">${esc(lbl)}</span><span class="block text-sm text-white font-mono font-semibold">${esc(String(val))}</span></div>`;
             const adminBtn = prof && currentUserIsAdmin && adminState.token ? `<button type="button" data-action="coll-verify" class="text-[11px] font-ui text-sky-300 border border-sky-500/40 rounded-lg px-3 py-1.5 hover:bg-sky-500/10">${esc(T(prof.verified ? 'collUnverify' : 'collVerify'))}</button>` : '';
+            const verifyChip = mine && prof ? verifyOwnerChip(prof) : '';
             const mintBtn = mine ? `<button type="button" data-action="coll-mint" class="text-[11px] font-ui font-semibold text-black bg-obsidian-gold rounded-lg px-3 py-1.5 hover:brightness-110">${esc(T('collMintHere'))}</button>` : '';
             const ownerBtn = mine ? `<button type="button" data-action="coll-edit" class="text-[11px] font-ui font-semibold text-obsidian-gold border border-obsidian-gold/50 rounded-lg px-3 py-1.5 hover:bg-obsidian-gold/10">${esc(T(prof ? 'collEdit' : 'collCustomize'))}</button>` : '';
             const headHtml = `<div class="rounded-2xl border border-obsidian-border bg-obsidian-card overflow-hidden">
@@ -3428,7 +3430,7 @@
                     <div class="mt-3 flex flex-wrap items-start justify-between gap-3">
                         <div class="min-w-0"><h2 class="text-xl sm:text-2xl font-semibold text-white flex items-center gap-2 break-words">${esc(name)} ${prof && prof.verified ? verifiedBadge() : ''}</h2>
                             ${issuer ? `<p class="text-[11px] text-slate-400 font-ui mt-1">${esc(T('collBy'))} <a href="${esc(explorerAcct(issuer))}" target="_blank" rel="noopener noreferrer" class="font-mono text-obsidian-gold hover:underline">${esc(short(issuer, 6, 4))}</a></p>` : ''}</div>
-                        <div class="flex flex-wrap gap-2">${prof && !prof.hidden ? shareTriggerHtml('share-coll', prof.id, 'text-[11px] px-3 py-1.5') : ''}${links}${mintBtn}${ownerBtn}${adminBtn}</div></div>
+                        <div class="flex flex-wrap gap-2">${prof && !prof.hidden ? shareTriggerHtml('share-coll', prof.id, 'text-[11px] px-3 py-1.5') : ''}${links}${mintBtn}${ownerBtn}${adminBtn}</div>${verifyChip}</div>
                     ${desc ? `<p class="text-sm text-slate-300 leading-relaxed mt-3 max-w-3xl break-words whitespace-pre-line">${esc(desc)}</p>` : ''}
                     ${prof ? '' : `<p class="text-[11px] text-slate-500 mt-3 font-ui">${esc(T('collAutoNote'))}</p>`}
                     <div class="mt-4 flex flex-wrap gap-2.5">${stat(T('collItems'), all.length)}${stat(T('collListed'), listed.length)}${stat(T('collFloor'), prices.length ? Math.min(...prices) + ' XRP' : '—')}${stat(T('collOwners'), owners.size)}</div>
@@ -3554,13 +3556,14 @@
                 <div><p class="text-sm text-slate-400 font-ui">${esc(T('collTaxons'))}</p><p class="text-xs text-slate-500 mb-2">${esc(T('collTaxonsHint'))}</p>${taxHtml}
                 <label class="block text-sm text-slate-400 font-ui mt-2">${esc(T('collTaxonExtra'))}<input id="cf-taxon-extra" type="text" value="${esc(keep('cf-taxon-extra') != null ? keep('cf-taxon-extra') : extraDefault)}" class="mt-1 w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-sm text-slate-200 outline-none focus:border-obsidian-gold/60"></label></div>
                 <div id="cf-frame"></div>
+                <div id="cf-verify"></div>
                 <div class="grid sm:grid-cols-2 gap-3">${inp('cf-logo', 'logo', T('collLogo'), 'bafy… / ipfs://…', T('collLogoHint'))}${inp('cf-banner', 'banner', T('collBanner'), 'bafy… / ipfs://…', T('collBannerHint'))}</div>
                 <div class="grid sm:grid-cols-2 gap-3">${inp('cf-website', 'website', 'Website', 'https://')}${inp('cf-x', 'x', 'X', 'https://x.com/…')}${inp('cf-discord', 'discord', 'Discord', 'https://discord.gg/…')}${inp('cf-telegram', 'telegram', 'Telegram', 'https://t.me/…')}${inp('cf-instagram', 'instagram', 'Instagram', 'https://instagram.com/…')}</div>
                 <div class="flex flex-wrap gap-2.5 pt-1"><button type="button" id="cf-save-btn" data-action="coll-save" class="btn-simple-yellow font-ui text-sm font-bold px-5 py-2.5 rounded-lg">${esc(T('collSave'))}</button>
                 <button type="button" data-action="coll-mint" class="text-sm font-ui text-obsidian-gold border border-obsidian-gold/40 rounded-lg px-4 py-2.5 hover:bg-obsidian-gold/10">${esc(T('collMintHere'))}</button>
                 <button type="button" data-action="coll-form-cancel" class="text-sm font-ui text-slate-300 border border-obsidian-border rounded-lg px-4 py-2.5 hover:border-slate-400">${esc(T('collCancel'))}</button>
                 ${cp.formId ? `<button type="button" data-action="coll-delete" class="ml-auto text-sm font-ui text-rose-300 border border-rose-500/40 rounded-lg px-4 py-2.5 hover:bg-rose-500/10">${esc(T('collDelete'))}</button>` : ''}</div></div>`;
-            renderFrameEditor();
+            renderFrameEditor(); renderVerifyBox();
         }
         function collFormBody() {
             const g = id => (document.getElementById(id) || { value: '' }).value.trim();
@@ -3568,6 +3571,7 @@
             g('cf-taxon-extra').split(/[\s,;]+/).filter(Boolean).forEach(s => tx.add(Number(s)));
             return { account: connectedAccount, id: collPage.formId || undefined, name: g('cf-name'), description: g('cf-desc'), taxons: [...tx], logo: g('cf-logo'), banner: g('cf-banner'),
                 frame: collFrame.on ? { colors: collFrame.colors.slice(), style: collFrame.style, glow: collFrame.glow } : undefined,
+                requestVerify: !!(document.getElementById('cf-verify-on') || {}).checked,
                 website: g('cf-website'), x: g('cf-x'), discord: g('cf-discord'), telegram: g('cf-telegram'), instagram: g('cf-instagram') };
         }
         async function saveCollection() {
@@ -3581,7 +3585,7 @@
                     : await signAction({ endpoint: '/api/collections/save', body, purpose: 'coll-save:' + (body.id || 'new'), description: needsPay ? T('collSignPay', { n: info.priceXrp }) : T(walletType === 'joey' ? 'proofSign' : 'collSign') });
                 const raw = signed.raw || {};
                 if (raw.collectionError || !raw.collectionId) return showToast(raw.collectionError || 'Error', 'error');
-                showToast(T('collSaved'), 'success');
+                showToast(T(body.requestVerify ? 'verifyRequested' : 'collSaved'), 'success');
                 await loadCollectionRegistry(true);
                 const from = collPage && collPage.from;
                 closeCollectionFormUi(); openCollectionPage('c:' + raw.collectionId, from);
@@ -3635,6 +3639,105 @@
             box.innerHTML = `<div class="rounded-xl border border-obsidian-border bg-obsidian-dark/50 p-4 space-y-2.5"><h4 class="text-sm uppercase tracking-wider text-obsidian-gold font-ui">${esc(T('frameTitle'))}</h4>${head}${body}</div>`;
             frameSaveLabel();
         }
+        /* --- Insignia "Verificada": solicitud gratis → revisión → pago ÚNICO solo si se aprueba --- */
+        function renderVerifyBox() {
+            const box = document.getElementById('cf-verify'); if (!box) return;
+            const info = collReg.verifyInfo; if (!info || !info.enabled) { box.innerHTML = ''; return; }
+            const prof = collPage && collPage.formId ? collReg.byId.get(collPage.formId) : null, st = prof ? (prof.verified ? 'verified' : prof.verifyStatus) : null;
+            const was = (document.getElementById('cf-verify-on') || {}).checked;
+            let inner;
+            if (st === 'verified' || st === 'paid') inner = `<p class="text-sm text-sky-300 flex items-center gap-2">${verifiedBadge()} ${esc(T('verifyActive'))}</p>`;
+            else if (st === 'pending') inner = `<p class="text-sm text-amber-300">⏳ ${esc(T('verifyPendingTxt'))}</p>`;
+            else if (st === 'approved') inner = `<p class="text-sm text-emerald-300">✓ ${esc(T('verifyApprovedTxt', { n: info.priceXrp }))}</p><button type="button" data-action="verify-pay" data-id="${esc(prof.id)}" class="mt-2 text-sm font-ui font-semibold text-black bg-sky-400 hover:bg-sky-300 rounded-lg px-4 py-2">${esc(T('verifyPayBtn', { n: info.priceXrp }))}</button>`;
+            else inner = `${st === 'rejected' ? `<p class="text-sm text-rose-300 mb-2">${esc(T('verifyRejectedTxt'))}</p>` : ''}
+                <label class="flex items-start gap-2.5 cursor-pointer"><input id="cf-verify-on" type="checkbox" ${was ? 'checked' : ''} class="mt-0.5 accent-sky-400"><span>
+                <span class="text-sm text-white font-medium inline-flex items-center gap-1.5">${esc(T('verifyOn'))} ${verifiedBadge()} · ${esc(T('verifyPriceOnce', { n: info.priceXrp }))}</span> <span class="text-xs text-slate-400 font-ui">(${esc(T('frameOptional'))})</span>
+                <span class="block text-xs text-slate-400 mt-1 leading-relaxed">${esc(T('verifyHow', { n: info.priceXrp }))}</span></span></label>`;
+            box.innerHTML = `<div class="rounded-xl border border-sky-500/25 bg-sky-500/[0.04] p-4 space-y-2"><h4 class="text-sm uppercase tracking-wider text-sky-300 font-ui">${esc(T('verifyTitle'))}</h4>${inner}</div>`;
+        }
+        function verifyOwnerChip(c, compact) {
+            const info = collReg.verifyInfo; if (!info || !info.enabled || !c || c.verified) return '';
+            const st = c.verifyStatus;
+            if (st === 'pending') return `<p class="${compact ? 'mt-2' : 'mt-3'} text-xs text-amber-300">⏳ ${esc(T('verifyPendingChip'))}</p>`;
+            if (st === 'rejected') return `<p class="${compact ? 'mt-2' : 'mt-3'} text-xs text-rose-300">${esc(T('verifyRejectedChip'))}</p>`;
+            if (st === 'approved') return `<div class="${compact ? 'mt-2' : 'mt-3'} flex flex-wrap items-center gap-2"><span class="text-xs text-emerald-300">✓ ${esc(T('verifyApprovedChip'))}</span><button type="button" data-action="verify-pay" data-id="${esc(c.id)}" class="text-xs font-ui font-semibold text-black bg-sky-400 hover:bg-sky-300 rounded-lg px-3 py-1.5">${esc(T('verifyPayBtn', { n: info.priceXrp }))}</button></div>`;
+            return '';
+        }
+        let verifyPaying = false;
+        async function payVerification(id) {
+            if (!requireWallet() || verifyPaying) return;
+            const info = collReg.verifyInfo || {}, c = collReg.byId.get(id);
+            if (!c || c.issuer !== connectedAccount) return showToast(T('collNotYours'), 'error');
+            verifyPaying = true;
+            try {
+                const desc = T('verifySignPay', { n: info.priceXrp, name: c.name }), ep = `/api/collections/${encodeURIComponent(id)}/verify-pay`;
+                let done = false;
+                if (walletType === 'joey') {
+                    const post = extra => backendFetch(ep, { method: 'POST', body: { account: connectedAccount, wallet: 'joey', ...extra }, retry: false, timeout: 60000 });
+                    let { res, data } = await post({});
+                    if (!res.ok) throw new FlowError('backend', data.error || `HTTP ${res.status}`);
+                    if (data.needPayment) {
+                        const out = await joeySign(data.txjson, desc);
+                        if (!out.txHash) throw new FlowError('joey', T('brokerNoHash'));
+                        ({ res, data } = await post({ payTx: out.txHash }));
+                        if (!res.ok) throw new FlowError('backend', data.error || `HTTP ${res.status}`);
+                    }
+                    done = !!data.verified;
+                } else {
+                    const signed = await signWithXaman({ endpoint: ep, body: { account: connectedAccount }, description: desc, allowDirect: true });
+                    const raw = signed.raw || {};
+                    if (raw.verifyError) return showToast(raw.verifyError, 'error');
+                    done = !!(raw.verified || raw.verifyApplied);
+                }
+                if (done) { showToast(T('verifyDone'), 'success'); await loadCollectionRegistry(true); if (typeof renderCollectionPage === 'function' && collPage) renderCollectionPage(); renderMyCollections(); if (collPage && collPage.editing) renderVerifyBox(); }
+            } catch (e) { reportError(e); }
+            finally { verifyPaying = false; }
+        }
+        // Admin: solicitudes de verificación
+        const verifyAdm = { rows: null, loading: false };
+        async function loadAdminVerify() {
+            if (!adminState.token || verifyAdm.loading) return;
+            verifyAdm.loading = true;
+            try { const { res, data } = await backendFetch('/api/admin/collections/verify-requests', { headers: { Authorization: 'Bearer ' + adminState.token }, retry: false }); if (res.ok && data.success) verifyAdm.rows = data; }
+            catch (e) { /* se reintenta con el resto del panel */ }
+            verifyAdm.loading = false; renderAdminVerify();
+        }
+        function renderAdminVerify() {
+            const box = document.getElementById('admin-verify'); if (!box) return;
+            const d = verifyAdm.rows; if (!d) { box.innerHTML = ''; return; }
+            const rows = d.requests || [], pend = rows.filter(r => r.verify.status === 'pending');
+            const chip = st => ({ pending: ['text-amber-300 border-amber-500/40', 'admVerPending'], approved: ['text-emerald-300 border-emerald-500/40', 'admVerApproved'], paid: ['text-sky-300 border-sky-500/40', 'admVerPaid'], rejected: ['text-rose-300 border-rose-500/40', 'admVerRejected'] })[st] || ['text-slate-400 border-obsidian-border', st];
+            const when = t => t ? new Date(t).toLocaleString(getCurrentLang()) : '—';
+            const list = rows.length ? rows.slice(0, 50).map(r => { const [cls, k] = chip(r.verify.status), id = esc(r.id); return `<div class="flex flex-wrap items-center gap-3 border border-obsidian-border rounded-xl px-3 py-2.5 bg-obsidian-dark/40">
+                    <div class="min-w-0 flex-1"><button type="button" data-action="adm-ver-open" data-id="${id}" class="text-sm text-white hover:text-obsidian-gold text-left">${esc(r.name)}</button>
+                    <p class="text-[11px] font-mono text-slate-400 break-all">${esc(r.issuer)} · taxon ${esc(r.taxons.join(', '))} · ${esc(T('admVerAsked'))} ${esc(when(r.verify.requestedAt))}${r.verify.note ? ` · “${esc(r.verify.note)}”` : ''}</p></div>
+                    <span class="text-[10px] font-mono uppercase tracking-wider border rounded px-2 py-0.5 ${cls}">${esc(T(k))}</span>
+                    ${r.verify.status === 'pending' ? `<button type="button" data-action="adm-ver-ok" data-id="${id}" class="text-xs font-semibold text-black bg-emerald-400 hover:bg-emerald-300 rounded-lg px-3 py-1.5">${esc(T('admVerApprove'))}</button><button type="button" data-action="adm-ver-no" data-id="${id}" class="text-xs text-rose-300 border border-rose-500/40 hover:bg-rose-500/10 rounded-lg px-3 py-1.5">${esc(T('admVerReject'))}</button>` : ''}
+                    ${r.verify.status === 'approved' ? `<button type="button" data-action="adm-ver-no" data-id="${id}" class="text-xs text-slate-300 border border-obsidian-border hover:border-rose-500/40 rounded-lg px-3 py-1.5">${esc(T('admVerRevoke'))}</button>` : ''}</div>`; }).join('')
+                : `<p class="text-xs font-mono text-slate-500 text-center py-3">${esc(T('admVerNone'))}</p>`;
+            box.innerHTML = `<div class="rounded-2xl border ${pend.length ? 'border-amber-500/40' : 'border-obsidian-border'} bg-obsidian-card/60 p-4 sm:p-6 space-y-3">
+                <div class="flex flex-wrap items-end justify-between gap-2"><div><h3 class="text-sm text-white font-medium">${verifiedBadge()} <span class="align-middle">${esc(T('admVerTitle'))}</span>${pend.length ? ` <span class="ml-1 text-[11px] font-mono text-amber-300">(${pend.length})</span>` : ''}</h3>
+                <p class="text-[11px] text-slate-400 mt-1">${esc(T('admVerSub', { n: d.priceXrp }))}</p></div></div>${list}</div>`;
+        }
+        async function reviewVerify(id, approve) {
+            if (!adminState.token) return;
+            let note = '';
+            if (!approve) { const n = window.prompt(T('admVerNotePrompt'), ''); if (n === null) return; note = n; }
+            try {
+                const { res, data } = await backendFetch(`/api/admin/collections/${encodeURIComponent(id)}/verify-review`, { method: 'POST', body: { approve, note }, headers: { Authorization: 'Bearer ' + adminState.token }, retry: false });
+                if (!res.ok || !data.success) throw new FlowError('backend', data.error || `HTTP ${res.status}`);
+                showToast(T(approve ? 'admVerApprovedToast' : 'admVerRejectedToast'), 'success');
+                await loadAdminVerify(); loadCollectionRegistry(true);
+            } catch (e) { reportError(e); }
+        }
+        document.addEventListener('click', e => {
+            const b = e.target.closest('[data-action="verify-pay"],[data-action^="adm-ver-"]'); if (!b) return;
+            const a = b.dataset.action, id = b.dataset.id;
+            if (a === 'verify-pay') payVerification(id);
+            else if (a === 'adm-ver-ok') reviewVerify(id, true);
+            else if (a === 'adm-ver-no') reviewVerify(id, false);
+            else if (a === 'adm-ver-open') openCollectionPage('c:' + id, 'admin');
+        });
         function frameToggle(on) { collFrame.on = !!on; renderFrameEditor(); }
         function frameGlow(on) { collFrame.glow = !!on; updateFramePreview(); }
         function frameColor(i, v, src) {
@@ -3654,7 +3757,7 @@
         async function deleteCollection(idArg) {
             const id = idArg || (collPage && collPage.formId);
             if (!id || !requireWallet()) return;
-            if (!window.confirm(T('collDeleteConfirm'))) return;
+            { const pv = collReg.byId.get(id); if (!window.confirm(T(pv && pv.verified ? 'collDeleteVerifiedConfirm' : 'collDeleteConfirm'))) return; }
             try {
                 const signed = await signAction({ endpoint: `/api/collections/${encodeURIComponent(id)}/delete`, body: { account: connectedAccount }, purpose: 'coll-delete:' + id, description: T(walletType === 'joey' ? 'proofSign' : 'collSign') });
                 const raw = signed.raw || {};
@@ -3699,7 +3802,7 @@
                 return `<div class="bg-obsidian-card border ${c.hidden ? 'border-amber-500/30 opacity-90' : 'border-obsidian-border'} rounded-xl overflow-hidden flex flex-col justify-between"><div>${fcss ? `<div class="p-[3px] rounded-[.95rem] m-2" style="${fcss}">${banner}</div>` : banner}
                     <div class="px-4 pb-2"><div class="${fcss ? '-mt-6' : '-mt-7'} w-14 h-14 rounded-xl border-[3px] border-obsidian-card bg-obsidian-dark overflow-hidden flex items-center justify-center shadow-lg relative">${logo}</div>
                     <h4 class="mt-2 text-base font-medium text-white flex items-center gap-1.5 min-w-0"><span class="truncate">${esc(c.name)}</span>${c.verified ? verifiedBadge() : ''}</h4>
-                    <p class="text-sm text-obsidian-gold font-mono mt-0.5">${esc(T('collCardNfts', { n: count }))} · ${esc(T('myCollTaxons', { n: c.taxons.length }))}</p></div></div>
+                    <p class="text-sm text-obsidian-gold font-mono mt-0.5">${esc(T('collCardNfts', { n: count }))} · ${esc(T('myCollTaxons', { n: c.taxons.length }))}</p>${verifyOwnerChip(c, true)}</div></div>
                     <div class="p-3 pt-2 grid grid-cols-2 gap-2 border-t border-obsidian-border/60">
                         <button type="button" data-action="mycoll-view" data-id="${id}" class="${btn} bg-obsidian-border text-slate-200 border-transparent hover:bg-slate-800">${esc(T('myCollView'))}</button>
                         <button type="button" data-action="mycoll-edit" data-id="${id}" class="${btn} text-obsidian-gold border-obsidian-gold/40 hover:bg-obsidian-gold/10">${esc(T('myCollEdit'))}</button>
@@ -4094,6 +4197,15 @@
             ru: { brokerReuse: 'Вы уже подписали предложение о покупке этого NFT: завершаем покупку с ним (без новой подписи)…', bidEv: 'Предложение о покупке (без списания)' },
         };
         for (const l in NEWKEYS25) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS25[l]);
+        const NEWKEYS26 = {
+            en: { collDeleteVerifiedConfirm: 'Delete this collection page? Your NFTs are not affected, but the verified badge (and its payment) is lost for good: a new page would need a new verification.', verifyTitle: 'Verified badge', verifyOn: 'Request the verified badge', verifyPriceOnce: 'one-time payment of {n} XRP', verifyHow: 'Requesting it is free. Our team reviews the collection; only if it is approved do you pay {n} XRP, just once, and the badge activates immediately. No monthly fees and no renewals: the badge lasts as long as the collection exists (if you delete the collection, the badge is lost). If it is not approved, you pay nothing.', verifyPendingTxt: 'Verification requested: under review. You pay nothing until it is approved.', verifyApprovedTxt: 'Approved! Pay {n} XRP once to activate the verified badge. It lasts as long as the collection exists.', verifyRejectedTxt: 'The previous request was not approved. You can improve the collection and request it again (free).', verifyActive: 'Verified collection.', verifyPayBtn: 'Activate badge · {n} XRP (one-time)', verifyPendingChip: 'Verification under review', verifyApprovedChip: 'Verification approved', verifyRejectedChip: 'Verification not approved', verifyRequested: 'Collection saved. Verification requested: we will review it and you only pay if it is approved.', verifySignPay: 'One-time payment of {n} XRP to activate the verified badge of "{name}".', verifyDone: 'Done! Your collection now shows the verified badge.', admVerTitle: 'Verification requests', admVerSub: 'Approve or reject. The issuer pays {n} XRP (one-time) only after approval; the badge then activates by itself.', admVerPending: 'Pending', admVerApproved: 'Approved · awaiting payment', admVerPaid: 'Paid · verified', admVerRejected: 'Rejected', admVerApprove: 'Approve', admVerReject: 'Reject', admVerRevoke: 'Withdraw approval', admVerAsked: 'requested', admVerNone: 'No verification requests yet.', admVerNotePrompt: 'Optional reason (the issuer will not see it):', admVerApprovedToast: 'Approved: the issuer can now pay and activate the badge.', admVerRejectedToast: 'Request rejected. Nothing was charged.', stRevenueSub2: 'Frames {f} · Verified {v} · Alchemy {a} · Fees {m}' },
+            es: { collDeleteVerifiedConfirm: '¿Eliminar esta página de colección? Tus NFTs no se ven afectados, pero la insignia de verificada (y su pago) se pierde definitivamente: una página nueva necesitaría una nueva verificación.', verifyTitle: 'Insignia de verificada', verifyOn: 'Solicitar la insignia de verificada', verifyPriceOnce: 'pago único de {n} XRP', verifyHow: 'Solicitarla es gratis. Nuestro equipo revisa la colección; solo si se aprueba pagas {n} XRP, una sola vez, y la insignia se activa al instante. Sin mensualidades ni renovaciones: la insignia dura mientras exista la colección (si eliminas la colección, la insignia se pierde). Si no se aprueba, no pagas nada.', verifyPendingTxt: 'Verificación solicitada: en revisión. No pagas nada hasta que se apruebe.', verifyApprovedTxt: '¡Aprobada! Paga {n} XRP una sola vez para activar la insignia de verificada. Dura mientras exista la colección.', verifyRejectedTxt: 'La solicitud anterior no fue aprobada. Puedes mejorar la colección y solicitarla de nuevo (gratis).', verifyActive: 'Colección verificada.', verifyPayBtn: 'Activar insignia · {n} XRP (pago único)', verifyPendingChip: 'Verificación en revisión', verifyApprovedChip: 'Verificación aprobada', verifyRejectedChip: 'Verificación no aprobada', verifyRequested: 'Colección guardada. Verificación solicitada: la revisaremos y solo pagas si se aprueba.', verifySignPay: 'Pago único de {n} XRP para activar la insignia de verificada de "{name}".', verifyDone: '¡Listo! Tu colección ya muestra la insignia de verificada.', admVerTitle: 'Solicitudes de verificación', admVerSub: 'Aprueba o rechaza. El emisor paga {n} XRP (pago único) solo después de la aprobación; luego la insignia se activa sola.', admVerPending: 'Pendiente', admVerApproved: 'Aprobada · esperando pago', admVerPaid: 'Pagada · verificada', admVerRejected: 'Rechazada', admVerApprove: 'Aprobar', admVerReject: 'Rechazar', admVerRevoke: 'Retirar aprobación', admVerAsked: 'solicitada', admVerNone: 'Aún no hay solicitudes de verificación.', admVerNotePrompt: 'Motivo opcional (el emisor no lo verá):', admVerApprovedToast: 'Aprobada: el emisor ya puede pagar y activar la insignia.', admVerRejectedToast: 'Solicitud rechazada. No se cobró nada.', stRevenueSub2: 'Marcos {f} · Verificadas {v} · Alchemy {a} · Comisiones {m}' },
+            ja: { collDeleteVerifiedConfirm: 'このコレクションページを削除しますか？NFT には影響しませんが、認証バッジ（とその支払い）は完全に失われます。新しいページには再度の認証が必要です。', verifyTitle: '認証バッジ', verifyOn: '認証バッジを申請する', verifyPriceOnce: '{n} XRP の一回払い', verifyHow: '申請は無料です。チームがコレクションを審査し、承認された場合のみ {n} XRP を一度だけお支払いいただくと、バッジがすぐに有効になります。月額料金や更新はなく、コレクションが存在する限りバッジは有効です（コレクションを削除するとバッジは失われます）。承認されなかった場合、料金は一切かかりません。', verifyPendingTxt: '認証を申請しました：審査中です。承認されるまで料金はかかりません。', verifyApprovedTxt: '承認されました！{n} XRP を一度だけ支払うと、認証バッジが有効になります。コレクションが存在する限り有効です。', verifyRejectedTxt: '前回の申請は承認されませんでした。コレクションを改善して、もう一度申請できます（無料）。', verifyActive: '認証済みコレクションです。', verifyPayBtn: 'バッジを有効化 · {n} XRP（一回払い）', verifyPendingChip: '認証を審査中', verifyApprovedChip: '認証が承認されました', verifyRejectedChip: '認証は承認されませんでした', verifyRequested: 'コレクションを保存し、認証を申請しました。審査後、承認された場合のみお支払いいただきます。', verifySignPay: '「{name}」の認証バッジを有効にするための {n} XRP の一回払い。', verifyDone: '完了！コレクションに認証バッジが表示されるようになりました。', admVerTitle: '認証申請', admVerSub: '承認または却下してください。発行者は承認後にのみ {n} XRP（一回払い）を支払い、その後バッジが自動で有効になります。', admVerPending: '保留中', admVerApproved: '承認済み · 支払い待ち', admVerPaid: '支払済み · 認証済み', admVerRejected: '却下', admVerApprove: '承認', admVerReject: '却下', admVerRevoke: '承認を取り消す', admVerAsked: '申請日', admVerNone: '認証申請はまだありません。', admVerNotePrompt: '理由（任意・発行者には表示されません）：', admVerApprovedToast: '承認しました。発行者は支払ってバッジを有効にできます。', admVerRejectedToast: '申請を却下しました。料金は発生していません。', stRevenueSub2: 'フレーム {f} · 認証 {v} · Alchemy {a} · 手数料 {m}' },
+            ko: { collDeleteVerifiedConfirm: '이 컬렉션 페이지를 삭제할까요? NFT에는 영향이 없지만 인증 배지(와 그 결제)는 영구히 사라집니다. 새 페이지는 다시 인증을 받아야 합니다.', verifyTitle: '인증 배지', verifyOn: '인증 배지 신청', verifyPriceOnce: '{n} XRP 1회 결제', verifyHow: '신청은 무료입니다. 팀이 컬렉션을 검토하며, 승인된 경우에만 {n} XRP를 한 번만 결제하면 배지가 즉시 활성화됩니다. 월 요금이나 갱신은 없으며, 컬렉션이 존재하는 동안 배지가 유지됩니다(컬렉션을 삭제하면 배지도 사라집니다). 승인되지 않으면 아무것도 결제하지 않습니다.', verifyPendingTxt: '인증을 신청했습니다: 검토 중입니다. 승인될 때까지 결제하지 않습니다.', verifyApprovedTxt: '승인되었습니다! {n} XRP를 한 번만 결제하면 인증 배지가 활성화됩니다. 컬렉션이 존재하는 동안 유지됩니다.', verifyRejectedTxt: '이전 신청은 승인되지 않았습니다. 컬렉션을 개선해 다시 신청할 수 있습니다(무료).', verifyActive: '인증된 컬렉션입니다.', verifyPayBtn: '배지 활성화 · {n} XRP(1회 결제)', verifyPendingChip: '인증 검토 중', verifyApprovedChip: '인증 승인됨', verifyRejectedChip: '인증 미승인', verifyRequested: '컬렉션을 저장하고 인증을 신청했습니다. 검토 후 승인된 경우에만 결제합니다.', verifySignPay: '"{name}"의 인증 배지를 활성화하기 위한 {n} XRP 1회 결제.', verifyDone: '완료! 이제 컬렉션에 인증 배지가 표시됩니다.', admVerTitle: '인증 신청', admVerSub: '승인하거나 거절하세요. 발행자는 승인 후에만 {n} XRP(1회 결제)를 결제하며, 그 후 배지가 자동으로 활성화됩니다.', admVerPending: '대기 중', admVerApproved: '승인됨 · 결제 대기', admVerPaid: '결제됨 · 인증됨', admVerRejected: '거절됨', admVerApprove: '승인', admVerReject: '거절', admVerRevoke: '승인 철회', admVerAsked: '신청일', admVerNone: '아직 인증 신청이 없습니다.', admVerNotePrompt: '사유(선택, 발행자에게는 보이지 않음):', admVerApprovedToast: '승인했습니다. 이제 발행자가 결제하고 배지를 활성화할 수 있습니다.', admVerRejectedToast: '신청을 거절했습니다. 아무것도 청구되지 않았습니다.', stRevenueSub2: '프레임 {f} · 인증 {v} · Alchemy {a} · 수수료 {m}' },
+            zh: { collDeleteVerifiedConfirm: '删除此合集页面？你的 NFT 不受影响，但认证徽章（及其付款）将永久失去：新页面需要重新认证。', verifyTitle: '认证徽章', verifyOn: '申请认证徽章', verifyPriceOnce: '一次性支付 {n} XRP', verifyHow: '申请免费。我们的团队会审核合集；只有获得批准后，你才需一次性支付 {n} XRP，徽章立即生效。没有月费，也无需续费：只要合集存在，徽章就一直有效（删除合集后徽章将失效）。未获批准则无需支付任何费用。', verifyPendingTxt: '已申请认证：审核中。获批之前无需支付任何费用。', verifyApprovedTxt: '已获批准！一次性支付 {n} XRP 即可启用认证徽章，只要合集存在就一直有效。', verifyRejectedTxt: '上一次申请未获批准。你可以完善合集后再次申请（免费）。', verifyActive: '已认证合集。', verifyPayBtn: '启用徽章 · {n} XRP（一次性）', verifyPendingChip: '认证审核中', verifyApprovedChip: '认证已批准', verifyRejectedChip: '认证未获批准', verifyRequested: '合集已保存，并已申请认证：审核后仅在获批时付款。', verifySignPay: '一次性支付 {n} XRP，启用“{name}”的认证徽章。', verifyDone: '完成！你的合集现已显示认证徽章。', admVerTitle: '认证申请', admVerSub: '批准或拒绝。发行者仅在获批后支付 {n} XRP（一次性），之后徽章会自动启用。', admVerPending: '待审核', admVerApproved: '已批准 · 等待付款', admVerPaid: '已付款 · 已认证', admVerRejected: '已拒绝', admVerApprove: '批准', admVerReject: '拒绝', admVerRevoke: '撤回批准', admVerAsked: '申请于', admVerNone: '暂无认证申请。', admVerNotePrompt: '原因（可选，发行者看不到）：', admVerApprovedToast: '已批准：发行者现在可以付款并启用徽章。', admVerRejectedToast: '已拒绝申请，未收取任何费用。', stRevenueSub2: '边框 {f} · 认证 {v} · Alchemy {a} · 手续费 {m}' },
+            ru: { collDeleteVerifiedConfirm: 'Удалить эту страницу коллекции? Ваши NFT не затрагиваются, но значок «Проверено» (и его оплата) теряется навсегда: новой странице понадобится новая проверка.', verifyTitle: 'Значок «Проверено»', verifyOn: 'Запросить значок «Проверено»', verifyPriceOnce: 'разовый платёж {n} XRP', verifyHow: 'Запрос бесплатный. Наша команда проверяет коллекцию; только если её одобрят, вы платите {n} XRP один раз, и значок сразу активируется. Без абонплаты и продлений: значок действует, пока существует коллекция (если удалить коллекцию, значок пропадёт). Если не одобрят — вы ничего не платите.', verifyPendingTxt: 'Проверка запрошена: идёт рассмотрение. Пока её не одобрят, вы ничего не платите.', verifyApprovedTxt: 'Одобрено! Заплатите {n} XRP один раз, чтобы активировать значок «Проверено». Он действует, пока существует коллекция.', verifyRejectedTxt: 'Предыдущий запрос не одобрен. Вы можете улучшить коллекцию и запросить снова (бесплатно).', verifyActive: 'Проверенная коллекция.', verifyPayBtn: 'Активировать значок · {n} XRP (разово)', verifyPendingChip: 'Проверка на рассмотрении', verifyApprovedChip: 'Проверка одобрена', verifyRejectedChip: 'Проверка не одобрена', verifyRequested: 'Коллекция сохранена, проверка запрошена: мы её рассмотрим, и вы заплатите, только если её одобрят.', verifySignPay: 'Разовый платёж {n} XRP для активации значка «Проверено» коллекции «{name}».', verifyDone: 'Готово! Теперь ваша коллекция отмечена значком «Проверено».', admVerTitle: 'Запросы на проверку', admVerSub: 'Одобрите или отклоните. Эмитент платит {n} XRP (разово) только после одобрения; затем значок активируется сам.', admVerPending: 'Ожидает', admVerApproved: 'Одобрено · ждёт оплаты', admVerPaid: 'Оплачено · проверено', admVerRejected: 'Отклонено', admVerApprove: 'Одобрить', admVerReject: 'Отклонить', admVerRevoke: 'Отозвать одобрение', admVerAsked: 'запрошено', admVerNone: 'Запросов на проверку пока нет.', admVerNotePrompt: 'Причина (необязательно, эмитент её не увидит):', admVerApprovedToast: 'Одобрено: эмитент может оплатить и активировать значок.', admVerRejectedToast: 'Запрос отклонён. Ничего не списано.', stRevenueSub2: 'Рамки {f} · Проверка {v} · Alchemy {a} · Комиссии {m}' },
+        };
+        for (const l in NEWKEYS26) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS26[l]);
         for (const l in NEWKEYS15) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS15[l]);
         for (const l in NEWKEYS13) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS13[l]);
         for (const l in NEWKEYS3) EXTRA_I18N[l] = Object.assign(EXTRA_I18N[l] || {}, NEWKEYS3[l]);
@@ -5154,7 +5266,7 @@
                 else adminState.error = 'load';
             } catch (e) { adminState.error = 'load'; }
             adminState.loading = false; renderAdmin();
-            loadAdminAlchemy(); loadAdminStats();
+            loadAdminAlchemy(); loadAdminStats(); loadAdminVerify();
         }
         /* ---------- Estadísticas de la plataforma ---------- */
         function statsReportTx(hashes) {
@@ -5202,7 +5314,7 @@
             const d = statsState.data;
             if (!d) { box.innerHTML = statsState.err ? `<p class="text-xs font-mono text-slate-500 text-center py-4">${esc(T('adminLoadError'))}</p>` : ''; return; }
             const t = d.totals || {}, lang = getCurrentLang();
-            const revenue = (t.feesFrame || 0) + (t.feesAlchemy || 0) + (t.payments || 0) + (t.marketFees || 0);
+            const revenue = (t.feesFrame || 0) + (t.feesVerify || 0) + (t.feesAlchemy || 0) + (t.payments || 0) + (t.marketFees || 0);
             const knownUsers = d.countries.filter(c => c.c !== '??').reduce((s, c) => s + c.users, 0);
             const head = `<div class="flex flex-wrap items-end justify-between gap-3"><div class="space-y-1 min-w-0"><h3 class="text-sm text-white font-medium">📊 ${esc(T('stTitle'))}</h3><p class="text-[11px] text-slate-400 leading-relaxed max-w-2xl">${esc(T('stSub'))}</p></div></div>`;
             const counterOn = !!d.showMints;
@@ -5213,7 +5325,7 @@
             const kpis = `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">`
                 + kpiCard(T('stMints'), fmtN(t.mints || 0), T('stMintsSub', { n: fmtN(d.mintsAllTime || 0) }))
                 + kpiCard(T('stVolume'), fmtXrp(t.volume) + ' XRP', T('stVolumeSub', { n: fmtN(t.buys || 0) }))
-                + kpiCard(T('stRevenue'), fmtXrp(revenue) + ' XRP', T('stRevenueSub', { f: fmtXrp(t.feesFrame), a: fmtXrp(t.feesAlchemy), m: fmtXrp((t.marketFees || 0) + (t.payments || 0)) }))
+                + kpiCard(T('stRevenue'), fmtXrp(revenue) + ' XRP', T('stRevenueSub2', { f: fmtXrp(t.feesFrame), v: fmtXrp(t.feesVerify), a: fmtXrp(t.feesAlchemy), m: fmtXrp((t.marketFees || 0) + (t.payments || 0)) }))
                 + kpiCard(T('stUsers'), fmtN(d.users || 0), T('stUsersSub', { n: fmtN(knownUsers) }))
                 + counter + `</div>`;
             // Países

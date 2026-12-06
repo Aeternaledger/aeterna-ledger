@@ -573,7 +573,15 @@
                                 <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="admAlName"></span><input id="al-f-name" maxlength="80" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2 text-xs text-white focus:border-obsidian-gold outline-none"></label>
                                 <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="admAlTeaser"></span><input id="al-f-teaser" maxlength="200" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2 text-xs text-white focus:border-obsidian-gold outline-none"></label>
                             </div>
-                            <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="admAlIngs"></span><textarea id="al-f-ings" rows="4" spellcheck="false" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2 text-xs text-white focus:border-obsidian-gold outline-none font-mono"></textarea></label>
+                            <div class="space-y-2">
+                                <div class="flex flex-wrap items-center justify-between gap-2"><span class="text-[11px] text-slate-300" data-i18n="admAlIngs"></span>
+                                    <div class="inline-flex rounded-lg border border-obsidian-border bg-obsidian-dark p-0.5 text-[11px] font-ui" role="group">
+                                        <button type="button" id="al-ing-mode-text" data-action="al-ing-mode" data-id="text" class="px-3 py-1.5 rounded-md transition"></button>
+                                        <button type="button" id="al-ing-mode-grid" data-action="al-ing-mode" data-id="grid" class="px-3 py-1.5 rounded-md transition"></button>
+                                    </div></div>
+                                <textarea id="al-f-ings" rows="4" spellcheck="false" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2 text-xs text-white focus:border-obsidian-gold outline-none font-mono"></textarea>
+                                <div id="al-ing-picker" class="hidden space-y-2"></div>
+                            </div>
                             <h5 class="text-[10px] font-mono uppercase tracking-[0.18em] text-obsidian-gold pt-1" data-i18n="admAlPrizeHead"></h5>
                             <label class="block space-y-1 rounded-lg border border-obsidian-gold/25 bg-obsidian-gold/5 p-3"><span class="text-[11px] text-slate-200" data-i18n="admAlPExisting"></span>
                                 <input id="al-f-pexisting" spellcheck="false" autocomplete="off" placeholder="00080000…" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2 text-xs font-mono text-white focus:border-obsidian-gold outline-none">
@@ -4846,6 +4854,8 @@
                 case 'adm-al-toggle': adminAlchemyToggle(); break;
                 case 'adm-al-save': adminAlchemySave(); break;
                 case 'adm-al-new': openAdminRecipeForm(false); break;
+                case 'al-ing-mode': setAlIngMode(id); break;
+                case 'al-ing-pick': alIngPick(id); break;
                 case 'adm-al-new-go': openAdminRecipeForm(true); break;
                 case 'adm-al-edit': adminAlchemyForm(id); break;
                 case 'adm-al-delete': adminAlchemyDelete(id); break;
@@ -6992,6 +7002,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
             renderAdminAlchemy();
         }
         function renderAdminAlchemy() {
+            renderAlIngPicker();
             const d = admAl.data, tg = document.getElementById('adm-al-toggle'); if (!tg) return;
             applyAdminAlI18n();
             if (!d) { tg.textContent = '…'; return; }
@@ -7096,6 +7107,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
             g('al-f-ptaxon').value = p.taxon != null ? p.taxon : 100; g('al-f-proy').value = p.royaltyPct != null ? p.royaltyPct : 5; g('al-f-puri').value = p.metadataUri || '';
             g('al-f-start').value = r ? toLocalInput(r.start) : ''; g('al-f-end').value = r ? toLocalInput(r.end) : ''; g('al-f-active').checked = r ? !!r.active : true;
             g('adm-al-form-wrap').open = true;
+            if (alIng.mode === 'grid') setAlIngMode('grid'); else renderAlIngPicker();
         }
         EXTRA_I18N.en = Object.assign(EXTRA_I18N.en || {}, { admAlGo: 'Admin recipe (new prize)', admAlGoHint: 'Opens Admin → Alchemy to create an official recipe whose prize is minted when it is claimed.', admAlNeedSession: 'Verify your admin session in the Admin tab first, then press the button again.' });
         EXTRA_I18N.es = Object.assign(EXTRA_I18N.es || {}, { admAlGo: 'Receta de admin (premio nuevo)', admAlGoHint: 'Abre Admin → Alchemy para crear una receta oficial cuyo premio se mintea al reclamarse.', admAlNeedSession: 'Primero verifica tu sesión de admin en la pestaña Admin y luego vuelve a pulsar el botón.' });
@@ -7103,6 +7115,84 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
         EXTRA_I18N.ko = Object.assign(EXTRA_I18N.ko || {}, { admAlGo: '관리자 레시피(새 상품)', admAlGoHint: '관리 → Alchemy를 열어 수령 시 민팅되는 상품의 공식 레시피를 만듭니다.', admAlNeedSession: '먼저 관리 탭에서 관리자 세션을 확인한 뒤 버튼을 다시 누르세요.' });
         EXTRA_I18N.zh = Object.assign(EXTRA_I18N.zh || {}, { admAlGo: '管理员配方（新奖品）', admAlGoHint: '打开 管理 → Alchemy，创建奖品在领取时才铸造的官方配方。', admAlNeedSession: '请先在管理标签中验证管理员会话，然后再次点击按钮。' });
         EXTRA_I18N.ru = Object.assign(EXTRA_I18N.ru || {}, { admAlGo: 'Рецепт админа (новый приз)', admAlGoHint: 'Открывает Админ → Alchemy, чтобы создать официальный рецепт, приз которого чеканится при получении.', admAlNeedSession: 'Сначала подтвердите сессию администратора во вкладке «Админ», затем нажмите кнопку снова.' });
+        EXTRA_I18N.en = Object.assign(EXTRA_I18N.en || {}, { alIngText: '✎ Text', alIngGrid: '▦ Thumbnails', alIngSearch: 'Search by name, collection or ID…', alIngSel: 'Selected {n}/5', alIngSrc: 'Showing NFTs from your wallet, the Store and the Marketplace.', alIngLoading: 'Loading NFTs…', alIngNone: 'No NFTs match.', alIngMax: 'Maximum 5 ingredients.', alIngUnknown: 'Not in the loaded lists', alIngIsPrize: 'It is already the prize of this recipe.' });
+        EXTRA_I18N.es = Object.assign(EXTRA_I18N.es || {}, { alIngText: '✎ Texto', alIngGrid: '▦ Miniaturas', alIngSearch: 'Buscar por nombre, colección o ID…', alIngSel: 'Seleccionados {n}/5', alIngSrc: 'Se muestran NFTs de tu billetera, la Tienda y el Marketplace.', alIngLoading: 'Cargando NFTs…', alIngNone: 'Ningún NFT coincide.', alIngMax: 'Máximo 5 ingredientes.', alIngUnknown: 'No está en las listas cargadas', alIngIsPrize: 'Ya es el premio de esta receta.' });
+        EXTRA_I18N.ja = Object.assign(EXTRA_I18N.ja || {}, { alIngText: '✎ テキスト', alIngGrid: '▦ サムネイル', alIngSearch: '名前・コレクション・IDで検索…', alIngSel: '選択中 {n}/5', alIngSrc: 'ウォレット、ストア、マーケットプレイスのNFTを表示しています。', alIngLoading: 'NFTを読み込み中…', alIngNone: '一致するNFTがありません。', alIngMax: '材料は最大5つです。', alIngUnknown: '読み込んだ一覧にありません', alIngIsPrize: 'このレシピの賞品です。' });
+        EXTRA_I18N.ko = Object.assign(EXTRA_I18N.ko || {}, { alIngText: '✎ 텍스트', alIngGrid: '▦ 썸네일', alIngSearch: '이름, 컬렉션 또는 ID로 검색…', alIngSel: '선택됨 {n}/5', alIngSrc: '지갑, 스토어, 마켓플레이스의 NFT를 표시합니다.', alIngLoading: 'NFT 불러오는 중…', alIngNone: '일치하는 NFT가 없습니다.', alIngMax: '재료는 최대 5개입니다.', alIngUnknown: '불러온 목록에 없음', alIngIsPrize: '이미 이 레시피의 상품입니다.' });
+        EXTRA_I18N.zh = Object.assign(EXTRA_I18N.zh || {}, { alIngText: '✎ 文本', alIngGrid: '▦ 缩略图', alIngSearch: '按名称、合集或 ID 搜索…', alIngSel: '已选 {n}/5', alIngSrc: '显示您的钱包、商店和市场中的 NFT。', alIngLoading: '正在加载 NFT…', alIngNone: '没有匹配的 NFT。', alIngMax: '最多 5 个材料。', alIngUnknown: '不在已加载的列表中', alIngIsPrize: '它已是此配方的奖品。' });
+        EXTRA_I18N.ru = Object.assign(EXTRA_I18N.ru || {}, { alIngText: '✎ Текст', alIngGrid: '▦ Миниатюры', alIngSearch: 'Поиск по названию, коллекции или ID…', alIngSel: 'Выбрано {n}/5', alIngSrc: 'Показаны NFT из вашего кошелька, Магазина и Маркетплейса.', alIngLoading: 'Загрузка NFT…', alIngNone: 'Нет подходящих NFT.', alIngMax: 'Максимум 5 ингредиентов.', alIngUnknown: 'Нет в загруженных списках', alIngIsPrize: 'Это уже приз этого рецепта.' });
+        var alIng = { mode: (() => { try { return localStorage.getItem('aeterna_al_ing_mode') === 'grid' ? 'grid' : 'text'; } catch (e) { return 'text'; } })(), q: '', timer: null };
+        const alIngIds = () => { const ta = document.getElementById('al-f-ings'); return ta ? [...new Set(ta.value.split(/[\s,]+/).map(x => x.trim().toUpperCase()).filter(x => /^[0-9A-F]{64}$/.test(x)))] : []; };
+        function alIngPool() {
+            const seen = new Map();
+            [state.holdings.items, state.store.items, state.market.items].forEach(list => (list || []).forEach(it => { if (it && it.nftokenId && !seen.has(it.nftokenId)) seen.set(it.nftokenId, it); }));
+            return [...seen.values()];
+        }
+        function setAlIngMode(m) {
+            alIng.mode = m === 'grid' ? 'grid' : 'text';
+            try { localStorage.setItem('aeterna_al_ing_mode', alIng.mode); } catch (e) {}
+            if (alIng.mode === 'grid') {
+                if (connectedAccount) loadHoldings(); loadStore(); loadMarket();
+            }
+            renderAlIngPicker();
+        }
+        function alIngPick(id) {
+            const ta = document.getElementById('al-f-ings'); if (!ta || !id) return;
+            id = id.toUpperCase();
+            const pex = (document.getElementById('al-f-pexisting') || {}).value || '';
+            let ids = alIngIds();
+            if (ids.includes(id)) ids = ids.filter(x => x !== id);
+            else {
+                if (pex.trim().toUpperCase() === id) return showToast(T('alIngIsPrize'), 'warning');
+                if (ids.length >= 5) return showToast(T('alIngMax'), 'warning');
+                ids.push(id);
+            }
+            ta.value = ids.join('\n');
+            renderAlIngPicker();
+        }
+        function renderAlIngPicker() {
+            const box = document.getElementById('al-ing-picker'), ta = document.getElementById('al-f-ings');
+            const bt = document.getElementById('al-ing-mode-text'), bg = document.getElementById('al-ing-mode-grid');
+            if (!box || !ta || !bt || !bg) return;
+            const on = 'bg-obsidian-gold text-black font-semibold', off = 'text-slate-300 hover:text-white';
+            bt.textContent = T('alIngText'); bg.textContent = T('alIngGrid');
+            bt.className = 'px-3 py-1.5 rounded-md transition ' + (alIng.mode === 'text' ? on : off);
+            bg.className = 'px-3 py-1.5 rounded-md transition ' + (alIng.mode === 'grid' ? on : off);
+            bt.setAttribute('aria-pressed', alIng.mode === 'text'); bg.setAttribute('aria-pressed', alIng.mode === 'grid');
+            const grid = alIng.mode === 'grid';
+            ta.classList.toggle('hidden', grid); box.classList.toggle('hidden', !grid);
+            clearTimeout(alIng.timer);
+            if (!grid) return;
+            const sel = alIngIds(), pool = alIngPool(), byId = new Map(pool.map(it => [it.nftokenId.toUpperCase(), it]));
+            const q = alIng.q.trim().toLowerCase();
+            const match = it => !q || [it.title, it.nftokenId, (collInfo(it) || {}).name, it.metaRaw && it.metaRaw.collection && it.metaRaw.collection.name].some(v => v && String(v).toLowerCase().includes(q));
+            const loading = state.holdings.loading || state.store.loading || state.market.loading;
+            const chip = (id, it) => {
+                const n = sel.indexOf(id), picked = n >= 0;
+                const media = it ? renderCardMedia(it, 'w-full h-full object-cover') : '<span class="text-[9px] text-slate-500 font-mono px-1 text-center leading-tight">' + esc(short(id, 6, 4)) + '</span>';
+                const label = it ? (it.title || short(id, 6, 4)) : T('alIngUnknown');
+                return `<button type="button" data-action="al-ing-pick" data-id="${esc(id)}" aria-pressed="${picked}" title="${esc(label + ' · ' + id)}"
+                    class="relative rounded-lg overflow-hidden border bg-black transition ${picked ? 'border-emerald-400 ring-2 ring-emerald-400/50' : 'border-obsidian-border hover:border-slate-400 opacity-90 hover:opacity-100'}">
+                    <div class="aspect-square flex items-center justify-center overflow-hidden pointer-events-none">${media}</div>
+                    <p class="px-1 py-0.5 text-[9px] leading-tight text-slate-300 truncate pointer-events-none bg-obsidian-dark">${esc(label)}</p>
+                    ${picked ? `<span class="absolute top-1 left-1 w-4 h-4 rounded-full bg-emerald-400 text-black text-[10px] font-bold flex items-center justify-center pointer-events-none">${n + 1}</span>` : ''}</button>`;
+            };
+            const selChips = sel.map(id => chip(id, byId.get(id))).join('');
+            const rest = pool.filter(it => !sel.includes(it.nftokenId.toUpperCase()) && match(it)).slice(0, 240);
+            const keepFocus = document.activeElement && document.activeElement.id === 'al-ing-q';
+            const caret = keepFocus ? document.activeElement.selectionStart : null;
+            box.innerHTML = `<div class="flex flex-wrap items-center gap-2">
+                    <input id="al-ing-q" value="${esc(alIng.q)}" placeholder="${esc(T('alIngSearch'))}" autocomplete="off" spellcheck="false" class="flex-1 min-w-[12rem] bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2 text-xs text-white focus:border-obsidian-gold outline-none">
+                    <span class="text-[11px] font-ui ${sel.length >= 2 ? 'text-emerald-300' : 'text-amber-200'}">${esc(T('alIngSel', { n: sel.length }))}</span></div>
+                ${sel.length ? `<div class="grid grid-cols-5 sm:grid-cols-8 lg:grid-cols-10 gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-950/10 p-1.5">${selChips}</div>` : ''}
+                <div class="grid grid-cols-5 sm:grid-cols-8 lg:grid-cols-10 gap-1.5 max-h-80 overflow-y-auto pr-1">${rest.map(it => chip(it.nftokenId.toUpperCase(), it)).join('')}</div>
+                <p class="text-[10px] text-slate-500">${esc(loading ? T('alIngLoading') : (!rest.length ? T('alIngNone') : T('alIngSrc')))}</p>`;
+            const qi = document.getElementById('al-ing-q');
+            qi.addEventListener('input', () => { alIng.q = qi.value; renderAlIngPicker(); });
+            if (keepFocus) { qi.focus(); try { qi.setSelectionRange(caret, caret); } catch (e) {} }
+            if (loading) alIng.timer = setTimeout(renderAlIngPicker, 1500);
+        }
+        document.addEventListener('input', e => { if (e.target && e.target.id === 'al-f-ings' && alIng.mode === 'grid') renderAlIngPicker(); });
         function openAdminRecipeForm(fromAlchemy) {
             if (fromAlchemy) switchTab('admin');
             const go = () => {

@@ -6731,7 +6731,7 @@
         // Barra de herramientas (se crea una sola vez para no perder el foco del buscador)
         function renderAlTools(cur) {
             const box = document.getElementById('al-tools'); if (!box) return;
-            const show = cur.length > 1;
+            const show = cur.length > 0;
             box.classList.toggle('hidden', !show);
             if (!show) return;
             if (!box.querySelector('#al-q')) {

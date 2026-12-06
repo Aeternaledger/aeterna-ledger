@@ -30,6 +30,30 @@
         /* Tarjetas de NFTs: usan la misma tipografía del resto de la web (los datos técnicos, IDs y direcciones conservan monoespaciada) */
         #store-grid .font-mono, #market-grid .font-mono, #my-nfts-grid .font-mono, #incoming-box .font-mono, nav[id^="pager-"] .font-mono { font-family: system-ui, -apple-system, sans-serif; }
         #store-grid a.font-mono, #market-grid a.font-mono, #my-nfts-grid a.font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+        /* Recetas activas: tarjeta "en vivo" */
+        .al-live { border-color: rgba(52,211,153,.28); background:
+            radial-gradient(120% 90% at 0% 0%, rgba(16,185,129,.10), transparent 55%),
+            radial-gradient(90% 80% at 100% 100%, rgba(212,175,55,.07), transparent 60%),
+            linear-gradient(180deg, rgba(17,24,39,.85), rgba(10,14,22,.92));
+            box-shadow: 0 0 0 1px rgba(52,211,153,.06), 0 18px 50px -24px rgba(16,185,129,.45); overflow: hidden; }
+        .al-live::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px;
+            background: linear-gradient(90deg, transparent, #34d399 25%, #d4af37 75%, transparent); opacity: .85; }
+        .al-soon { border-color: rgba(212,175,55,.25); }
+        .al-live [data-al-ing] { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+        .al-live [data-al-ing]:hover { transform: translateY(-3px); box-shadow: 0 12px 28px -14px rgba(0,0,0,.8); }
+        .al-open-pill, .al-soon-pill { display: inline-flex; align-items: center; gap: .55rem; padding: .42rem .95rem .42rem .8rem; border-radius: 9999px;
+            font: 700 .82rem/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; }
+        .al-open-pill { color: #6ee7b7; background: linear-gradient(180deg, rgba(16,185,129,.18), rgba(16,185,129,.06)); border: 1px solid rgba(52,211,153,.45);
+            box-shadow: 0 0 18px -4px rgba(16,185,129,.55), inset 0 0 10px rgba(16,185,129,.12); }
+        .al-soon-pill { color: #fcd34d; background: rgba(212,175,55,.10); border: 1px solid rgba(212,175,55,.4); }
+        .al-led { width: .6rem; height: .6rem; border-radius: 9999px; background: #34d399; flex-shrink: 0;
+            box-shadow: 0 0 6px 2px rgba(52,211,153,.85), 0 0 14px 4px rgba(16,185,129,.45); animation: alLed 1.6s ease-in-out infinite; }
+        .al-led-amber { background: #fbbf24; box-shadow: 0 0 6px 2px rgba(251,191,36,.7); animation-duration: 2.4s; }
+        @keyframes alLed { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .25; transform: scale(.8); box-shadow: 0 0 2px 0 rgba(52,211,153,.4); } }
+        .al-prog { height: .4rem; border-radius: 9999px; background: rgba(148,163,184,.15); overflow: hidden; }
+        .al-prog > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #10b981, #34d399 60%, #d4af37); box-shadow: 0 0 10px rgba(52,211,153,.6); transition: width .5s ease; }
+        .al-cd-box { background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.015)); border: 1px solid rgba(212,175,55,.28); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+        @media (prefers-reduced-motion: reduce) { .al-led { animation: none; } .al-live [data-al-ing]:hover { transform: none; } }
         .al-mystery { width: 4.5rem; height: 4.5rem; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 700; color: #D4AF37; background: radial-gradient(circle at 35% 30%, rgba(212,175,55,.28), rgba(212,175,55,.04) 70%); border: 1px solid rgba(212,175,55,.45); box-shadow: 0 0 28px rgba(212,175,55,.18); animation: alPulse 3.2s ease-in-out infinite; }
         @keyframes alPulse { 0%, 100% { box-shadow: 0 0 18px rgba(212,175,55,.12); transform: scale(1); } 50% { box-shadow: 0 0 34px rgba(212,175,55,.32); transform: scale(1.04); } }
         @media (prefers-reduced-motion: reduce) { .al-mystery { animation: none; } }
@@ -500,9 +524,10 @@
                 <button type="button" onclick="openWalletModal()" id="al-connect-btn" class="btn-xaman px-5 py-2.5 rounded-lg text-xs font-semibold"></button>
             </div>
             <div id="al-result"></div>
+            <div id="al-recipes" class="space-y-6"></div>
             <div id="al-admin-shortcut" class="empty:hidden"></div>
             <div id="alu-box" class="empty:hidden"></div>
-            <div id="al-recipes" class="space-y-6"></div>
+            <div id="al-past-box" class="empty:hidden"></div>
             <p id="al-note" class="text-[11px] text-slate-500 text-center leading-relaxed"></p>
         </section>
         <!-- VISTA 4: ABOUT -->
@@ -6384,7 +6409,7 @@
             if (!upcoming && !closing) return '';
             const target = upcoming ? r.start : r.end;
             const when = new Date(target).toLocaleString(getCurrentLang(), { dateStyle: 'medium', timeStyle: 'short' });
-            const box = (k, lbl) => `<div class="rounded-lg border border-obsidian-gold/30 bg-black/30 px-2 py-1.5 sm:px-3 text-center min-w-[3.2rem]"><div class="text-lg sm:text-xl font-semibold text-white font-ui tabular-nums" data-cd="${k}">00</div><div class="text-[9px] uppercase tracking-wider text-slate-400 font-ui">${esc(lbl)}</div></div>`;
+            const box = (k, lbl) => `<div class="al-cd-box rounded-xl px-2 py-1.5 sm:px-3 text-center min-w-[3.4rem]"><div class="text-xl sm:text-2xl font-semibold text-white font-ui tabular-nums leading-tight" data-cd="${k}">00</div><div class="text-[9px] uppercase tracking-wider text-slate-400 font-ui">${esc(lbl)}</div></div>`;
             return `<div class="rounded-xl border border-obsidian-gold/25 bg-gradient-to-r from-obsidian-gold/10 to-transparent p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3" data-al-cd="${esc(r.id)}" data-target="${target}">
                 <div class="min-w-0"><p class="text-xs font-ui text-obsidian-gold font-semibold uppercase tracking-wider">⏳ ${esc(T(upcoming ? 'alOpensIn' : 'alClosesIn'))}</p><p class="text-[11px] text-slate-400 font-ui">${esc(when)}</p></div>
                 <div class="flex gap-2 sm:ml-auto">${box('d', T('alDays'))}${box('h', T('alHours'))}${box('m', T('alMins'))}${box('s', T('alSecs'))}</div></div>`;
@@ -6440,6 +6465,17 @@
             return { cur, past };
         }
         document.addEventListener('toggle', e => { if (e.target && e.target.id === 'al-past') alchemy.pastOpen = !!e.target.open; }, true);
+        function alStatusPill(r, chipCls) {
+            const label = esc(T(AL_STATUS[r.status] || 'alStOpen'));
+            if (r.status === 'open') return `<span class="al-open-pill"><span class="al-led" aria-hidden="true"></span>${label}</span>`;
+            if (r.status === 'upcoming') return `<span class="al-soon-pill"><span class="al-led al-led-amber" aria-hidden="true"></span>${label}</span>`;
+            return `<span class="text-[10px] font-ui uppercase tracking-wider border rounded px-2 py-0.5 ${chipCls}">${label}</span>`;
+        }
+        function alProgressBar(have, total) {
+            const pct = total ? Math.round(have / total * 100) : 0, done = have >= total && total > 0;
+            return `<div class="flex items-center gap-3"><div class="al-prog flex-1" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${have}"><span style="width:${Math.max(pct, have ? 6 : 0)}%"></span></div>
+                <span class="text-[11px] font-ui tabular-nums ${done ? 'text-emerald-300 font-semibold' : 'text-slate-300'}">${esc(T('alProgress', { n: have, t: total }))}</span></div>`;
+        }
         function alRecipeHtml(r) {
             const prog = alchemy.progress[r.id], total = r.ingredients.length, have = prog ? prog.have.length : 0;
             const chipCls = r.status === 'open' ? 'text-emerald-300 border-emerald-500/30 bg-emerald-950/30' : r.status === 'claimed' ? 'text-obsidian-gold border-obsidian-gold/40 bg-obsidian-gold/10' : 'text-slate-300 border-obsidian-border bg-obsidian-card';
@@ -6458,11 +6494,11 @@
                 else if (prog && prog.canClaim) action = `<button type="button" data-action="al-claim" data-id="${esc(r.id)}" ${alchemy.claiming ? 'disabled' : ''} class="btn-buy px-5 py-3 rounded-xl text-xs font-bold tracking-wide ${alchemy.claiming ? 'opacity-60' : ''}">⚗ ${esc(T('alClaim'))}</button>`;
                 else if (prog) action = `<p class="text-[11px] text-slate-400">${esc(prog.used.length ? T('alUsedWarn') : T('alNeedAll'))}</p>`;
             }
-            return `<article class="rounded-2xl border border-obsidian-border bg-obsidian-card/60 p-4 sm:p-6 space-y-4" data-al-recipe="${esc(r.id)}">
+            return `<article class="${r.status === 'open' ? 'al-live' : r.status === 'upcoming' ? 'al-soon' : ''} relative rounded-2xl border border-obsidian-border bg-obsidian-card/60 p-4 sm:p-6 space-y-4" data-al-recipe="${esc(r.id)}">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="min-w-0"><h3 class="text-lg text-white font-medium break-words">${esc(r.name)}</h3>${alOriginHtml(r)}${r.teaser ? `<p class="text-xs text-slate-400 mt-0.5 break-words">${esc(r.teaser)}</p>` : ''}</div>
-                    <div class="flex items-center gap-2 flex-shrink-0">${shareTriggerHtml('share-recipe', r.id, '', true)}<span class="text-[10px] font-ui uppercase tracking-wider border rounded px-2 py-0.5 ${chipCls}">${esc(T(AL_STATUS[r.status] || 'alStOpen'))}</span>
-                    ${connectedAccount && prog && r.status === 'open' ? `<span class="text-[10px] font-ui text-slate-400">${esc(T('alProgress', { n: have, t: total }))}</span>` : ''}</div></div>
+                    <div class="flex items-center gap-2 flex-shrink-0">${shareTriggerHtml('share-recipe', r.id, '', true)}${alStatusPill(r, chipCls)}</div></div>
+                ${connectedAccount && prog && r.status === 'open' ? alProgressBar(have, total) : ''}
                 ${alCountdownHtml(r)}
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
                     <div class="lg:col-span-2 space-y-2"><h4 class="text-[10px] font-ui uppercase tracking-[0.18em] text-slate-400">${esc(T('alIngredients'))}</h4>
@@ -6485,6 +6521,8 @@
             box.innerHTML = !alchemy.recipes.length ? emptyBox(T('alNone'))
                 : (cur.length ? cur.map(alRecipeHtml).join('') : emptyBox(T('alNoActive')))
                 + (past.length ? `<details id="al-past" ${alchemy.pastOpen ? 'open' : ''} class="rounded-2xl border border-obsidian-border bg-obsidian-card/40 overflow-hidden"><summary class="cursor-pointer select-none px-5 py-4 text-sm font-ui text-slate-200 flex items-center justify-between gap-3 hover:bg-white/5 transition"><span>📜 ${esc(T('alPast'))} <span class="text-slate-500">(${past.length})</span></span><span class="text-obsidian-gold" aria-hidden="true">⌄</span></summary><div class="p-4 sm:p-6 pt-2 space-y-6">${past.map(alRecipeHtml).join('')}</div></details>` : '');
+            const pastBox = document.getElementById('al-past-box'), pastEl = box.querySelector('#al-past');
+            if (pastBox) { pastBox.innerHTML = ''; if (pastEl) pastBox.appendChild(pastEl); }
             alTick();
             renderAlu();
         }

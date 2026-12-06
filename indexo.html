@@ -54,6 +54,49 @@
         .al-prog > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #10b981, #34d399 60%, #d4af37); box-shadow: 0 0 10px rgba(52,211,153,.6); transition: width .5s ease; }
         .al-cd-box { background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.015)); border: 1px solid rgba(212,175,55,.28); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
         @media (prefers-reduced-motion: reduce) { .al-led { animation: none; } .al-live [data-al-ing]:hover { transform: none; } }
+        /* Cabecera de receta: título | reloj | estado */
+        .al-head { display: grid; gap: .9rem 1.25rem; align-items: center; grid-template-columns: minmax(0,1fr) auto; }
+        .al-head > .al-cd { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; }
+        .al-head-end { justify-self: end; align-self: start; }
+        @media (min-width: 1024px) {
+            .al-head { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); }
+            .al-head > .al-cd { grid-column: 2; grid-row: 1; justify-self: center; }
+        }
+        .al-cd { display: flex; flex-direction: column; align-items: center; gap: .45rem; padding: .6rem .9rem .65rem; border-radius: 1rem;
+            background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.01)); border: 1px solid rgba(212,175,55,.22);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 10px 30px -18px rgba(0,0,0,.9); }
+        .al-cd-head { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: .15rem .55rem; line-height: 1.2; }
+        .al-cd-title { font: 600 .66rem/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: .22em; text-transform: uppercase; color: #D4AF37; }
+        .al-cd-when { font-size: .7rem; color: #94a3b8; }
+        .al-cd-when::before { content: "·"; margin-right: .55rem; color: rgba(212,175,55,.5); }
+        .al-cd-row { display: flex; align-items: flex-start; gap: .3rem; }
+        .al-cd-unit { display: flex; flex-direction: column; align-items: center; min-width: 2.6rem; }
+        .al-cd-num { font: 600 1.45rem/1.05 ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #f8fafc; letter-spacing: .02em; transition: color .4s ease; }
+        .al-cd-lbl { margin-top: .2rem; font-size: .56rem; letter-spacing: .16em; text-transform: uppercase; color: #64748b; }
+        .al-cd-sep { font: 300 1.2rem/1.2 ui-sans-serif, system-ui, sans-serif; color: rgba(212,175,55,.45); }
+        .al-cd-open { border-color: rgba(251,191,36,.25); }
+        .al-cd-urgent { border-color: rgba(251,113,133,.35); }
+        .al-cd-urgent .al-cd-num { color: #fda4af; }
+        .al-cd-urgent .al-cd-title { color: #fb7185; }
+        /* Creación secreta: "?" tornasol lila-verde en bucle */
+        .al-secret { border-color: rgba(167,139,250,.22); background:
+            radial-gradient(80% 70% at 50% 30%, rgba(139,92,246,.10), transparent 70%),
+            radial-gradient(70% 60% at 50% 90%, rgba(52,211,153,.06), transparent 70%), rgba(13,19,31,.55); }
+        .al-secret .al-mystery { color: transparent; border: 1.5px solid transparent;
+            background:
+                radial-gradient(circle at 35% 28%, rgba(167,139,250,.22), rgba(167,139,250,0) 65%) padding-box,
+                linear-gradient(#0b1019, #0b1019) padding-box,
+                linear-gradient(135deg, #c084fc, #34d399, #a78bfa, #6ee7b7, #c084fc) border-box;
+            background-size: 100% 100%, 100% 100%, 300% 300%;
+            animation: alIriRing 7s ease-in-out infinite alternate, alIriGlow 7s ease-in-out infinite alternate; }
+        .al-mystery .al-q { font-size: 2.3rem; font-weight: 700; line-height: 1;
+            background: linear-gradient(120deg, #e9d5ff 0%, #c084fc 22%, #34d399 48%, #a7f3d0 62%, #a78bfa 80%, #e9d5ff 100%);
+            background-size: 300% 300%; -webkit-background-clip: text; background-clip: text; color: transparent;
+            filter: drop-shadow(0 0 10px rgba(167,139,250,.35)); animation: alIri 7s ease-in-out infinite alternate; }
+        @keyframes alIri { 0% { background-position: 0% 50%; } 100% { background-position: 100% 50%; } }
+        @keyframes alIriRing { 0% { background-position: 0 0, 0 0, 0% 50%; } 100% { background-position: 0 0, 0 0, 100% 50%; } }
+        @keyframes alIriGlow { 0% { box-shadow: 0 0 22px rgba(167,139,250,.25); } 100% { box-shadow: 0 0 26px rgba(52,211,153,.25); } }
+        @media (prefers-reduced-motion: reduce) { .al-secret .al-mystery, .al-mystery .al-q { animation: none; } }
         .al-mystery { width: 4.5rem; height: 4.5rem; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 700; color: #D4AF37; background: radial-gradient(circle at 35% 30%, rgba(212,175,55,.28), rgba(212,175,55,.04) 70%); border: 1px solid rgba(212,175,55,.45); box-shadow: 0 0 28px rgba(212,175,55,.18); animation: alPulse 3.2s ease-in-out infinite; }
         @keyframes alPulse { 0%, 100% { box-shadow: 0 0 18px rgba(212,175,55,.12); transform: scale(1); } 50% { box-shadow: 0 0 34px rgba(212,175,55,.32); transform: scale(1.04); } }
         @media (prefers-reduced-motion: reduce) { .al-mystery { animation: none; } }
@@ -6409,15 +6452,17 @@
             if (!upcoming && !closing) return '';
             const target = upcoming ? r.start : r.end;
             const when = new Date(target).toLocaleString(getCurrentLang(), { dateStyle: 'medium', timeStyle: 'short' });
-            const box = (k, lbl) => `<div class="al-cd-box rounded-xl px-2 py-1.5 sm:px-3 text-center min-w-[3.4rem]"><div class="text-xl sm:text-2xl font-semibold text-white font-ui tabular-nums leading-tight" data-cd="${k}">00</div><div class="text-[9px] uppercase tracking-wider text-slate-400 font-ui">${esc(lbl)}</div></div>`;
-            return `<div class="rounded-xl border border-obsidian-gold/25 bg-gradient-to-r from-obsidian-gold/10 to-transparent p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3" data-al-cd="${esc(r.id)}" data-target="${target}">
-                <div class="min-w-0"><p class="text-xs font-ui text-obsidian-gold font-semibold uppercase tracking-wider">⏳ ${esc(T(upcoming ? 'alOpensIn' : 'alClosesIn'))}</p><p class="text-[11px] text-slate-400 font-ui">${esc(when)}</p></div>
-                <div class="flex gap-2 sm:ml-auto">${box('d', T('alDays'))}${box('h', T('alHours'))}${box('m', T('alMins'))}${box('s', T('alSecs'))}</div></div>`;
+            const unit = (k, lbl) => `<div class="al-cd-unit"><span class="al-cd-num" data-cd="${k}">00</span><span class="al-cd-lbl">${esc(lbl)}</span></div>`;
+            const sep = '<span class="al-cd-sep" aria-hidden="true">:</span>';
+            return `<div class="al-cd ${upcoming ? 'al-cd-open' : 'al-cd-close'}" data-al-cd="${esc(r.id)}" data-target="${target}" data-kind="${upcoming ? 'open' : 'close'}">
+                <p class="al-cd-head"><span class="al-cd-title">${esc(T(upcoming ? 'alOpensIn' : 'alClosesIn'))}</span><span class="al-cd-when">${esc(when)}</span></p>
+                <div class="al-cd-row" role="timer">${unit('d', T('alDays'))}${sep}${unit('h', T('alHours'))}${sep}${unit('m', T('alMins'))}${sep}${unit('s', T('alSecs'))}</div></div>`;
         }
         function alTick() {
             if (document.hidden) return;
             document.querySelectorAll('[data-al-cd]').forEach(el => {
                 const ms = Math.max(0, (+el.dataset.target || 0) - alNow()), s = Math.floor(ms / 1000);
+                el.classList.toggle('al-cd-urgent', el.dataset.kind === 'close' && ms > 0 && ms < 3600000);
                 const parts = { d: Math.floor(s / 86400), h: Math.floor(s % 86400 / 3600), m: Math.floor(s % 3600 / 60), s: s % 60 };
                 for (const k in parts) { const n = el.querySelector(`[data-cd="${k}"]`); if (n) n.textContent = k === 'd' ? String(parts.d) : String(parts[k]).padStart(2, '0'); }
                 if (ms === 0 && Date.now() - alchemy.lastCdReload > 8000) { alchemy.lastCdReload = Date.now(); setTimeout(() => loadAlchemy(), 1200); }   // llegó la hora: recargar el estado
@@ -6450,8 +6495,8 @@
                     <div class="p-3 space-y-1.5 text-center"><p class="text-sm text-white font-medium line-clamp-1">${esc(it.title)}</p><p class="text-[10px] text-slate-400">${esc(T('alWinner', { a: short(r.winner || '', 6, 4) }))}</p>
                     <button type="button" data-action="details" data-id="${esc(r.prizeNftId)}" class="text-[11px] font-ui text-obsidian-gold hover:underline">${esc(T('alViewPrize'))}</button></div></div>`;
             }
-            return `<div class="rounded-xl border border-obsidian-gold/30 bg-gradient-to-b from-obsidian-gold/10 to-transparent p-4 flex flex-col items-center justify-center text-center gap-2.5 min-h-[11rem]">
-                <div class="al-mystery" aria-hidden="true">?</div><p class="text-sm text-white font-medium">${esc(T('alPrize'))}</p><p class="text-[11px] text-slate-400 max-w-[14rem]">${esc(T('alPrizeHint'))}</p></div>`;
+            return `<div class="al-secret rounded-xl border p-4 flex flex-col items-center justify-center text-center gap-2.5 min-h-[9.5rem] h-full">
+                <div class="al-mystery" aria-hidden="true"><span class="al-q">?</span></div><p class="text-sm text-white font-medium">${esc(T('alPrize'))}</p><p class="text-[11px] text-slate-400 max-w-[14rem]">${esc(T('alPrizeHint'))}</p></div>`;
         }
         // Recetas vigentes (abiertas o próximas) con la más NUEVA primero; reclamadas o finalizadas, en "Recetas anteriores"
         function alSplitRecipes() {
@@ -6495,11 +6540,11 @@
                 else if (prog) action = `<p class="text-[11px] text-slate-400">${esc(prog.used.length ? T('alUsedWarn') : T('alNeedAll'))}</p>`;
             }
             return `<article class="${r.status === 'open' ? 'al-live' : r.status === 'upcoming' ? 'al-soon' : ''} relative rounded-2xl border border-obsidian-border bg-obsidian-card/60 p-4 sm:p-6 space-y-4" data-al-recipe="${esc(r.id)}">
-                <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="al-head">
                     <div class="min-w-0"><h3 class="text-lg text-white font-medium break-words">${esc(r.name)}</h3>${alOriginHtml(r)}${r.teaser ? `<p class="text-xs text-slate-400 mt-0.5 break-words">${esc(r.teaser)}</p>` : ''}</div>
-                    <div class="flex items-center gap-2 flex-shrink-0">${shareTriggerHtml('share-recipe', r.id, '', true)}${alStatusPill(r, chipCls)}</div></div>
+                    ${alCountdownHtml(r) || '<span class="hidden lg:block"></span>'}
+                    <div class="al-head-end flex items-center gap-2">${shareTriggerHtml('share-recipe', r.id, '', true)}${alStatusPill(r, chipCls)}</div></div>
                 ${connectedAccount && prog && r.status === 'open' ? alProgressBar(have, total) : ''}
-                ${alCountdownHtml(r)}
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
                     <div class="lg:col-span-2 space-y-2"><h4 class="text-[10px] font-ui uppercase tracking-[0.18em] text-slate-400">${esc(T('alIngredients'))}</h4>
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">${r.ingredients.map(id => alIngredientHtml(id, prog)).join('')}</div></div>

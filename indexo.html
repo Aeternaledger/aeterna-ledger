@@ -247,6 +247,7 @@
         .al-ing-btn-cancel { color: #fda4af; background: transparent; border: 1px solid rgba(251,113,133,.45); }
         .al-ing-btn-cancel:hover { color: #fff; background: rgba(244,63,94,.18); border-color: rgba(251,113,133,.7); }
         @media (prefers-reduced-motion: reduce) { .al-ing-media:hover .al-ing-frame > img { transform: none; } }
+        .nft-card { border-width: 1.5px; }
         .al-mystery { width: 4.5rem; height: 4.5rem; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 700; color: #D4AF37; background: radial-gradient(circle at 35% 30%, rgba(212,175,55,.28), rgba(212,175,55,.04) 70%); border: 1px solid rgba(212,175,55,.45); box-shadow: 0 0 28px rgba(212,175,55,.18); animation: alPulse 3.2s ease-in-out infinite; }
         @keyframes alPulse { 0%, 100% { box-shadow: 0 0 18px rgba(212,175,55,.12); transform: scale(1); } 50% { box-shadow: 0 0 34px rgba(212,175,55,.32); transform: scale(1.04); } }
         @media (prefers-reduced-motion: reduce) { .al-mystery { animation: none; } }
@@ -488,7 +489,7 @@
                 <select id="coll-store" onchange="onCollectionFilter('store')" class="sm:w-72 bg-obsidian-card border border-obsidian-border text-slate-300 py-2.5 px-3 rounded-lg outline-none cursor-pointer hover:border-obsidian-gold/40 transition"><option value="ALL"></option></select>
                 <button type="button" id="clear-store" data-action="browse-clear" data-target="store" class="hidden bg-obsidian-card border border-obsidian-border hover:border-obsidian-gold/50 text-slate-300 px-3.5 py-2.5 rounded-lg transition whitespace-nowrap"></button>
             </div>
-            <div class="flex items-center justify-between text-[10px] font-mono text-slate-500 -mb-2"><span id="status-store-text"></span><button data-action="refresh" data-target="store" class="underline hover:text-white">↻ Refresh</button></div>
+            <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 -mb-2"><span id="status-store-text"></span><button data-action="refresh" data-target="store" class="underline hover:text-white">↻ Refresh</button></div>
             <div id="store-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 scroll-mt-28"></div>
             <nav id="pager-store" aria-label="Pagination"></nav>
         </section>
@@ -536,7 +537,7 @@
                 <select id="coll-market" onchange="onCollectionFilter('market')" class="sm:w-72 bg-obsidian-card border border-obsidian-border text-slate-300 py-2.5 px-3 rounded-lg outline-none cursor-pointer hover:border-obsidian-gold/40 transition"><option value="ALL"></option></select>
                 <button type="button" id="clear-market" data-action="browse-clear" data-target="market" class="hidden bg-obsidian-card border border-obsidian-border hover:border-obsidian-gold/50 text-slate-300 px-3.5 py-2.5 rounded-lg transition whitespace-nowrap"></button>
             </div>
-            <div class="flex items-center justify-between text-[10px] font-mono text-slate-500 -mb-2"><span id="status-market-text"></span><button data-action="refresh" data-target="market" class="underline hover:text-white">↻ Refresh</button></div>
+            <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 -mb-2"><span id="status-market-text"></span><button data-action="refresh" data-target="market" class="underline hover:text-white">↻ Refresh</button></div>
             <div id="market-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 scroll-mt-28"></div>
             <nav id="pager-market" aria-label="Pagination"></nav>
         </section>
@@ -549,7 +550,7 @@
                 <input id="coll-search" type="search" autocomplete="off" spellcheck="false" oninput="onCollSearch()" class="flex-1 min-w-0 bg-obsidian-card border border-obsidian-border rounded-lg px-4 py-2.5 text-slate-200 placeholder-slate-500 outline-none focus:border-obsidian-gold/60">
                 <label class="inline-flex items-center gap-2 text-slate-300 bg-obsidian-card border border-obsidian-border rounded-lg px-3 py-2.5 cursor-pointer"><input id="coll-listed-only" type="checkbox" onchange="onCollListedOnly()" class="accent-yellow-400"><span id="coll-listed-lbl">For sale only</span></label>
             </div>
-            <p id="coll-status" class="text-[10px] font-mono text-slate-500"></p>
+            <p id="coll-status" class="text-[11px] font-mono text-slate-400"></p>
             <div id="coll-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5"></div>
         </section>
         <!-- VISTA 3: HOLDINGS -->
@@ -560,7 +561,7 @@
             </div>
             <div id="my-colls"></div>
             <div id="incoming-box" class="hidden"></div>
-            <div class="flex items-center justify-between text-[10px] font-mono text-slate-500 -mb-2"><span id="status-holdings-text"></span><button data-action="refresh" data-target="holdings" class="underline hover:text-white">↻ Refresh</button></div>
+            <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 -mb-2"><span id="status-holdings-text"></span><button data-action="refresh" data-target="holdings" class="underline hover:text-white">↻ Refresh</button></div>
             <div id="my-nfts-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 scroll-mt-28">
                 <div class="col-span-full text-center py-12 border border-dashed border-obsidian-border rounded-xl">
                     <p id="t-holdings-connect-msg" class="text-slate-400 text-sm font-mono">Connect your wallet to synchronize your acquired digital NFTs.</p>
@@ -620,13 +621,13 @@
                             <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="mintCategory"></span><select id="mint-category" onchange="mintRecalc()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs font-mono text-white focus:border-obsidian-gold outline-none"></select></label>
                             <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="mintCollectionName"></span><input id="mint-collection-name" type="text" maxlength="80" oninput="mintRecalc()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs font-mono text-white focus:border-obsidian-gold outline-none"></label>
                         </div>
-                        <p class="text-[10px] text-slate-500 -mt-2" data-i18n="mintCollectionHint"></p>
+                        <p class="text-[11px] text-slate-400 -mt-2" data-i18n="mintCollectionHint"></p>
                         <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="mintCollectionDesc"></span><textarea id="mint-collection-desc" rows="2" maxlength="500" oninput="mintRecalc()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs text-white focus:border-obsidian-gold outline-none"></textarea></label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="mintCollectionImage"></span><input id="mint-collection-image" type="text" autocomplete="off" spellcheck="false" placeholder="ipfs://bafy..." oninput="mintRecalc()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs font-mono text-white focus:border-obsidian-gold outline-none"></label>
                             <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="mintCollectionSite"></span><input id="mint-collection-site" type="url" placeholder="https://" oninput="mintRecalc()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs font-mono text-white focus:border-obsidian-gold outline-none"></label>
                         </div>
-                        <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="mintCollectionFamily"></span><input id="mint-collection-family" type="text" maxlength="80" autocomplete="off" data-i18n-ph="mintCollectionFamilyPh" oninput="mintRecalc()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs text-white focus:border-obsidian-gold outline-none"><span class="block text-[10px] text-slate-500" data-i18n="mintCollectionFamilyHint"></span></label>
+                        <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="mintCollectionFamily"></span><input id="mint-collection-family" type="text" maxlength="80" autocomplete="off" data-i18n-ph="mintCollectionFamilyPh" oninput="mintRecalc()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs text-white focus:border-obsidian-gold outline-none"><span class="block text-[11px] text-slate-400" data-i18n="mintCollectionFamilyHint"></span></label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="mintExternal"></span><input id="mint-external" type="url" placeholder="https://" oninput="mintRecalc()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs font-mono text-white focus:border-obsidian-gold outline-none"></label>
                             <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="mintCreator"></span><input id="mint-creator" type="text" maxlength="80" oninput="mintRecalc()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs font-mono text-white focus:border-obsidian-gold outline-none"></label>
@@ -640,7 +641,7 @@
                             <div class="flex items-center justify-between gap-2"><h4 class="text-[11px] font-mono uppercase tracking-wider text-slate-400" data-i18n="mintJsonTitle"></h4>
                                 <div id="mint-json-actions" class="hidden flex gap-3 text-[10px] font-mono"><button type="button" data-action="mint-copy-json" class="underline text-slate-400 hover:text-white" data-i18n="mintCopyJson"></button><button type="button" data-action="mint-download-json" class="underline text-slate-400 hover:text-white" data-i18n="mintDownloadJson"></button></div></div>
                             <pre id="mint-json" class="text-[10px] font-mono text-slate-300 bg-black/40 border border-obsidian-border rounded-xl p-3 overflow-x-auto max-h-72 whitespace-pre-wrap break-words"></pre>
-                            <p class="text-[10px] text-slate-500 leading-snug" data-i18n="mintJsonHelp"></p>
+                            <p class="text-[11px] text-slate-400 leading-snug" data-i18n="mintJsonHelp"></p>
                         </div>
                     </section>
                     <section class="rounded-2xl border border-obsidian-border bg-obsidian-card/60 p-5 sm:p-6 space-y-4">
@@ -653,21 +654,21 @@
                                 <textarea id="mint-batch-uris" rows="6" spellcheck="false" autocomplete="off" data-i18n-ph="mintBatchPlaceholder" oninput="onBatchInput()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs font-mono text-white focus:border-obsidian-gold outline-none"></textarea></label>
                             <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="mintBatchCopies"></span>
                                 <input id="mint-batch-copies" type="number" min="1" max="40" step="1" value="1" oninput="mintRecalc()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs font-mono text-white focus:border-obsidian-gold outline-none"></label>
-                            <p class="text-[10px] text-slate-500 leading-snug" data-i18n="mintBatchHelp"></p>
+                            <p class="text-[11px] text-slate-400 leading-snug" data-i18n="mintBatchHelp"></p>
                             <p id="mint-batch-note" class="text-[11px] min-h-[1rem]" aria-live="polite"></p>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="mintCollection"></span><select id="mint-collection" onchange="onCollectionChange()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs font-mono text-white focus:border-obsidian-gold outline-none"></select></label>
                             <label id="mint-taxon-wrap" class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="mintTaxon"></span><input id="mint-taxon" type="number" min="0" max="4294967295" step="1" oninput="this.dataset.touched=1;mintRecalc()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs font-mono text-white focus:border-obsidian-gold outline-none"></label>
                         </div>
-                        <p class="text-[10px] text-slate-500 -mt-2" data-i18n="mintTaxonHelp"></p>
+                        <p class="text-[11px] text-slate-400 -mt-2" data-i18n="mintTaxonHelp"></p>
                         <div id="mint-coll-page" class="rounded-xl border border-obsidian-border bg-obsidian-dark/50 p-3 text-[11px] text-slate-300 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"></div>
-                        <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="mintRoyalty"></span><input id="mint-royalty" type="number" min="0" max="50" step="0.1" value="5" oninput="mintRecalc()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs font-mono text-white focus:border-obsidian-gold outline-none"><span class="block text-[10px] text-slate-500" data-i18n="mintRoyaltyHelp"></span></label>
+                        <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="mintRoyalty"></span><input id="mint-royalty" type="number" min="0" max="50" step="0.1" value="5" oninput="mintRecalc()" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-xs font-mono text-white focus:border-obsidian-gold outline-none"><span class="block text-[11px] text-slate-400" data-i18n="mintRoyaltyHelp"></span></label>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <label class="flex items-start gap-3 cursor-pointer rounded-xl border border-obsidian-border bg-obsidian-dark/50 px-3 py-2.5 hover:border-obsidian-gold/40 transition"><input type="checkbox" id="mint-f-transferable" onchange="mintRecalc()" class="mt-0.5 accent-yellow-500"><span class="min-w-0"><span class="block text-xs text-slate-100" data-i18n="mintFlagTransferable"></span><span class="block text-[10px] text-slate-500 leading-snug" data-i18n="mintFlagTransferableHelp"></span></span></label>
-                            <label class="flex items-start gap-3 cursor-pointer rounded-xl border border-obsidian-border bg-obsidian-dark/50 px-3 py-2.5 hover:border-obsidian-gold/40 transition"><input type="checkbox" id="mint-f-onlyxrp" onchange="mintRecalc()" class="mt-0.5 accent-yellow-500"><span class="min-w-0"><span class="block text-xs text-slate-100" data-i18n="mintFlagOnlyXrp"></span><span class="block text-[10px] text-slate-500 leading-snug" data-i18n="mintFlagOnlyXrpHelp"></span></span></label>
-                            <label class="flex items-start gap-3 cursor-pointer rounded-xl border border-obsidian-border bg-obsidian-dark/50 px-3 py-2.5 hover:border-obsidian-gold/40 transition"><input type="checkbox" id="mint-f-burnable" onchange="mintRecalc()" class="mt-0.5 accent-yellow-500"><span class="min-w-0"><span class="block text-xs text-slate-100" data-i18n="mintFlagBurnable"></span><span class="block text-[10px] text-slate-500 leading-snug" data-i18n="mintFlagBurnableHelp"></span></span></label>
-                            <label class="flex items-start gap-3 cursor-pointer rounded-xl border border-obsidian-border bg-obsidian-dark/50 px-3 py-2.5 hover:border-obsidian-gold/40 transition"><input type="checkbox" id="mint-f-mutable" onchange="mintRecalc()" class="mt-0.5 accent-yellow-500"><span class="min-w-0"><span class="block text-xs text-slate-100" data-i18n="mintFlagMutable"></span><span class="block text-[10px] text-slate-500 leading-snug" data-i18n="mintFlagMutableHelp"></span></span></label>
+                            <label class="flex items-start gap-3 cursor-pointer rounded-xl border border-obsidian-border bg-obsidian-dark/50 px-3 py-2.5 hover:border-obsidian-gold/40 transition"><input type="checkbox" id="mint-f-transferable" onchange="mintRecalc()" class="mt-0.5 accent-yellow-500"><span class="min-w-0"><span class="block text-xs text-slate-100" data-i18n="mintFlagTransferable"></span><span class="block text-[11px] text-slate-400 leading-snug" data-i18n="mintFlagTransferableHelp"></span></span></label>
+                            <label class="flex items-start gap-3 cursor-pointer rounded-xl border border-obsidian-border bg-obsidian-dark/50 px-3 py-2.5 hover:border-obsidian-gold/40 transition"><input type="checkbox" id="mint-f-onlyxrp" onchange="mintRecalc()" class="mt-0.5 accent-yellow-500"><span class="min-w-0"><span class="block text-xs text-slate-100" data-i18n="mintFlagOnlyXrp"></span><span class="block text-[11px] text-slate-400 leading-snug" data-i18n="mintFlagOnlyXrpHelp"></span></span></label>
+                            <label class="flex items-start gap-3 cursor-pointer rounded-xl border border-obsidian-border bg-obsidian-dark/50 px-3 py-2.5 hover:border-obsidian-gold/40 transition"><input type="checkbox" id="mint-f-burnable" onchange="mintRecalc()" class="mt-0.5 accent-yellow-500"><span class="min-w-0"><span class="block text-xs text-slate-100" data-i18n="mintFlagBurnable"></span><span class="block text-[11px] text-slate-400 leading-snug" data-i18n="mintFlagBurnableHelp"></span></span></label>
+                            <label class="flex items-start gap-3 cursor-pointer rounded-xl border border-obsidian-border bg-obsidian-dark/50 px-3 py-2.5 hover:border-obsidian-gold/40 transition"><input type="checkbox" id="mint-f-mutable" onchange="mintRecalc()" class="mt-0.5 accent-yellow-500"><span class="min-w-0"><span class="block text-xs text-slate-100" data-i18n="mintFlagMutable"></span><span class="block text-[11px] text-slate-400 leading-snug" data-i18n="mintFlagMutableHelp"></span></span></label>
                         </div>
                     </section>
                 </div>
@@ -824,7 +825,7 @@
                                 <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="admAlStart"></span><input id="al-f-start" type="datetime-local" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2 text-xs text-white focus:border-obsidian-gold outline-none"></label>
                                 <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="admAlEnd"></span><input id="al-f-end" type="datetime-local" class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2 text-xs text-white focus:border-obsidian-gold outline-none"></label>
                             </div>
-                            <div id="al-f-flags" class="space-y-2"><p class="text-[11px] text-slate-300" data-i18n="admAlPFlags"></p><div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"><label class="flex items-start gap-3 cursor-pointer rounded-xl border border-obsidian-border bg-obsidian-dark/50 px-3 py-2.5 hover:border-obsidian-gold/40 transition"><input type="checkbox" id="al-f-ftransfer" class="mt-0.5 accent-yellow-500"><span class="min-w-0"><span class="block text-xs text-slate-100" data-i18n="mintFlagTransferable"></span><span class="block text-[10px] text-slate-400 leading-relaxed" data-i18n="mintFlagTransferableHelp"></span></span></label><label class="flex items-start gap-3 cursor-pointer rounded-xl border border-obsidian-border bg-obsidian-dark/50 px-3 py-2.5 hover:border-obsidian-gold/40 transition"><input type="checkbox" id="al-f-fonlyxrp" class="mt-0.5 accent-yellow-500"><span class="min-w-0"><span class="block text-xs text-slate-100" data-i18n="mintFlagOnlyXrp"></span><span class="block text-[10px] text-slate-400 leading-relaxed" data-i18n="mintFlagOnlyXrpHelp"></span></span></label><label class="flex items-start gap-3 cursor-pointer rounded-xl border border-obsidian-border bg-obsidian-dark/50 px-3 py-2.5 hover:border-obsidian-gold/40 transition"><input type="checkbox" id="al-f-fburn" class="mt-0.5 accent-yellow-500"><span class="min-w-0"><span class="block text-xs text-slate-100" data-i18n="mintFlagBurnable"></span><span class="block text-[10px] text-slate-400 leading-relaxed" data-i18n="mintFlagBurnableHelp"></span></span></label><label class="flex items-start gap-3 cursor-pointer rounded-xl border border-obsidian-border bg-obsidian-dark/50 px-3 py-2.5 hover:border-obsidian-gold/40 transition"><input type="checkbox" id="al-f-fmutable" class="mt-0.5 accent-yellow-500"><span class="min-w-0"><span class="block text-xs text-slate-100" data-i18n="mintFlagMutable"></span><span class="block text-[10px] text-slate-400 leading-relaxed" data-i18n="mintFlagMutableHelp"></span></span></label></div><p id="al-f-flags-note" class="text-[10px] text-slate-500"></p></div>
+                            <div id="al-f-flags" class="space-y-2"><p class="text-[11px] text-slate-300" data-i18n="admAlPFlags"></p><div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"><label class="flex items-start gap-3 cursor-pointer rounded-xl border border-obsidian-border bg-obsidian-dark/50 px-3 py-2.5 hover:border-obsidian-gold/40 transition"><input type="checkbox" id="al-f-ftransfer" class="mt-0.5 accent-yellow-500"><span class="min-w-0"><span class="block text-xs text-slate-100" data-i18n="mintFlagTransferable"></span><span class="block text-[10px] text-slate-400 leading-relaxed" data-i18n="mintFlagTransferableHelp"></span></span></label><label class="flex items-start gap-3 cursor-pointer rounded-xl border border-obsidian-border bg-obsidian-dark/50 px-3 py-2.5 hover:border-obsidian-gold/40 transition"><input type="checkbox" id="al-f-fonlyxrp" class="mt-0.5 accent-yellow-500"><span class="min-w-0"><span class="block text-xs text-slate-100" data-i18n="mintFlagOnlyXrp"></span><span class="block text-[10px] text-slate-400 leading-relaxed" data-i18n="mintFlagOnlyXrpHelp"></span></span></label><label class="flex items-start gap-3 cursor-pointer rounded-xl border border-obsidian-border bg-obsidian-dark/50 px-3 py-2.5 hover:border-obsidian-gold/40 transition"><input type="checkbox" id="al-f-fburn" class="mt-0.5 accent-yellow-500"><span class="min-w-0"><span class="block text-xs text-slate-100" data-i18n="mintFlagBurnable"></span><span class="block text-[10px] text-slate-400 leading-relaxed" data-i18n="mintFlagBurnableHelp"></span></span></label><label class="flex items-start gap-3 cursor-pointer rounded-xl border border-obsidian-border bg-obsidian-dark/50 px-3 py-2.5 hover:border-obsidian-gold/40 transition"><input type="checkbox" id="al-f-fmutable" class="mt-0.5 accent-yellow-500"><span class="min-w-0"><span class="block text-xs text-slate-100" data-i18n="mintFlagMutable"></span><span class="block text-[10px] text-slate-400 leading-relaxed" data-i18n="mintFlagMutableHelp"></span></span></label></div><p id="al-f-flags-note" class="text-[11px] text-slate-400"></p></div>
                             <label class="block space-y-1"><span class="text-[11px] text-slate-300" data-i18n="admAlPUri"></span><input id="al-f-puri" spellcheck="false" placeholder="ipfs://bafy..." class="w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2 text-xs text-white focus:border-obsidian-gold outline-none font-mono"></label>
                             <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer"><input type="checkbox" id="al-f-active" checked class="accent-yellow-500"><span data-i18n="admAlActive"></span></label>
                             <div class="flex flex-wrap gap-2"><button type="button" data-action="adm-al-save" class="btn-buy px-4 py-2.5 rounded-lg text-xs font-bold" data-i18n="admAlSave"></button></div>
@@ -1019,7 +1020,7 @@
                     <div id="detail-fee-box" class="hidden space-y-1 text-[11px] font-mono text-slate-400 border-t border-obsidian-border/60 pt-2">
                         <div class="flex justify-between gap-2"><span id="detail-fee-label"></span><span id="detail-fee-value"></span></div>
                         <div class="flex justify-between gap-2 text-slate-200"><span id="t-total-lbl">Total</span><span id="detail-total" class="text-obsidian-gold font-bold"></span></div>
-                        <p id="detail-fee-note" class="text-[10px] text-slate-500 leading-snug"></p>
+                        <p id="detail-fee-note" class="text-[11px] text-slate-400 leading-snug"></p>
                     </div>
                     <div id="detail-actions-container" class="space-y-2"></div>
                 </div>
@@ -1035,7 +1036,7 @@
             </div>
             <p id="modal-desc" class="text-xs text-slate-300">Approve on your mobile device.</p>
                 <div id="modal-summary" class="hidden rounded-xl border border-sky-500/25 bg-sky-950/20 px-3.5 py-3 text-left space-y-1.5 text-[11px] font-mono" aria-live="polite"></div>
-                <p id="modal-note" class="hidden text-[10px] text-slate-500 leading-snug"></p>
+                <p id="modal-note" class="hidden text-[11px] text-slate-400 leading-snug"></p>
             <div class="flex gap-3 pt-2 font-mono">
                 <button onclick="closeModal()" id="btn-cancel-xaman" class="flex-1 bg-obsidian-border hover:bg-slate-800 text-slate-300 font-medium py-2.5 rounded-lg text-xs transition">Cancel</button>
                 <a id="deep-link-btn" href="#" target="_blank" class="flex-1 btn-xaman py-2.5 rounded-lg text-xs transition flex items-center justify-center font-semibold">Open App</a>
@@ -1072,7 +1073,7 @@
                     </button>
                     <p id="wallet-joey-note" class="hidden text-[11px] text-amber-300/90 bg-amber-950/30 border border-amber-500/20 rounded-lg px-3 py-2"></p>
                 </div>
-                <p id="t-wallet-foot" class="text-[10px] text-slate-500 font-mono text-center border-t border-obsidian-border pt-4">Non-custodial · We never see or store your private keys.</p>
+                <p id="t-wallet-foot" class="text-[11px] text-slate-400 font-mono text-center border-t border-obsidian-border pt-4">Non-custodial · We never see or store your private keys.</p>
             </div>
             <div id="wallet-view-joey" class="hidden p-6 sm:p-8 space-y-5 text-center">
                 <div class="flex items-center gap-3 text-left pr-8">
@@ -1105,7 +1106,7 @@
             <div class="flex justify-center"><div class="spinner"></div></div>
             <h3 id="t-bsign-title" class="text-base font-medium text-white">Confirm in Joey Wallet</h3>
             <p id="joey-sign-desc" class="text-xs text-slate-300"></p>
-            <p id="t-bsign-warn" class="text-[10px] text-slate-500 font-mono"></p>
+            <p id="t-bsign-warn" class="text-[11px] text-slate-400 font-mono"></p>
             <button onclick="cancelJoeySign()" id="t-bsign-cancel" class="w-full bg-obsidian-border hover:bg-slate-800 text-slate-300 font-medium py-2.5 rounded-lg text-xs transition font-mono">Cancel</button>
         </div>
     </div>
@@ -3427,7 +3428,7 @@
         const catLabel = n => n.category && n.category !== UNCAT ? n.category : T('uncategorized');
         function emptyBox(msg) { return `<div class="col-span-full text-center py-10 border border-dashed border-obsidian-border rounded-xl"><p class="text-slate-400 text-xs font-mono">${esc(msg)}</p></div>`; }
         function cardTop(nft) {
-            return `<div class="h-44 sm:h-48 bg-black relative overflow-hidden cursor-pointer flex items-center justify-center" data-action="details" data-id="${esc(nft.nftokenId)}">
+            return `<div class="h-44 sm:h-48 bg-black relative overflow-hidden rounded-lg cursor-pointer flex items-center justify-center" data-action="details" data-id="${esc(nft.nftokenId)}">
                         ${renderCardMedia(nft, 'w-full h-full object-contain group-hover:scale-105 transition duration-500')}
                         <span class="absolute top-2.5 right-2.5 bg-obsidian-dark/85 backdrop-blur text-obsidian-gold text-[10px] font-mono px-2 py-0.5 rounded border border-obsidian-gold/30">${esc(catLabel(nft))}</span>
                         ${nft.alPrizeOffer ? `<span class="al-prize-badge" title="${esc(T('alPrizeBadge'))}">⚗ ${esc(T('alPrizeBadge'))}</span>` : ''}
@@ -3539,7 +3540,7 @@
             if (!ci) { box.classList.add('hidden'); box.classList.remove('flex'); box.innerHTML = ''; return; }
             const c = nft.metaRaw && nft.metaRaw.collection && typeof nft.metaRaw.collection === 'object' ? nft.metaRaw.collection : null;
             box.classList.remove('hidden'); box.classList.add('flex');
-            box.innerHTML = `<div class="min-w-0"><span class="text-slate-400 block text-[9px] uppercase">${esc(T('collectionLbl'))}</span><span class="text-xs text-white break-words">${esc(collLabel(ci))}</span><span class="block text-[10px] text-slate-500">#${esc(String(ci.taxon))} · ${esc(short(ci.issuer, 6, 4))}</span>${c && c.description ? `<span class="block text-[10px] text-slate-400 mt-1 break-words">${esc(String(c.description).slice(0, 300))}</span>` : ''}</div><button type="button" data-action="coll-open" data-id="${esc(nft.nftokenId)}" class="flex-shrink-0 text-[10px] font-ui text-obsidian-gold border border-obsidian-gold/40 rounded-lg px-2.5 py-1.5 hover:bg-obsidian-gold/10 transition">${esc(T('viewCollection'))}</button>`;
+            box.innerHTML = `<div class="min-w-0"><span class="text-slate-400 block text-[9px] uppercase">${esc(T('collectionLbl'))}</span><span class="text-xs text-white break-words">${esc(collLabel(ci))}</span><span class="block text-[11px] text-slate-400">#${esc(String(ci.taxon))} · ${esc(short(ci.issuer, 6, 4))}</span>${c && c.description ? `<span class="block text-[10px] text-slate-400 mt-1 break-words">${esc(String(c.description).slice(0, 300))}</span>` : ''}</div><button type="button" data-action="coll-open" data-id="${esc(nft.nftokenId)}" class="flex-shrink-0 text-[10px] font-ui text-obsidian-gold border border-obsidian-gold/40 rounded-lg px-2.5 py-1.5 hover:bg-obsidian-gold/10 transition">${esc(T('viewCollection'))}</button>`;
         }
         function openCollectionOf(id) {
             const it = nftIndex.get(id), ci = it && collInfo(it); if (!ci) return;
@@ -3649,7 +3650,7 @@
             if (it.listing) return listingCard(it, 'market');
             const div = document.createElement('div'), id = esc(it.nftokenId);
             div.className = 'bg-obsidian-card border border-obsidian-border rounded-xl overflow-hidden hover:border-obsidian-gold/50 transition duration-300 group flex flex-col justify-between';
-            const owner = it.owner ? `<p class="text-[10px] text-slate-500 font-mono truncate">${esc(T('ownerLbl'))}: ${esc(short(it.owner, 8, 4))}</p>` : '';
+            const owner = it.owner ? `<p class="text-[11px] text-slate-400 font-mono truncate">${esc(T('ownerLbl'))}: ${esc(short(it.owner, 8, 4))}</p>` : '';
             div.innerHTML = `<div>${cardTop(it)}<div class="p-4 space-y-1.5"><h4 class="text-sm font-medium text-white line-clamp-1">${esc(it.title)}</h4>${owner}</div></div>
                 <div class="p-4 pt-0 flex justify-between items-center border-t border-obsidian-border/60 mt-2"><span class="text-[11px] text-slate-400 font-ui">${esc(T('collNotForSale'))}</span>
                 <button data-action="details" data-id="${id}" class="bg-obsidian-border hover:bg-slate-800 text-slate-300 font-medium px-2.5 py-1.5 rounded-lg text-[11px] transition">${esc((translations[getCurrentLang()] || translations.en).detailsBtn)}</button></div>`;
@@ -3751,7 +3752,7 @@
             div.innerHTML = `<div>${fcss ? `<div class="p-[3px] rounded-[.95rem] m-2" style="${fcss}">${banner}</div>` : banner}
                 <div class="px-4 pb-1"><div class="${fcss ? '-mt-6' : '-mt-7'} w-14 h-14 rounded-xl border-[3px] border-obsidian-card bg-obsidian-dark overflow-hidden flex items-center justify-center shadow-lg relative">${logo}</div>
                 <h4 class="mt-2 text-sm font-medium text-white flex items-center gap-1.5 min-w-0"><span class="truncate">${esc(g.name)}</span>${prof && prof.verified ? verifiedBadge() : ''}</h4>
-                <p class="text-[10px] text-slate-500 font-mono truncate mt-1">${esc(T('collBy'))}: ${issuer ? `<a href="${esc(explorerAcct(issuer))}" target="_blank" rel="noopener noreferrer" class="hover:text-obsidian-gold hover:underline">${esc(short(issuer, 8, 4))}</a>` : '—'}</p></div></div>
+                <p class="text-[11px] text-slate-400 font-mono truncate mt-1">${esc(T('collBy'))}: ${issuer ? `<a href="${esc(explorerAcct(issuer))}" target="_blank" rel="noopener noreferrer" class="hover:text-obsidian-gold hover:underline">${esc(short(issuer, 8, 4))}</a>` : '—'}</p></div></div>
                 <div class="p-4 pt-2 flex justify-between items-center gap-2 border-t border-obsidian-border/60 mt-2"><span class="text-[11px] font-mono text-obsidian-gold">${esc(T('collCardNfts', { n: g.count }))}</span>
                 <div class="flex items-center gap-2">${g.ci.profile ? shareTriggerHtml('share-coll', g.ci.profile.id, '', true) : ''}<button type="button" data-action="coll-page" data-id="${esc(g.key)}" class="bg-obsidian-border hover:bg-slate-800 text-slate-200 font-medium px-3 py-1.5 rounded-lg text-[11px] transition">${esc(T('collViewBtn'))}</button></div></div>`;
             return div;
@@ -4520,12 +4521,12 @@
             else if (mine) action = `<span class="text-[10px] text-obsidian-gold font-mono py-1.5 px-2 bg-obsidian-gold/10 rounded border border-obsidian-gold/30">${esc(T('yourAsset'))}</span>`;
             else action = `<button data-action="buy" data-id="${id}" class="btn-buy px-3 py-1.5 rounded-lg text-[11px]">${esc(t.buyBtn)}</button>`;
             const sub = mode === 'market'
-                ? `<p class="text-[10px] text-slate-500 font-mono truncate">${esc(T('seller'))}: ${esc(short(nft.owner, 8, 4))}</p>`
+                ? `<p class="text-[11px] text-slate-400 font-mono truncate">${esc(T('seller'))}: ${esc(short(nft.owner, 8, 4))}</p>`
                 : `<p class="text-[11px] text-slate-400 line-clamp-2">${esc(nft.desc)}</p>`;
             const div = document.createElement('div');
-            div.className = 'bg-obsidian-card border border-obsidian-border rounded-xl overflow-hidden hover:border-obsidian-gold/50 transition duration-300 group flex flex-col justify-between';
-            div.innerHTML = `<div>${cardTop(nft)}<div class="p-4 space-y-1.5"><h4 class="text-sm font-medium text-white line-clamp-1">${esc(nft.title)}</h4>${collChip(nft, mode)}${sub}</div></div>
-                <div class="p-4 pt-0 flex justify-between items-center border-t border-obsidian-border/60 mt-2">
+            div.className = 'nft-card bg-obsidian-card border border-obsidian-border rounded-xl overflow-hidden p-4 space-y-3 hover:border-obsidian-gold/60 transition duration-300 group flex flex-col justify-between';
+            div.innerHTML = `<div class="space-y-3">${cardTop(nft)}<div class="space-y-1.5"><h4 class="text-sm font-medium text-white line-clamp-1">${esc(nft.title)}</h4>${collChip(nft, mode)}${sub}</div></div>
+                <div class="pt-3 flex justify-between items-center border-t border-obsidian-border/60">
                     <div><span class="text-[9px] text-slate-500 uppercase block">${esc(t.detailsPriceLbl)}</span>
                     <span class="text-obsidian-gold font-mono font-bold text-xs">${esc(nft.listing.xrp)} XRP</span>
                     ${!mine && feeBpsFor(nft) > 0 ? `<span class="block text-[9px] text-slate-500 font-mono">+ ${esc(String(feeBpsFor(nft) / 100))}% fee</span>` : ''}</div>
@@ -4574,7 +4575,7 @@
                 const listed = nft.myOffers && nft.myOffers.length;
                 const pendingTr = nft.transfer && !nft.listing;
                 const div = document.createElement('div');
-                div.className = 'bg-obsidian-card border border-obsidian-border rounded-xl overflow-hidden p-4 space-y-3 flex flex-col justify-between hover:border-obsidian-gold/60 transition cursor-pointer';
+                div.className = 'nft-card bg-obsidian-card border border-obsidian-border rounded-xl overflow-hidden p-4 space-y-3 flex flex-col justify-between hover:border-obsidian-gold/60 transition cursor-pointer';
                 div.dataset.action = 'details'; div.dataset.id = nft.nftokenId;
                 const ci = collInfo(nft), collTxt = ci ? collLabel(ci) : T('noCollection');
                 const ownerHtml = nft.owner ? `<a href="${esc(explorerAcct(nft.owner))}" target="_blank" rel="noopener noreferrer" data-action="noop" title="${esc(nft.owner)}" class="font-mono hover:text-obsidian-gold hover:underline">${esc(short(nft.owner, 6, 4))}</a>` : '—';
@@ -4586,7 +4587,7 @@
                     </div>
                     <div><h4 class="text-sm font-medium text-white line-clamp-1">${esc(nft.title)}</h4>
                         <p class="text-[11px] mt-1 truncate ${ci ? 'text-obsidian-gold/90' : 'text-slate-500'}" title="${esc(collTxt)}">🗂 ${esc(collTxt)}</p>
-                        <p class="text-[10px] text-slate-500 mt-0.5 truncate">${esc(T('ownerLbl'))}: ${ownerHtml}</p></div>
+                        <p class="text-[11px] text-slate-400 mt-0.5 truncate">${esc(T('ownerLbl'))}: ${ownerHtml}</p></div>
                     <div class="pt-2 border-t border-obsidian-border/60 flex justify-between items-center gap-2 text-[11px] font-mono">
                         <span class="text-slate-400 min-w-0 break-words">${esc(pendingTr ? T('transferPending', { to: short(nft.transfer.destination, 6, 4) }) : (listed ? T('listed') + (nft.listing ? ' · ' + nft.listing.xrp + ' XRP' : '') : T('inVault')))}</span>
                         ${listed
@@ -5486,7 +5487,7 @@
             return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="${esc(T('chartHour'))}"><defs><linearGradient id="gHour" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#0d9488"/></linearGradient></defs>${chartFrame(W, H, m, maxV)}${bars}${xl}${hit}</svg>`;
         }
         function kpiCard(label, value, sub, extra = '') {
-            return `<div class="rounded-xl border border-obsidian-border bg-obsidian-card/80 p-4 space-y-1 min-w-0"><p class="text-[10px] font-mono uppercase tracking-[0.14em] text-slate-500 truncate">${esc(label)}</p><p class="text-2xl font-light text-white">${esc(value)}</p>${sub ? `<p class="text-[10px] font-mono text-slate-500">${esc(sub)}</p>` : ''}${extra}</div>`;
+            return `<div class="rounded-xl border border-obsidian-border bg-obsidian-card/80 p-4 space-y-1 min-w-0"><p class="text-[11px] font-mono uppercase tracking-[0.14em] text-slate-400 truncate">${esc(label)}</p><p class="text-2xl font-light text-white">${esc(value)}</p>${sub ? `<p class="text-[11px] font-mono text-slate-400">${esc(sub)}</p>` : ''}${extra}</div>`;
         }
         function renderAdmin() {
             const body = document.getElementById('admin-body'), auth = document.getElementById('admin-auth');
@@ -5590,9 +5591,9 @@
             const head = `<div class="flex flex-wrap items-end justify-between gap-3"><div class="space-y-1 min-w-0"><h3 class="text-sm text-white font-medium">📊 ${esc(T('stTitle'))}</h3><p class="text-[11px] text-slate-400 leading-relaxed max-w-2xl">${esc(T('stSub'))}</p></div></div>`;
             const counterOn = !!d.showMints;
             const counter = `<div class="rounded-xl border ${counterOn ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-obsidian-border bg-obsidian-card/80'} p-4 space-y-2 min-w-0">
-                    <p class="text-[10px] font-mono uppercase tracking-[0.14em] text-slate-500">${esc(T('stCounter'))}</p>
+                    <p class="text-[11px] font-mono uppercase tracking-[0.14em] text-slate-400">${esc(T('stCounter'))}</p>
                     <button type="button" data-action="st-counter" role="switch" aria-checked="${counterOn}" class="inline-flex items-center gap-2 group"><span class="relative inline-block w-10 h-5 rounded-full transition ${counterOn ? 'bg-emerald-500' : 'bg-obsidian-border'}"><span class="absolute top-0.5 ${counterOn ? 'left-5' : 'left-0.5'} w-4 h-4 rounded-full bg-white transition-all"></span></span><span class="text-xs font-bold ${counterOn ? 'text-emerald-300' : 'text-slate-400'}">${counterOn ? 'ON' : 'OFF'}</span></button>
-                    <p class="text-[10px] text-slate-500 leading-snug">${esc(T('stCounterDesc'))}</p></div>`;
+                    <p class="text-[11px] text-slate-400 leading-snug">${esc(T('stCounterDesc'))}</p></div>`;
             const kpis = `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">`
                 + kpiCard(T('stMints'), fmtN(t.mints || 0), T('stMintsSub', { n: fmtN(d.mintsAllTime || 0) }))
                 + kpiCard(T('stVolume'), fmtXrp(t.volume) + ' XRP', T('stVolumeSub', { n: fmtN(t.buys || 0) }))
@@ -5606,7 +5607,7 @@
                 ? `<div class="overflow-x-auto"><table class="w-full text-left text-[11px] font-mono"><thead><tr class="text-slate-500 uppercase tracking-wider text-[9px]"><th class="py-2 pr-3 font-normal">${esc(T('stColCountry'))}</th><th class="py-2 pr-3 font-normal text-right">${esc(T('stColVisits'))}</th><th class="py-2 pr-3 font-normal text-right">${esc(T('stColNoWallet'))}</th><th class="py-2 pr-3 font-normal text-right">${esc(T('stColUsers'))}</th><th class="py-2 pr-3 font-normal text-right">${esc(T('stColConn'))}</th><th class="py-2 font-normal text-right">${esc(T('stColNew'))}</th></tr></thead><tbody class="divide-y divide-obsidian-border/50">`
                     + d.countries.slice(0, 40).map(c => `<tr class="text-slate-300"><td class="py-2 pr-3 whitespace-nowrap"><span class="text-base align-middle mr-1.5" aria-hidden="true">${flagOf(c.c)}</span>${esc(countryName(c.c))}<div class="mt-1 h-1 w-24 rounded-full bg-obsidian-border overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-blue-500 to-obsidian-gold" style="width:${Math.max(3, Math.round(Math.max(c.users, c.visits || 0) * 100 / maxU))}%"></div></div></td>
                         <td class="py-2 pr-3 text-right text-white">${fmtN(c.visits || 0)}</td><td class="py-2 pr-3 text-right">${fmtN(c.noWallet || 0)}</td><td class="py-2 pr-3 text-right text-white">${fmtN(c.users)}</td><td class="py-2 pr-3 text-right">${fmtN(c.conn)}</td><td class="py-2 text-right ${c.newUsers ? 'text-emerald-300' : 'text-slate-500'}">${fmtN(c.newUsers)}</td></tr>`).join('')
-                    + `</tbody></table></div><p class="text-[10px] text-slate-500 leading-relaxed">${esc(T('stCountriesNote2'))}</p>`
+                    + `</tbody></table></div><p class="text-[11px] text-slate-400 leading-relaxed">${esc(T('stCountriesNote2'))}</p>`
                 : `<p class="text-xs font-mono text-slate-500 text-center py-4">${esc(T('stNoData'))}</p>`;
             // Audiencia: visitas, sin billetera y retorno
             const v = d.visits || { total: 0, newVisitors: 0, noWallet: 0 }, au = d.audience || {}, pct = (a, b) => b ? Math.round(a * 100 / b) : null;
@@ -5618,7 +5619,7 @@
                 + kpiCard(T('stReturning'), fmtN(au.returning || 0), T('stReturningSub', { n: fmtN(au.fresh || 0) }))
                 + kpiCard(T('stRet7'), p7 === null ? '—' : p7 + '%', T('stRetSub', { b: fmtN(r7.back), c: fmtN(r7.cohort) }), meter(p7, 'bg-emerald-400'))
                 + kpiCard(T('stRet30'), p30 === null ? '—' : p30 + '%', T('stRetSub', { b: fmtN(r30.back), c: fmtN(r30.cohort) }), meter(p30, 'bg-emerald-400'))
-                + `</div><p class="text-[10px] text-slate-500 leading-relaxed">${esc(T('stAudienceNote'))}</p>`;
+                + `</div><p class="text-[11px] text-slate-400 leading-relaxed">${esc(T('stAudienceNote'))}</p>`;
             // Embudo de ventas
             const f = d.funnel || { views: 0, viewed: 0, listed: 0, sold: 0, viewedSold: 0 };
             const steps = [[T('stFViews'), f.views, 'from-sky-500 to-blue-600'], [T('stFViewed'), f.viewed, 'from-blue-500 to-indigo-500'], [T('stFListed'), f.listed, 'from-indigo-500 to-violet-500'], [T('stFSold'), f.sold, 'from-amber-400 to-obsidian-gold']];
@@ -5627,7 +5628,7 @@
             const funnel = `<div class="space-y-2.5">${steps.map(([label, n, g], i) => `<div class="space-y-1"><div class="flex items-baseline justify-between gap-2 text-[11px]"><span class="text-slate-300">${esc(label)}</span><span class="font-mono text-white">${fmtN(n)}${i === 3 && f.listed ? ` <span class="text-slate-400">· ${esc(rate(f.sold, f.listed))}</span>` : i === 2 && f.viewed ? ` <span class="text-slate-400">· ${esc(rate(f.listed, f.viewed))}</span>` : ''}</span></div><div class="h-3 rounded-md bg-obsidian-border/60 overflow-hidden"><div class="h-full rounded-md bg-gradient-to-r ${g}" style="width:${n ? Math.max(2, Math.round(n * 100 / fMax)) : 0}%"></div></div></div>`).join('')}</div>
                 <p class="text-[11px] text-slate-300">${esc(T('stFConv', { p: rate(f.viewedSold, f.viewed) }))}</p>`;
             const tv = d.topViewed || [];
-            const topViewed = tv.length ? `<div class="space-y-2"><h4 class="text-[10px] font-mono uppercase tracking-[0.14em] text-slate-500">${esc(T('stTopViewed'))}</h4>${tv.map(x => `<button type="button" data-action="st-nft" data-id="${esc(x.id)}" class="w-full flex items-center gap-3 rounded-lg border border-obsidian-border/70 hover:border-obsidian-gold/50 bg-obsidian-dark/40 px-2.5 py-2 text-left transition">
+            const topViewed = tv.length ? `<div class="space-y-2"><h4 class="text-[11px] font-mono uppercase tracking-[0.14em] text-slate-400">${esc(T('stTopViewed'))}</h4>${tv.map(x => `<button type="button" data-action="st-nft" data-id="${esc(x.id)}" class="w-full flex items-center gap-3 rounded-lg border border-obsidian-border/70 hover:border-obsidian-gold/50 bg-obsidian-dark/40 px-2.5 py-2 text-left transition">
                     ${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy" class="w-9 h-9 rounded-md object-cover bg-obsidian-border flex-none">` : `<span class="w-9 h-9 rounded-md bg-obsidian-border flex-none grid place-items-center text-slate-500">✦</span>`}
                     <span class="min-w-0 flex-1"><span class="block text-xs text-white truncate">${esc(x.name || short(x.id, 8, 6))}</span><span class="block text-[10px] font-mono text-slate-400">${esc(T('stViews', { n: fmtN(x.views) }))}</span></span>
                     ${x.sold ? `<span class="text-[9px] font-mono uppercase text-obsidian-gold border border-obsidian-gold/40 rounded px-1.5 py-0.5">${esc(T('stSold'))}</span>` : x.listed ? `<span class="text-[9px] font-mono uppercase text-violet-200 border border-violet-400/40 rounded px-1.5 py-0.5">${esc(T('stListed'))}</span>` : ''}</button>`).join('')}</div>` : '';
@@ -5637,7 +5638,7 @@
             const collections = cl.length
                 ? `<div class="overflow-x-auto"><table class="w-full text-left text-[11px] font-mono"><thead><tr class="text-slate-500 uppercase tracking-wider text-[9px]"><th class="py-2 pr-3 font-normal">#</th>${th('stColColl')}${th('stColSales', 1)}${th('stColBuyers', 1)}${th('stColVolume', 1)}${th('stColAvg', 1)}</tr></thead><tbody class="divide-y divide-obsidian-border/50">`
                     + cl.map((c, i) => `<tr class="text-slate-300"><td class="py-2 pr-3 ${i < 3 ? 'text-obsidian-gold' : 'text-slate-500'}">${i + 1}</td>
-                        <td class="py-2 pr-3 min-w-[12rem]">${c.collId ? `<button type="button" data-action="st-coll" data-id="${esc(c.collId)}" class="text-obsidian-gold hover:underline text-left">${esc(collName(c))}</button>` : `<span class="text-white">${esc(collName(c))}</span>`}<span class="block text-[10px] text-slate-500">${esc(short(c.issuer, 6, 4))} · taxon ${esc(String(c.taxon))}</span><div class="mt-1 h-1 rounded-full bg-obsidian-border overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-amber-400 to-obsidian-gold" style="width:${Math.max(3, Math.round(c.volume * 100 / cMax))}%"></div></div></td>
+                        <td class="py-2 pr-3 min-w-[12rem]">${c.collId ? `<button type="button" data-action="st-coll" data-id="${esc(c.collId)}" class="text-obsidian-gold hover:underline text-left">${esc(collName(c))}</button>` : `<span class="text-white">${esc(collName(c))}</span>`}<span class="block text-[11px] text-slate-400">${esc(short(c.issuer, 6, 4))} · taxon ${esc(String(c.taxon))}</span><div class="mt-1 h-1 rounded-full bg-obsidian-border overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-amber-400 to-obsidian-gold" style="width:${Math.max(3, Math.round(c.volume * 100 / cMax))}%"></div></div></td>
                         <td class="py-2 pr-3 text-right">${fmtN(c.sales)}</td><td class="py-2 pr-3 text-right">${fmtN(c.buyers)}</td><td class="py-2 pr-3 text-right text-white">${fmtXrp(c.volume)}</td><td class="py-2 text-right">${fmtXrp(c.sales ? c.volume / c.sales : 0)}</td></tr>`).join('')
                     + `</tbody></table></div>`
                 : `<p class="text-xs font-mono text-slate-500 text-center py-4">${esc(T('stNoSales'))}</p>`;
@@ -5658,9 +5659,9 @@
                 + statsCard(h3('👥 ' + esc(T('stAudience'))), audience)
                 + `<div class="grid grid-cols-1 xl:grid-cols-2 gap-6">`
                 + statsCard(h3('🌍 ' + esc(T('stCountries'))), countries)
-                + statsCard(h3('🧭 ' + esc(T('stFunnel'))), funnel + topViewed + `<p class="text-[10px] text-slate-500 leading-relaxed">${esc(T('stFunnelNote'))}</p>`) + `</div>`
-                + statsCard(h3('💎 ' + esc(T('stTopColls'))), collections + `<p class="text-[10px] text-slate-500 leading-relaxed">${esc(T('stCollNote'))}</p>`)
-                + statsCard(rankHead, ranking + `<p class="text-[10px] text-slate-500 leading-relaxed">${esc(T('stRankNote'))}</p>`);
+                + statsCard(h3('🧭 ' + esc(T('stFunnel'))), funnel + topViewed + `<p class="text-[11px] text-slate-400 leading-relaxed">${esc(T('stFunnelNote'))}</p>`) + `</div>`
+                + statsCard(h3('💎 ' + esc(T('stTopColls'))), collections + `<p class="text-[11px] text-slate-400 leading-relaxed">${esc(T('stCollNote'))}</p>`)
+                + statsCard(rankHead, ranking + `<p class="text-[11px] text-slate-400 leading-relaxed">${esc(T('stRankNote'))}</p>`);
         }
         async function toggleMintCounter() {
             const d = statsState.data; if (!d || !adminState.token) return;
@@ -6696,7 +6697,7 @@
                 : `<button type="button" data-action="list" data-id="${esc(id)}" class="al-ing-btn al-ing-btn-gold">${esc(T('alIngList'))}</button>`;
             else if (connectedAccount && prog && !have && !used) act = it.listing
                 ? `<button type="button" data-action="buy" data-id="${esc(id)}" class="al-ing-btn al-ing-btn-gold">${esc(T('alIngBuy'))}</button>`
-                : `<span class="text-[10px] text-slate-500 font-ui">${esc(T('alNotForSale'))}</span>`;
+                : `<span class="text-[11px] text-slate-400 font-ui">${esc(T('alNotForSale'))}</span>`;
             const price = it.listing && it.listing.xrp ? `<span class="al-ing-price ${listedMine ? 'mine' : ''}" title="${esc(T('alIngListedTip'))}">${esc(it.listing.xrp)} XRP</span>` : '';
             const bgUrl = it.img ? resolveMediaUrl(it.img) : '';
             return `<div class="al-ing rounded-xl border ${cls} overflow-hidden flex flex-col" data-al-ing="${esc(id)}">
@@ -7179,7 +7180,7 @@
                 const canPublish = r.review === 'approved' && !r.published && !r.withdrawn && !r.prizeLost;
                 const canWithdraw = !r.withdrawn && !r.winner && !(r.published && r.status === 'ended');
                 return `<div class="rounded-xl border border-obsidian-border bg-obsidian-dark/60 p-3.5 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-                    <div class="min-w-0 space-y-1"><p class="text-sm text-white break-words">${esc(r.name)}</p><div class="flex flex-wrap items-center gap-2">${aluStatusHtml(r)}<span class="text-[10px] text-slate-500 font-ui">${esc(T('admAlIngCount', { n: r.ingredients.length }))} · ${esc(T('aluDaysN', { n: r.days }))}</span></div>
+                    <div class="min-w-0 space-y-1"><p class="text-sm text-white break-words">${esc(r.name)}</p><div class="flex flex-wrap items-center gap-2">${aluStatusHtml(r)}<span class="text-[11px] text-slate-400 font-ui">${esc(T('admAlIngCount', { n: r.ingredients.length }))} · ${esc(T('aluDaysN', { n: r.days }))}</span></div>
                     ${r.review === 'rejected' && r.reviewNote ? `<p class="text-[11px] text-rose-200/80">${esc(r.reviewNote)}</p>` : ''}</div>
                     <div class="flex flex-wrap gap-2 flex-shrink-0">
                     ${canPublish ? `<button type="button" data-action="alu-publish" data-id="${esc(r.id)}" ${busy ? 'disabled' : ''} class="btn-buy px-4 py-2 rounded-lg text-xs font-bold ${busy ? 'opacity-60' : ''}">${esc(T('aluPublish', { p: price }))}</button>` : ''}
@@ -7383,7 +7384,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
                 <div class="grid ${navigator.share ? 'grid-cols-2' : 'grid-cols-1'} gap-2">
                     <button type="button" data-action="share-story" class="rounded-xl px-4 py-3 text-xs font-ui font-semibold text-white bg-gradient-to-r from-[#d6249f] via-[#fd5949] to-[#fdbb2d] hover:brightness-110 transition shadow-lg shadow-pink-900/30">✦ ${esc(T('shareStory'))}</button>
                     ${navigator.share ? `<button type="button" data-action="share-native" class="rounded-xl px-4 py-3 text-xs font-ui font-semibold text-slate-100 border border-white/15 hover:bg-white/5 transition">${esc(T('shareMore'))}</button>` : ''}</div>
-                <p class="text-[10px] text-slate-500 text-center leading-relaxed">${esc(T('sharePreviewNote'))}</p></div></div>`;
+                <p class="text-[11px] text-slate-400 text-center leading-relaxed">${esc(T('sharePreviewNote'))}</p></div></div>`;
             m.classList.remove('hidden'); m.classList.add('flex');
             const panel = m.querySelector('.share-panel'); if (panel) { panel.setAttribute('tabindex', '-1'); panel.style.outline = 'none'; setTimeout(() => panel.focus(), 30); }
         }
@@ -7592,7 +7593,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
                 (d.storage !== 'redis' ? warn('border-amber-500/30 bg-amber-950/30 text-amber-200', T('admAlStorage')) : '') +
                 (!d.pinata ? warn('border-amber-500/30 bg-amber-950/30 text-amber-200', T('admAlNoPinata')) : '') +
                 (!d.canMint ? warn('border-rose-500/30 bg-rose-950/30 text-rose-200', T('admAlNoMint')) : '') +
-                (d.minter ? `<p class="text-[10px] font-mono text-slate-500 break-all">${esc(T('admAlMinter', { a: d.minter }))}</p>` : '');
+                (d.minter ? `<p class="text-[11px] font-mono text-slate-400 break-all">${esc(T('admAlMinter', { a: d.minter }))}</p>` : '');
             const offRecipes = d.recipes.filter(r => r.kind !== 'user');
             renderAdminAlu(d);
             document.getElementById('adm-al-list').innerHTML = offRecipes.length ? offRecipes.map(r => {
@@ -7620,7 +7621,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
             const row = (r, review) => `<div class="rounded-xl border ${review ? 'border-amber-500/40 bg-amber-950/10' : 'border-obsidian-border bg-obsidian-card/60'} p-3 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2"><div class="min-w-0"><p class="text-xs text-white font-medium break-words">${esc(r.name)}${r.teaser ? ` <span class="text-slate-400 font-normal">· ${esc(r.teaser)}</span>` : ''}</p>
                 <p class="text-[10px] text-slate-400 font-mono break-all"><a href="${esc(explorerAcct(r.owner))}" target="_blank" rel="noopener noreferrer" class="text-obsidian-gold hover:underline">${esc(short(r.owner, 6, 4))}</a> · ${esc(T('admAlIngCount', { n: r.ingredients.length }))} · ${esc(T('aluDaysN', { n: r.days }))} · <span class="uppercase">${esc(lbl(r))}</span></p>
-                <p class="text-[10px] text-slate-500 font-mono break-all">${esc(T('aluPrize'))}: <a href="#" data-action="details" data-id="${esc(r.prize.nftokenId)}" class="underline hover:text-white">${esc(short(r.prize.nftokenId, 8, 6))}</a></p></div>
+                <p class="text-[11px] text-slate-400 font-mono break-all">${esc(T('aluPrize'))}: <a href="#" data-action="details" data-id="${esc(r.prize.nftokenId)}" class="underline hover:text-white">${esc(short(r.prize.nftokenId, 8, 6))}</a></p></div>
                 <div class="flex gap-3 text-[11px] font-mono">${review ? `<button type="button" data-action="adm-alu-review" data-decision="approve" data-id="${esc(r.id)}" class="px-3 py-1.5 rounded-lg bg-emerald-500/80 text-black font-bold">${esc(T('admAluApprove'))}</button><button type="button" data-action="adm-alu-review" data-decision="reject" data-id="${esc(r.id)}" class="px-3 py-1.5 rounded-lg border border-rose-500/50 text-rose-200">${esc(T('admAluReject'))}</button>` : ''}
                 <button type="button" data-action="adm-al-delete" data-id="${esc(r.id)}" class="underline text-rose-300 hover:text-rose-200">${esc(T('admAlDelete'))}</button></div></div>
                 <div class="flex flex-wrap gap-1.5">${r.ingredients.map(n => `<a href="#" data-action="details" data-id="${esc(n)}" class="text-[10px] font-mono text-slate-400 border border-obsidian-border rounded px-1.5 py-0.5 hover:text-white">${esc(short(n, 6, 4))}</a>`).join('')}</div></div>`;
@@ -7768,7 +7769,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
                     <span class="text-[11px] font-ui ${sel.length >= 2 ? 'text-emerald-300' : 'text-amber-200'}">${esc(T('alIngSel', { n: sel.length }))}</span></div>
                 ${sel.length ? `<div class="grid grid-cols-5 sm:grid-cols-8 lg:grid-cols-10 gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-950/10 p-1.5">${selChips}</div>` : ''}
                 <div class="grid grid-cols-5 sm:grid-cols-8 lg:grid-cols-10 gap-1.5 max-h-80 overflow-y-auto pr-1">${rest.map(it => chip(it.nftokenId.toUpperCase(), it)).join('')}</div>
-                <p class="text-[10px] text-slate-500">${esc(loading ? T('alIngLoading') : (!rest.length ? T('alIngNone') : T('alIngSrc')))}</p>`;
+                <p class="text-[11px] text-slate-400">${esc(loading ? T('alIngLoading') : (!rest.length ? T('alIngNone') : T('alIngSrc')))}</p>`;
             const qi = document.getElementById('al-ing-q');
             qi.addEventListener('input', () => { alIng.q = qi.value; renderAlIngPicker(); });
             if (keepFocus) { qi.focus(); try { qi.setSelectionRange(caret, caret); } catch (e) {} }

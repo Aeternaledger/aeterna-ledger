@@ -6940,24 +6940,26 @@
                             <button type="button" data-action="al-reveal-holdings" class="text-sm font-ui font-semibold text-slate-200 border border-obsidian-border hover:border-obsidian-gold/60 hover:text-obsidian-gold rounded-xl px-5 py-3 transition">${esc(T('alRvHoldings'))} →</button>
                         </div></div></div></section>`;
         }
+        function alSetHtml(el, html) { if (!el) return false; const key = html.replace(/ data-t="\d+"/g, ''); if (el._lastHtml === key) return false; el._lastHtml = key; el.innerHTML = html; return true; }   // data-t = marca de tiempo del vigilante de imágenes: no cuenta como cambio
         function renderAlchemy() {
             const box = document.getElementById('al-recipes'); if (!box) return;
             const set = (id, txt) => { const e = document.getElementById(id); if (e) e.textContent = txt; };
             set('al-badge', T('alBadge')); set('al-title', T('alTitle')); set('al-sub', T('alSub')); set('al-note', T('alNote')); set('al-connect-text', T('alConnect')); set('al-connect-btn', T('connectBtnLabel'));
             document.getElementById('al-connect').classList.toggle('hidden', !!connectedAccount);
             const rs = document.getElementById('al-result'), res = alchemy.result;
-            rs.innerHTML = alchemy.reveal ? alRevealHtml() : res ? `<div class="rounded-2xl border border-emerald-500/30 bg-gradient-to-b from-emerald-950/30 to-transparent p-5 sm:p-6 space-y-3">
+            alSetHtml(rs, alchemy.reveal ? alRevealHtml() : res ? `<div class="rounded-2xl border border-emerald-500/30 bg-gradient-to-b from-emerald-950/30 to-transparent p-5 sm:p-6 space-y-3">
                 <p class="text-sm text-white font-medium">✅ ${esc(T('alMinted'))}</p>
                 <div class="flex flex-col sm:flex-row gap-2"><button type="button" data-action="al-accept" data-id="${esc(res.nftokenId || '')}" data-offer="${esc(res.offerIndex || '')}" data-from="${esc(res.from || '')}" class="btn-buy px-4 py-2.5 rounded-lg text-xs font-bold">${esc(T('alAccept'))}</button>
-                <button type="button" data-action="al-dismiss" class="bg-obsidian-border hover:bg-slate-800 text-slate-200 px-4 py-2.5 rounded-lg text-xs font-ui transition">${esc(T('cancel'))}</button></div></div>` : '';
-            if (alchemy.loading && !alchemy.recipes.length) { box.innerHTML = '<div class="flex justify-center py-12"><div class="spinner"></div></div>'; return; }
+                <button type="button" data-action="al-dismiss" class="bg-obsidian-border hover:bg-slate-800 text-slate-200 px-4 py-2.5 rounded-lg text-xs font-ui transition">${esc(T('cancel'))}</button></div></div>` : '');
+            if (alchemy.loading && !alchemy.recipes.length) { box._lastHtml = ''; box.innerHTML = '<div class="flex justify-center py-12"><div class="spinner"></div></div>'; return; }
             const { cur, past } = alSplitRecipes();
             renderAlTools(cur, past);
-            box.innerHTML = !alchemy.recipes.length ? emptyBox(T('alNone'))
+            if (alSetHtml(box, !alchemy.recipes.length ? emptyBox(T('alNone'))
                 : (cur.length ? alRecipesListHtml(cur) : emptyBox(T('alNoActive')))
-                + (past.length ? `<details id="al-past" ${alchemy.pastOpen ? 'open' : ''} class="rounded-2xl border border-obsidian-border bg-obsidian-card/40 overflow-hidden"><summary class="cursor-pointer select-none px-5 py-4 text-sm font-ui text-slate-200 flex items-center justify-between gap-3 hover:bg-white/5 transition"><span>📜 ${esc(T('alPast'))} <span class="text-slate-500">(${past.length})</span></span><span class="text-obsidian-gold" aria-hidden="true">⌄</span></summary><div class="p-4 sm:p-6 pt-2 space-y-6">${alPastListHtml(past)}</div></details>` : '');
-            const pastBox = document.getElementById('al-past-box'), pastEl = box.querySelector('#al-past');
-            if (pastBox) { pastBox.innerHTML = ''; if (pastEl) pastBox.appendChild(pastEl); }
+                + (past.length ? `<details id="al-past" ${alchemy.pastOpen ? 'open' : ''} class="rounded-2xl border border-obsidian-border bg-obsidian-card/40 overflow-hidden"><summary class="cursor-pointer select-none px-5 py-4 text-sm font-ui text-slate-200 flex items-center justify-between gap-3 hover:bg-white/5 transition"><span>📜 ${esc(T('alPast'))} <span class="text-slate-500">(${past.length})</span></span><span class="text-obsidian-gold" aria-hidden="true">⌄</span></summary><div class="p-4 sm:p-6 pt-2 space-y-6">${alPastListHtml(past)}</div></details>` : ''))) {
+                const pastBox = document.getElementById('al-past-box'), pastEl = box.querySelector('#al-past');
+                if (pastBox) { pastBox.innerHTML = ''; if (pastEl) pastBox.appendChild(pastEl); }
+            }
             alTick();
             renderAlu();
         }

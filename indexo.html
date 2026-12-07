@@ -252,6 +252,21 @@
         .alu-st-amber .alu-top-dot { background: #fbbf24; box-shadow: 0 0 6px 1px rgba(251,191,36,.75); animation: alLed 1.4s ease-in-out infinite; }
         .alu-row-new { background: linear-gradient(90deg, rgba(212,175,55,.08), transparent 70%); }
         .alu-sent-note { padding: .5rem .9rem; font-size: .75rem; color: #a7f3d0; background: rgba(16,185,129,.08); border-bottom: 1px solid rgba(52,211,153,.18); }
+        /* Formulario de receta de la comunidad */
+        .alu-label { display: flex; align-items: center; gap: .5rem; font-size: .84rem; font-weight: 500; color: #f1f5f9; letter-spacing: .005em; }
+        .alu-tag { display: inline-flex; align-items: center; padding: .14rem .45rem; border-radius: 9999px; font-size: .62rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+            color: #94a3b8; background: rgba(148,163,184,.1); border: 1px solid rgba(148,163,184,.2); }
+        .alu-tag-req { color: #fcd34d; background: rgba(212,175,55,.1); border-color: rgba(212,175,55,.35); }
+        .alu-tag-ok { color: #6ee7b7; background: rgba(16,185,129,.1); border-color: rgba(52,211,153,.35); }
+        .alu-help { display: block; font-size: .72rem; color: #94a3b8; }
+        .alu-input { width: 100%; padding: .72rem .9rem; border-radius: .7rem; font-size: .9rem; color: #f8fafc; outline: none;
+            background: linear-gradient(180deg, #121a2b, #0e1522); border: 1px solid rgba(148,163,184,.28);
+            box-shadow: inset 0 1px 2px rgba(0,0,0,.35); transition: border-color .2s ease, box-shadow .2s ease, background .2s ease; }
+        .alu-input::placeholder { color: #64748b; }
+        .alu-input:hover { border-color: rgba(148,163,184,.45); }
+        .alu-input:focus { border-color: #D4AF37; background: #121a2b; box-shadow: 0 0 0 3px rgba(212,175,55,.16), inset 0 1px 2px rgba(0,0,0,.3); }
+        textarea.alu-input { font-size: .72rem; }
+        select.alu-input { cursor: pointer; }
         .al-mystery { width: 4.5rem; height: 4.5rem; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 700; color: #D4AF37; background: radial-gradient(circle at 35% 30%, rgba(212,175,55,.28), rgba(212,175,55,.04) 70%); border: 1px solid rgba(212,175,55,.45); box-shadow: 0 0 28px rgba(212,175,55,.18); animation: alPulse 3.2s ease-in-out infinite; }
         @keyframes alPulse { 0%, 100% { box-shadow: 0 0 18px rgba(212,175,55,.12); transform: scale(1); } 50% { box-shadow: 0 0 34px rgba(212,175,55,.32); transform: scale(1.04); } }
         @media (prefers-reduced-motion: reduce) { .al-mystery { animation: none; } }
@@ -7204,27 +7219,33 @@
                 <div class="h-20 bg-black flex items-center justify-center overflow-hidden pointer-events-none">${media}</div>
                 <p class="px-2 py-1.5 text-[11px] text-slate-200 line-clamp-1 pointer-events-none">${selected ? (kind === 'ing' ? '✓ ' : '★ ') : ''}${esc(it.title || short(it.nftokenId, 6, 4))}</p></button>`;
         }
+        EXTRA_I18N.en = Object.assign(EXTRA_I18N.en || {}, { aluNameLbl: 'Recipe name', aluHintLbl: 'Hint', aluReq: 'Required', aluOpt: 'Optional', aluNamePh: 'e.g. The Solar Alignment', aluHintPh: 'e.g. Two planets hide a forgotten star', aluNameHelp: 'This is the title collectors will see.', aluHintHelp: 'A short clue about the secret prize, shown on the recipe.' });
+        EXTRA_I18N.es = Object.assign(EXTRA_I18N.es || {}, { aluNameLbl: 'Nombre de la receta', aluHintLbl: 'Pista', aluReq: 'Obligatorio', aluOpt: 'Opcional', aluNamePh: 'p. ej. La alineación solar', aluHintPh: 'p. ej. Dos planetas esconden una estrella olvidada', aluNameHelp: 'Es el título que verán los coleccionistas.', aluHintHelp: 'Una pista corta sobre el premio secreto, visible en la receta.' });
+        EXTRA_I18N.ja = Object.assign(EXTRA_I18N.ja || {}, { aluNameLbl: 'レシピ名', aluHintLbl: 'ヒント', aluReq: '必須', aluOpt: '任意', aluNamePh: '例：太陽の整列', aluHintPh: '例：2つの惑星が忘れられた星を隠している', aluNameHelp: 'コレクターに表示されるタイトルです。', aluHintHelp: '秘密の賞品についての短いヒント。レシピに表示されます。' });
+        EXTRA_I18N.ko = Object.assign(EXTRA_I18N.ko || {}, { aluNameLbl: '레시피 이름', aluHintLbl: '힌트', aluReq: '필수', aluOpt: '선택', aluNamePh: '예: 태양의 정렬', aluHintPh: '예: 두 행성이 잊힌 별을 숨기고 있다', aluNameHelp: '수집가에게 보이는 제목입니다.', aluHintHelp: '비밀 상품에 대한 짧은 힌트로, 레시피에 표시됩니다.' });
+        EXTRA_I18N.zh = Object.assign(EXTRA_I18N.zh || {}, { aluNameLbl: '配方名称', aluHintLbl: '提示', aluReq: '必填', aluOpt: '可选', aluNamePh: '例如：太阳连珠', aluHintPh: '例如：两颗行星藏着一颗被遗忘的星', aluNameHelp: '这是收藏者会看到的标题。', aluHintHelp: '关于秘密奖品的简短提示，会显示在配方上。' });
+        EXTRA_I18N.ru = Object.assign(EXTRA_I18N.ru || {}, { aluNameLbl: 'Название рецепта', aluHintLbl: 'Подсказка', aluReq: 'Обязательно', aluOpt: 'Необязательно', aluNamePh: 'напр. Солнечный парад', aluHintPh: 'напр. Две планеты скрывают забытую звезду', aluNameHelp: 'Это название увидят коллекционеры.', aluHintHelp: 'Короткая подсказка о секретном призе, видна в рецепте.' });
         function aluFormHtml() {
             const u = alchemy.u, f = u.f, cfg = u.cfg || {};
             const items = state.holdings.items || [];
             const own = items.filter(it => it.issuer === connectedAccount);
             const ings = aluFormIngs();
             const prizePool = items.filter(it => !ings.includes(it.nftokenId) && ((parseInt(String(it.nftokenId).slice(0, 4), 16) & 8) || it.issuer === connectedAccount));
-            const inp = 'w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-sm text-white focus:border-obsidian-gold outline-none';
+            const inp = 'alu-input';
             const authed = !!f.prize && u.prizeOk === f.prize, approval = !!cfg.approval;
             const loadingH = state.holdings.loading && !items.length;
             return `<div class="rounded-xl border border-obsidian-border bg-obsidian-dark/50 p-4 sm:p-5 space-y-5">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <label class="block space-y-1"><span class="text-xs text-slate-300">${esc(T('aluName'))}</span><input id="alu-name" maxlength="80" value="${esc(f.name)}" class="${inp}"></label>
-                    <label class="block space-y-1"><span class="text-xs text-slate-300">${esc(T('aluTeaser'))}</span><input id="alu-teaser" maxlength="200" value="${esc(f.teaser)}" class="${inp}"></label></div>
-                <div class="space-y-2"><p class="text-xs text-slate-300">${esc(T('aluIngs'))} <span class="text-slate-500">(${ings.length}/5)</span></p><p class="text-[11px] text-slate-500">${esc(T('aluIngsHint'))}</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <label class="block space-y-1.5"><span class="alu-label">${esc(T('aluNameLbl'))}<span class="alu-tag alu-tag-req">${esc(T('aluReq'))}</span></span><input id="alu-name" maxlength="80" value="${esc(f.name)}" placeholder="${esc(T('aluNamePh'))}" autocomplete="off" class="${inp}"><span class="alu-help">${esc(T('aluNameHelp'))}</span></label>
+                    <label class="block space-y-1.5"><span class="alu-label">${esc(T('aluHintLbl'))}<span class="alu-tag">${esc(T('aluOpt'))}</span></span><input id="alu-teaser" maxlength="200" value="${esc(f.teaser)}" placeholder="${esc(T('aluHintPh'))}" autocomplete="off" class="${inp}"><span class="alu-help">${esc(T('aluHintHelp'))}</span></label></div>
+                <div class="space-y-2"><p class="alu-label">${esc(T('aluIngs'))} <span class="alu-tag ${ings.length >= 2 ? 'alu-tag-ok' : ''}">${ings.length}/5</span></p><p class="text-[11px] text-slate-500">${esc(T('aluIngsHint'))}</p>
                     ${loadingH ? '<div class="spinner"></div>' : own.length ? `<div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-6 gap-2">${own.slice(0, 60).map(it => aluNftChip(it, 'ing', ings.includes(it.nftokenId))).join('')}</div>` : `<p class="text-[11px] text-amber-200/90">${esc(T('aluNoOwnNfts'))}</p>`}
                     <details class="text-[11px] text-slate-400"><summary class="cursor-pointer">${esc(T('aluIngsManual'))}</summary><textarea id="alu-ings-text" rows="3" spellcheck="false" class="${inp} font-mono text-[11px] mt-2">${esc(f.ingsText)}</textarea></details></div>
-                <div class="space-y-2"><p class="text-xs text-slate-300">${esc(T('aluPrize'))}</p>
+                <div class="space-y-2"><p class="alu-label">${esc(T('aluPrize'))}${f.prize ? '<span class="alu-tag alu-tag-ok">✓</span>' : ''}</p>
                     ${loadingH ? '' : prizePool.length ? `<div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-6 gap-2">${prizePool.slice(0, 60).map(it => aluNftChip(it, 'prize', f.prize === it.nftokenId)).join('')}</div>` : `<p class="text-[11px] text-slate-500">${esc(T('aluNoNfts'))}</p>`}
                     <details class="text-[11px] text-slate-400"><summary class="cursor-pointer">${esc(T('aluPrizeManual'))}</summary><input id="alu-prize-text" spellcheck="false" value="" placeholder="000800…" class="${inp} font-mono text-[11px] mt-2"></details>
                     <p class="text-[11px] text-slate-500 leading-relaxed">🔒 ${esc(T('aluNoncustody'))}</p></div>
-                <label class="block space-y-1 max-w-[12rem]"><span class="text-xs text-slate-300">${esc(T('aluDays'))}</span><select id="alu-days" class="${inp}">${[1, 3, 7, 14, 21, 30].map(n => `<option value="${n}" ${+f.days === n ? 'selected' : ''}>${esc(T('aluDaysN', { n }))}</option>`).join('')}</select></label>
+                <label class="block space-y-1.5 max-w-[12rem]"><span class="alu-label">${esc(T('aluDays'))}</span><select id="alu-days" class="${inp}">${[1, 3, 7, 14, 21, 30].map(n => `<option value="${n}" ${+f.days === n ? 'selected' : ''}>${esc(T('aluDaysN', { n }))}</option>`).join('')}</select></label>
                 <div class="flex flex-col sm:flex-row gap-2.5">
                     <button type="button" data-action="alu-auth" ${u.busy ? 'disabled' : ''} class="${authed ? 'border border-emerald-500/40 text-emerald-300 bg-emerald-950/30' : 'btn-xaman'} px-4 py-2.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-2">${u.busy === 'auth' ? '<span class="spinner" style="width:14px;height:14px;border-width:2px"></span>' : ''}${esc(authed ? T('aluStep1Done') : T('aluStep1'))}</button>
                     <button type="button" data-action="alu-submit" ${u.busy || !authed ? 'disabled' : ''} class="btn-buy px-4 py-2.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-2 ${!authed ? 'opacity-50 cursor-not-allowed' : ''}">${u.busy === 'submit' ? '<span class="spinner" style="width:14px;height:14px;border-width:2px"></span>' : ''}${esc(T(approval ? 'aluStep2' : 'aluStep2Auto'))}</button></div></div>`;

@@ -1020,6 +1020,7 @@ function applyCollectionAction(p) {
     if (frame) {
         if (p.paidTx) { c.frame = { ...frame, paid: true, paidTx: p.paidTx, paidAt: Date.now() }; d.paid = d.paid || {}; d.paid[p.paidTx] = Date.now(); }
         else if (c.frame && c.frame.paid) c.frame = { ...c.frame, ...frame, paid: true };
+        else if (isAdminAccount(p.account) && frameOn()) c.frame = { ...frame, paid: true, adminFree: true, paidAt: Date.now() };   // cuenta admin: gratis
     }
     collStore.save(); return { id: c.id };
 }
@@ -1045,7 +1046,7 @@ async function collSignRequest(req, res, kind, id) {
         if (!existing && Object.values(d.items).filter(c => c.issuer === account).length >= 20) throw new HttpError(409, 'Un emisor puede tener hasta 20 colecciones.');
         if (!existing && Object.keys(d.items).length >= 2000) throw new HttpError(503, 'Registro de colecciones lleno.');
     }
-    const wantPay = !!(fields && fields.frame && !(existing && existing.frame && existing.frame.paid));
+    const wantPay = !!(fields && fields.frame && !(existing && existing.frame && existing.frame.paid)) && !isAdminAccount(account);   // las cuentas admin no pagan el marco
     if (wantPay && !frameOn()) throw new HttpError(503, 'El marco de color no está disponible ahora.');
     if (req.body.wallet === 'joey') {
         let paidTx = null;
@@ -1190,7 +1191,7 @@ async function verifyWalletProof(account, purpose, proof) {
 
 /* ---------- Salud ---------- */
 app.get('/', (req, res) => res.json({ ok: true, service: 'aeterna-ledger-backend' }));
-const SERVER_VERSION = '2026-12-07-settings1';
+const SERVER_VERSION = '2026-12-07-adminfree1';
 app.get('/health', (req, res) => res.json({ ok: true, storage: USE_REDIS ? 'redis' : 'file', version: SERVER_VERSION }));
 
 /* ---------- 1. Conectar billetera (SignIn) ---------- */
@@ -1709,7 +1710,7 @@ async function applyAluSubmit(account, f) {
     const sellOffer = await findPrizeOffer(account, f.prizeNftId);
     if (!sellOffer) throw new HttpError(409, 'Falta autorizar el premio: firma primero la oferta de 0 XRP hacia la plataforma.');
     if (Object.keys(d.recipes).length >= 500) throw new HttpError(503, 'Demasiadas recetas.');
-    const approval = aluCfg().userApproval;
+    const approval = aluCfg().userApproval && !isAdminAccount(account);   // la receta de una cuenta admin no necesita revisión
     const r = { id: crypto.randomBytes(6).toString('hex'), kind: 'user', owner: account, name: f.name, teaser: f.teaser, ingredients: f.ingredients,
         prize: { nftokenId: f.prizeNftId, sellOffer }, days: f.days, review: approval ? 'pending' : 'approved', reviewedAt: approval ? null : Date.now(),
         active: false, start: null, end: null, createdAt: Date.now() };
@@ -1821,6 +1822,7 @@ app.post('/api/alchemy/user/:id/publish', rateLimit(120), wrap(async (req, res) 
     if (!isAddr(TREASURY_ADDRESS)) throw new HttpError(503, 'Falta TREASURY_ADDRESS en el servidor.');
     const pz = await checkPrize(r, true);
     if (!pz.ok) throw new HttpError(409, 'El premio ya no está autorizado (se canceló la oferta de 0 XRP o el NFT cambió de dueño). Retira la receta y créala de nuevo.');
+    if (isAdminAccount(account)) { publishAlu(r, 'ADMIN-FREE:' + r.id); console.log('[alchemy-user] publicada sin pago (cuenta admin):', r.id); return res.json({ success: true, aluRecipeId: r.id, aluPublished: true, free: true }); }
     if (req.body.wallet === 'joey') {
         let hash;
         if (req.body.payTx) hash = await verifyAluPayment(account, req.body.payTx);

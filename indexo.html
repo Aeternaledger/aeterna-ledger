@@ -3890,7 +3890,7 @@
             if (!body.name) return showToast(T('collNameReq'), 'error');
             if (!body.taxons.length || body.taxons.some(n => !Number.isInteger(n) || n < 0)) return showToast(T('collTaxonReq'), 'error');
             try {
-                const info = collReg.frameInfo || {}, needsPay = !!body.frame && !collFrame.paid;
+                const info = collReg.frameInfo || {}, needsPay = !!body.frame && !collFrame.paid && !currentUserIsAdmin;   // las cuentas admin no pagan el marco
                 const signed = needsPay && walletType === 'joey' ? await joeyPaidSave(body)
                     : await signAction({ endpoint: '/api/collections/save', body, purpose: 'coll-save:' + (body.id || 'new'), description: needsPay ? T('collSignPay', { n: info.priceXrp }) : T(walletType === 'joey' ? 'proofSign' : 'collSign') });
                 const raw = signed.raw || {};
@@ -3935,7 +3935,7 @@
             const bv = ((document.getElementById('cf-banner') || {}).value || '').trim(), bUrl = bv ? resolveMediaUrl(/^(bafy|Qm)/.test(bv) ? 'ipfs://' + bv : bv) : '';
             const head = f.paid
                 ? `<p class="text-sm text-emerald-300">✓ ${esc(T('frameActive'))}</p>`
-                : `<label class="flex items-start gap-2.5 cursor-pointer"><input id="cf-frame-on" type="checkbox" ${f.on ? 'checked' : ''} onchange="frameToggle(this.checked)" class="mt-0.5 accent-yellow-400"><span><span class="text-sm text-white font-medium">${esc(T('frameOn'))} · ${esc(String(info.priceXrp))} XRP</span> <span class="text-xs text-slate-400 font-ui">(${esc(T('frameOptional'))})</span><span class="block text-xs text-slate-400 mt-0.5">${esc(T('framePriceNote', { n: info.priceXrp }))}</span></span></label>`;
+                : `<label class="flex items-start gap-2.5 cursor-pointer"><input id="cf-frame-on" type="checkbox" ${f.on ? 'checked' : ''} onchange="frameToggle(this.checked)" class="mt-0.5 accent-yellow-400"><span><span class="text-sm text-white font-medium">${esc(T('frameOn'))} · ${currentUserIsAdmin ? `<span class="text-emerald-300">${esc(T('adminFree'))}</span>` : esc(String(info.priceXrp)) + ' XRP'}</span> <span class="text-xs text-slate-400 font-ui">(${esc(T('frameOptional'))})</span><span class="block text-xs text-slate-400 mt-0.5">${esc(T('framePriceNote', { n: info.priceXrp }))}</span></span></label>`;
             let body = '';
             if (f.on) {
                 body = `<div class="space-y-3 pt-1">
@@ -7365,7 +7365,7 @@
             else if (!approved && !lost && !rejected) info = T('aluWaitAdmin');
             const btn = (action, txt, cls) => `<button type="button" data-action="${action}" data-id="${esc(r.id)}" ${busy ? 'disabled' : ''} class="${cls}">${busy && u.busy.endsWith(':' + r.id) && action !== 'alu-withdraw' ? '<span class="spinner" style="width:12px;height:12px;border-width:2px"></span> ' : ''}${esc(txt)}</button>`;
             let main = '';
-            if (approved) main = btn('alu-publish', T('aluPublish', { p: price }), 'alu-mini-cta');
+            if (approved) main = btn('alu-publish', currentUserIsAdmin ? T('aluPublishFree') : T('aluPublish', { p: price }), 'alu-mini-cta');
             else if (lost) main = btn('alu-reauth', T('aluReauth'), 'alu-mini-cta');
             const share = live ? shareTriggerHtml('share-recipe', r.id, '', true) : '';
             const withdraw = !r.winner ? btn('alu-withdraw', T('aluWithdraw'), 'alu-mini-link') : '';
@@ -7400,6 +7400,12 @@
             const row = box.querySelector('.alu-row-new') || box.firstElementChild;
             row.classList.remove('al-flash'); void row.offsetWidth; row.classList.add('al-flash');
         }
+        EXTRA_I18N.en = Object.assign(EXTRA_I18N.en || {}, { adminFree: 'Free for admin accounts', aluPublishFree: 'Publish (free)' });
+        EXTRA_I18N.es = Object.assign(EXTRA_I18N.es || {}, { adminFree: 'Gratis para cuentas admin', aluPublishFree: 'Publicar (gratis)' });
+        EXTRA_I18N.ja = Object.assign(EXTRA_I18N.ja || {}, { adminFree: '管理者アカウントは無料', aluPublishFree: '公開（無料）' });
+        EXTRA_I18N.ko = Object.assign(EXTRA_I18N.ko || {}, { adminFree: '관리자 계정은 무료', aluPublishFree: '게시(무료)' });
+        EXTRA_I18N.zh = Object.assign(EXTRA_I18N.zh || {}, { adminFree: '管理员账户免费', aluPublishFree: '发布（免费）' });
+        EXTRA_I18N.ru = Object.assign(EXTRA_I18N.ru || {}, { adminFree: 'Бесплатно для админ-аккаунтов', aluPublishFree: 'Опубликовать (бесплатно)' });
         function renderAluTop() {
             const box = document.getElementById('alu-top'); if (!box) return;
             const u = alchemy.u, act = aluMineList().filter(aluIsActive);

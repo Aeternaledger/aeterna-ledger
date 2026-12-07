@@ -248,6 +248,10 @@
         .al-ing-btn-cancel:hover { color: #fff; background: rgba(244,63,94,.18); border-color: rgba(251,113,133,.7); }
         @media (prefers-reduced-motion: reduce) { .al-ing-media:hover .al-ing-frame > img { transform: none; } }
         .nft-card { border-width: 1.5px; }
+        .alu-st-amber { color: #fcd34d; }
+        .alu-st-amber .alu-top-dot { background: #fbbf24; box-shadow: 0 0 6px 1px rgba(251,191,36,.75); animation: alLed 1.4s ease-in-out infinite; }
+        .alu-row-new { background: linear-gradient(90deg, rgba(212,175,55,.08), transparent 70%); }
+        .alu-sent-note { padding: .5rem .9rem; font-size: .75rem; color: #a7f3d0; background: rgba(16,185,129,.08); border-bottom: 1px solid rgba(52,211,153,.18); }
         .al-mystery { width: 4.5rem; height: 4.5rem; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 700; color: #D4AF37; background: radial-gradient(circle at 35% 30%, rgba(212,175,55,.28), rgba(212,175,55,.04) 70%); border: 1px solid rgba(212,175,55,.45); box-shadow: 0 0 28px rgba(212,175,55,.18); animation: alPulse 3.2s ease-in-out infinite; }
         @keyframes alPulse { 0%, 100% { box-shadow: 0 0 18px rgba(212,175,55,.12); transform: scale(1); } 50% { box-shadow: 0 0 34px rgba(212,175,55,.32); transform: scale(1.04); } }
         @media (prefers-reduced-motion: reduce) { .al-mystery { animation: none; } }
@@ -7084,7 +7088,10 @@
                 if (raw.aluError || !raw.aluRecipeId) return showToast(raw.aluError || raw.error || T('alFailed'), 'error');
                 showToast(T(alchemy.u.cfg && alchemy.u.cfg.approval ? 'aluSubmitted' : 'aluCreated'), 'success');
                 alchemy.u.open = false; alchemy.u.f = { name: '', teaser: '', ings: [], ingsText: '', prize: '', days: 7 }; alchemy.u.prizeOk = '';
+                alchemy.u.justSent = raw.aluRecipeId; alchemy.u.justSentAt = Date.now();
+                const pf = aluTopPrefs(); pf.collapsed = false; aluTopSave(pf);
                 await aluLoadMine();
+                setTimeout(aluFocusStatus, 60);
             } catch (e) { reportError(e); }
             finally { alchemy.u.busy = ''; renderAlu(); }
         }
@@ -7246,6 +7253,7 @@
             let info = '';
             if (live) info = T('aluLive', { d: new Date(r.end).toLocaleDateString(getCurrentLang(), { dateStyle: 'medium' }) });
             else if (rejected && r.reviewNote) info = r.reviewNote;
+            else if (!approved && !lost && !rejected) info = T('aluWaitAdmin');
             const btn = (action, txt, cls) => `<button type="button" data-action="${action}" data-id="${esc(r.id)}" ${busy ? 'disabled' : ''} class="${cls}">${busy && u.busy.endsWith(':' + r.id) && action !== 'alu-withdraw' ? '<span class="spinner" style="width:12px;height:12px;border-width:2px"></span> ' : ''}${esc(txt)}</button>`;
             let main = '';
             if (approved) main = btn('alu-publish', T('aluPublish', { p: price }), 'alu-mini-cta');
@@ -7253,7 +7261,8 @@
             const share = live ? shareTriggerHtml('share-recipe', r.id, '', true) : '';
             const withdraw = !r.winner ? btn('alu-withdraw', T('aluWithdraw'), 'alu-mini-link') : '';
             const hint = approved ? T('aluTopApprovedMsg', { p: price }) : lost ? T('aluTopLostMsg') : rejected ? (r.reviewNote || T('aluTopRejectedMsg')) : !live ? T('aluTopPendingMsg') : '';
-            return `<div class="alu-row" title="${esc(hint)}">
+            const fresh = u.justSent === r.id && Date.now() - (u.justSentAt || 0) < 120000;
+            return `${fresh ? `<div class="alu-sent-note">${esc(T('aluSentNotice'))}</div>` : ''}<div class="alu-row ${fresh ? 'alu-row-new' : ''}" title="${esc(hint)}">
                 <span class="alu-st alu-st-${tone}"><span class="alu-top-dot"></span>${esc(lbl)}</span>
                 <span class="alu-row-name">${esc(r.name)}</span>
                 ${info ? `<span class="alu-row-info">${esc(info)}</span>` : ''}
@@ -7269,6 +7278,18 @@
         function aluTopToggle() {
             const p = aluTopPrefs(); p.collapsed = !p.collapsed; aluTopSave(p); renderAluTop();
             if (!p.collapsed) { const b = document.getElementById('alu-top'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+        }
+        EXTRA_I18N.en = Object.assign(EXTRA_I18N.en || {}, { aluTopTitle: 'Your recipe status', aluWaitAdmin: 'Waiting for admin review — you will be able to publish it once it is approved.', aluSentNotice: 'Recipe sent for review ✓ Follow its status here.' });
+        EXTRA_I18N.es = Object.assign(EXTRA_I18N.es || {}, { aluTopTitle: 'Estado de tus recetas', aluWaitAdmin: 'Esperando la revisión del admin — podrás publicarla cuando sea aprobada.', aluSentNotice: 'Receta enviada a revisión ✓ Sigue su estado aquí.' });
+        EXTRA_I18N.ja = Object.assign(EXTRA_I18N.ja || {}, { aluTopTitle: 'レシピのステータス', aluWaitAdmin: '管理者の審査待ちです。承認されると公開できます。', aluSentNotice: 'レシピを審査に送信しました ✓ ステータスはこちらで確認できます。' });
+        EXTRA_I18N.ko = Object.assign(EXTRA_I18N.ko || {}, { aluTopTitle: '내 레시피 상태', aluWaitAdmin: '관리자 검토를 기다리는 중입니다. 승인되면 게시할 수 있습니다.', aluSentNotice: '레시피를 검토에 제출했습니다 ✓ 여기에서 상태를 확인하세요.' });
+        EXTRA_I18N.zh = Object.assign(EXTRA_I18N.zh || {}, { aluTopTitle: '你的配方状态', aluWaitAdmin: '等待管理员审核——获批后即可发布。', aluSentNotice: '配方已提交审核 ✓ 在这里查看状态。' });
+        EXTRA_I18N.ru = Object.assign(EXTRA_I18N.ru || {}, { aluTopTitle: 'Статус ваших рецептов', aluWaitAdmin: 'Ожидает проверки администратором — вы сможете опубликовать рецепт после одобрения.', aluSentNotice: 'Рецепт отправлен на проверку ✓ Следите за статусом здесь.' });
+        function aluFocusStatus() {
+            const box = document.getElementById('alu-top'); if (!box || !box.firstElementChild) return;
+            if (box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            const row = box.querySelector('.alu-row-new') || box.firstElementChild;
+            row.classList.remove('al-flash'); void row.offsetWidth; row.classList.add('al-flash');
         }
         function renderAluTop() {
             const box = document.getElementById('alu-top'); if (!box) return;

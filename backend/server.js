@@ -815,10 +815,24 @@ function cleanUrl(v, kind) {
 }
 const slugify = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'coleccion';
 /* Marco de color opcional (de pago): se paga una vez al crear la colección (Payment a la tesorería, verificado en el ledger) y luego se edita gratis */
-const FRAME_PRICE_XRP = (() => { const n = Number(process.env.COLLECTION_FRAME_XRP); return Number.isFinite(n) && n > 0 && n <= 1000 ? n : 2; })();
-const FRAME_DROPS = String(Math.round(FRAME_PRICE_XRP * 1e6));
-const FRAME_ENABLED = isAddr(TREASURY_ADDRESS);
+const FRAME_PRICE_DEFAULT = (() => { const n = Number(process.env.COLLECTION_FRAME_XRP); return Number.isFinite(n) && n > 0 && n <= 1000 ? n : 2; })();
+const FRAME_AVAILABLE = isAddr(TREASURY_ADDRESS);
 const FRAME_STYLES = ['ring', 'linear', 'solid'];
+// Precios y modo del marco y de la insignia: editables desde Admin (se guardan en Redis). Los valores de Render son solo el valor inicial.
+const settingsStore = jsonStore('settings', process.env.SETTINGS_FILE || path.join(__dirname, 'data', 'settings.json'));
+const SET = () => settingsStore.data;
+const priceIn = (v, min, max) => { const n = Math.round(Number(v) * 1e6) / 1e6; return Number.isFinite(n) && n >= min && n <= max ? n : null; };
+function framePriceXrp() { return priceIn(SET().framePriceXrp, 0.1, 1000) || FRAME_PRICE_DEFAULT; }
+function frameDrops() { return String(Math.round(framePriceXrp() * 1e6)); }
+function frameOn() { return FRAME_AVAILABLE && SET().frameEnabled !== false; }
+function verifyPriceXrp() { return priceIn(SET().verifyPriceXrp, 0.1, 10000) || VERIFY_PRICE_DEFAULT; }
+function verifyDrops() { return String(Math.round(verifyPriceXrp() * 1e6)); }
+function verifyOn() { return VERIFY_AVAILABLE && SET().verifyEnabled !== false; }
+function verifyMode() { return SET().verifyMode === 'auto' ? 'auto' : 'review'; }    // review: el admin aprueba antes del pago · auto: se paga y se activa sin revisión
+function publicSettings() {
+    return { frame: { available: FRAME_AVAILABLE, enabled: frameOn(), priceXrp: framePriceXrp(), defaultXrp: FRAME_PRICE_DEFAULT },
+             verify: { available: VERIFY_AVAILABLE, enabled: verifyOn(), priceXrp: verifyPriceXrp(), defaultXrp: VERIFY_PRICE_DEFAULT, mode: verifyMode() } };
+}
 function parseFrame(f) {
     if (f == null || f === false || f === '') return null;
     if (typeof f !== 'object') throw new HttpError(400, 'Marco inválido.');
@@ -827,30 +841,29 @@ function parseFrame(f) {
     const style = FRAME_STYLES.includes(f.style) ? f.style : 'ring';
     return { colors, style, glow: !!f.glow };
 }
-const framePaymentTx = account => ({ TransactionType: 'Payment', Account: account, Destination: TREASURY_ADDRESS, Amount: FRAME_DROPS,
+const framePaymentTx = account => ({ TransactionType: 'Payment', Account: account, Destination: TREASURY_ADDRESS, Amount: frameDrops(),
     Memos: [{ Memo: { MemoType: Buffer.from('aeterna/collection-frame', 'utf8').toString('hex').toUpperCase(), MemoData: Buffer.from('frame', 'utf8').toString('hex').toUpperCase() } }] });
 const framePayInflight = new Set();
 const FRAME_MEMO_TYPE = Buffer.from('aeterna/collection-frame', 'utf8').toString('hex').toUpperCase();
 /* Insignia "Verificada" (de pago, con revisión): el emisor la SOLICITA al crear o editar la colección (gratis); el admin la revisa;
    solo si la aprueba, el emisor paga (10 XRP por defecto, a la tesorería) y la insignia se activa sola al validarse el pago en el ledger.
    Así nunca hay que devolver dinero y la insignia sigue significando que la colección fue revisada. */
-const VERIFY_PRICE_XRP = (() => { const n = Number(process.env.COLLECTION_VERIFY_XRP); return Number.isFinite(n) && n > 0 && n <= 10000 ? n : 10; })();
-const VERIFY_DROPS = String(Math.round(VERIFY_PRICE_XRP * 1e6));
-const VERIFY_ENABLED = isAddr(TREASURY_ADDRESS);
+const VERIFY_PRICE_DEFAULT = (() => { const n = Number(process.env.COLLECTION_VERIFY_XRP); return Number.isFinite(n) && n > 0 && n <= 10000 ? n : 10; })();
+const VERIFY_AVAILABLE = isAddr(TREASURY_ADDRESS);
 const VERIFY_MEMO_TYPE = Buffer.from('aeterna/collection-verify', 'utf8').toString('hex').toUpperCase();
 const VERIFY_CREDIT_DAYS = 30;
 const pendingVerifyPay = new Map();                  // uuid de Xaman → { account, id, ts }
-const verifyPaymentTx = (account, id) => ({ TransactionType: 'Payment', Account: account, Destination: TREASURY_ADDRESS, Amount: VERIFY_DROPS,
+const verifyPaymentTx = (account, id) => ({ TransactionType: 'Payment', Account: account, Destination: TREASURY_ADDRESS, Amount: verifyDrops(),
     Memos: [{ Memo: { MemoType: VERIFY_MEMO_TYPE, MemoData: Buffer.from(String(id), 'utf8').toString('hex').toUpperCase() } }] });
 const verifyMemoId = tx => { for (const m of tx.Memos || []) { if (m && m.Memo && String(m.Memo.MemoType || '').toUpperCase() === VERIFY_MEMO_TYPE) { try { return Buffer.from(String(m.Memo.MemoData || ''), 'hex').toString('utf8'); } catch (e) { return null; } } } return null; };
 function isVerifyPayment(tx, account, id) {
     return !!tx && tx.TransactionType === 'Payment' && tx.Account === account && tx.Destination === TREASURY_ADDRESS && typeof tx.Amount === 'string'
-        && BigInt(tx.Amount) >= BigInt(VERIFY_DROPS) && tx.meta && typeof tx.meta === 'object' && tx.meta.TransactionResult === 'tesSUCCESS'
+        && BigInt(tx.Amount) >= BigInt(verifyDrops()) && tx.meta && typeof tx.meta === 'object' && tx.meta.TransactionResult === 'tesSUCCESS'
         && verifyMemoId(tx) === id && Number.isFinite(Number(tx.date)) && (Date.now() / 1000 - (Number(tx.date) + RIPPLE_EPOCH)) < VERIFY_CREDIT_DAYS * 86400;
 }
 // Pago de verificación ya hecho para ESA colección y aún no aplicado (p. ej. si se cerró la página antes de terminar)
 async function findVerifyCredit(account, id) {
-    if (!VERIFY_ENABLED) return null;
+    if (!verifyOn()) return null;
     const d = CL(); d.paid = d.paid || {};
     try {
         const r = await withClient(async client => (await client.request({ command: 'account_tx', account, limit: 200, forward: false })).result);
@@ -883,13 +896,13 @@ function applyVerifyPaid(c, hash) {
     const d = CL(); d.paid = d.paid || {}; d.paid[hash] = Date.now();
     c.verified = true; c.verify = { ...(c.verify || {}), status: 'paid', paidTx: hash, paidAt: Date.now() };
     collStore.save();
-    adminNotify('✅ Verified badge paid', `"${c.name}" paid ${VERIFY_PRICE_XRP} XRP: the verified badge is now active.`).catch(() => {});
+    adminNotify('✅ Verified badge paid', `"${c.name}" paid ${verifyPriceXrp()} XRP: the verified badge is now active.`).catch(() => {});
 }
 function verifyPayTarget(id, account) {
     const c = /^[a-z0-9-]{1,60}$/.test(String(id || '')) ? CL().items[id] : null;
     if (!c) throw new HttpError(404, 'Colección no encontrada.');
     if (c.issuer !== account) throw new HttpError(403, 'Solo el emisor de la colección puede pagar su verificación.');
-    if (!VERIFY_ENABLED) throw new HttpError(503, 'La verificación no está disponible ahora.');
+    if (!verifyOn()) throw new HttpError(503, 'La verificación no está disponible ahora.');
     if (c.verified) throw new HttpError(409, 'Esta colección ya está verificada.');
     if (!c.verify || c.verify.status !== 'approved') throw new HttpError(409, 'La verificación de esta colección aún no fue aprobada.');
     return c;
@@ -913,12 +926,12 @@ function txView(r) {
 const hasFrameMemo = tx => (tx.Memos || []).some(m => m && m.Memo && String(m.Memo.MemoType || '').toUpperCase() === FRAME_MEMO_TYPE);
 function isFramePayment(tx, account) {
     return !!tx && tx.TransactionType === 'Payment' && tx.Account === account && tx.Destination === TREASURY_ADDRESS && typeof tx.Amount === 'string'
-        && BigInt(tx.Amount) >= BigInt(FRAME_DROPS) && tx.meta && typeof tx.meta === 'object' && tx.meta.TransactionResult === 'tesSUCCESS'
+        && BigInt(tx.Amount) >= BigInt(frameDrops()) && tx.meta && typeof tx.meta === 'object' && tx.meta.TransactionResult === 'tesSUCCESS'
         && hasFrameMemo(tx) && Number.isFinite(Number(tx.date)) && (Date.now() / 1000 - (Number(tx.date) + RIPPLE_EPOCH)) < FRAME_CREDIT_DAYS * 86400;
 }
 // Pago del marco ya hecho por esta cuenta y aún no aplicado a ninguna colección (p. ej. si la verificación falló)
 async function findFrameCredit(account) {
-    if (!FRAME_ENABLED || !isAddr(TREASURY_ADDRESS)) return null;
+    if (!frameOn() || !isAddr(TREASURY_ADDRESS)) return null;
     const d = CL(); d.paid = d.paid || {};
     try {
         const r = await withClient(async client => (await client.request({ command: 'account_tx', account, limit: 200, forward: false })).result);
@@ -931,7 +944,7 @@ async function findFrameCredit(account) {
 }
 async function verifyFramePayment(account, hash) {
     const bad = m => new HttpError(402, m || 'No se pudo verificar el pago del marco en el ledger.');
-    if (!FRAME_ENABLED) throw new HttpError(503, 'El marco de color no está disponible ahora.');
+    if (!frameOn()) throw new HttpError(503, 'El marco de color no está disponible ahora.');
     if (typeof hash !== 'string' || !HEX64.test(hash)) throw bad('Falta el hash del pago.');
     hash = hash.toUpperCase();
     const d = CL(); d.paid = d.paid || {};
@@ -997,9 +1010,12 @@ function applyCollectionAction(p) {
     }
     const { frame, requestVerify, ...rest } = p.fields;
     Object.assign(c, rest, { updatedAt: Date.now() });
-    if (requestVerify && VERIFY_ENABLED && !c.verified && (!c.verify || c.verify.status === 'rejected')) {   // solicitud gratuita: se cobra solo si se aprueba
-        c.verify = { status: 'pending', requestedAt: Date.now() };
-        adminNotify('🔵 Verification request', `"${c.name}" by ${c.issuer.slice(0, 6)}…${c.issuer.slice(-4)} asks for the verified badge. Review it in the Admin panel.`).catch(() => {});
+    if (requestVerify && verifyOn() && !c.verified && (!c.verify || c.verify.status === 'rejected')) {   // solicitud gratuita: se cobra solo si se aprueba
+        if (verifyMode() === 'auto') c.verify = { status: 'approved', requestedAt: Date.now(), reviewedAt: Date.now(), auto: true };
+        else {
+            c.verify = { status: 'pending', requestedAt: Date.now() };
+            adminNotify('🔵 Verification request', `"${c.name}" by ${c.issuer.slice(0, 6)}…${c.issuer.slice(-4)} asks for the verified badge. Review it in the Admin panel.`).catch(() => {});
+        }
     }
     if (frame) {
         if (p.paidTx) { c.frame = { ...frame, paid: true, paidTx: p.paidTx, paidAt: Date.now() }; d.paid = d.paid || {}; d.paid[p.paidTx] = Date.now(); }
@@ -1008,7 +1024,7 @@ function applyCollectionAction(p) {
     collStore.save(); return { id: c.id };
 }
 app.get('/api/collections', rateLimit(120), wrap(async (req, res) => {
-    res.json({ success: true, frame: { enabled: FRAME_ENABLED, priceXrp: FRAME_PRICE_XRP }, verify: { enabled: VERIFY_ENABLED, priceXrp: VERIFY_PRICE_XRP }, collections: Object.values(CL().items).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 500).map(publicColl) });
+    res.json({ success: true, frame: { enabled: frameOn(), priceXrp: framePriceXrp() }, verify: { enabled: verifyOn(), priceXrp: verifyPriceXrp(), mode: verifyMode() }, collections: Object.values(CL().items).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 500).map(publicColl) });
 }));
 app.get('/api/collections/:id', rateLimit(120), wrap(async (req, res) => {
     const c = /^[a-z0-9-]{1,60}$/.test(req.params.id) ? CL().items[req.params.id] : null;
@@ -1030,7 +1046,7 @@ async function collSignRequest(req, res, kind, id) {
         if (!existing && Object.keys(d.items).length >= 2000) throw new HttpError(503, 'Registro de colecciones lleno.');
     }
     const wantPay = !!(fields && fields.frame && !(existing && existing.frame && existing.frame.paid));
-    if (wantPay && !FRAME_ENABLED) throw new HttpError(503, 'El marco de color no está disponible ahora.');
+    if (wantPay && !frameOn()) throw new HttpError(503, 'El marco de color no está disponible ahora.');
     if (req.body.wallet === 'joey') {
         let paidTx = null;
         if (wantPay) {                                   // el propio pago firmado por la cuenta prueba la propiedad
@@ -1038,7 +1054,7 @@ async function collSignRequest(req, res, kind, id) {
             if (req.body.payTx) paidTx = await verifyFramePayment(account, req.body.payTx);
             else {
                 const credit = await findFrameCredit(account);
-                if (!credit) return res.json({ success: true, wallet: 'joey', needPayment: true, priceXrp: FRAME_PRICE_XRP, txjson: framePaymentTx(account) });
+                if (!credit) return res.json({ success: true, wallet: 'joey', needPayment: true, priceXrp: framePriceXrp(), txjson: framePaymentTx(account) });
                 if (!req.body.proof) return res.json({ success: true, wallet: 'joey', needProof: true, credit: true, purpose });
                 await verifyWalletProof(account, purpose, req.body.proof);       // el pago previo solo lo usa quien controla la cuenta
                 paidTx = await verifyFramePayment(account, credit);
@@ -1049,7 +1065,7 @@ async function collSignRequest(req, res, kind, id) {
     }
     const creditTx = wantPay ? await findFrameCredit(account) : null;
     const created = wantPay && !creditTx
-        ? await createPayload({ TransactionType: 'Payment', Destination: TREASURY_ADDRESS, Amount: FRAME_DROPS, Memos: framePaymentTx(account).Memos }, 'Aeterna Ledger: collection frame', { signer: account })
+        ? await createPayload({ TransactionType: 'Payment', Destination: TREASURY_ADDRESS, Amount: frameDrops(), Memos: framePaymentTx(account).Memos }, 'Aeterna Ledger: collection frame', { signer: account })
         : await createPayload({ TransactionType: 'SignIn' }, 'Aeterna Ledger: collection profile', { signer: account });
     pendingColl.set(created.uuid, { kind, account, id: existing ? existing.id : null, fields, ts: Date.now(), pay: wantPay && !creditTx, creditTx });
     res.json({ success: true, ...created, ...(creditTx ? { credit: true } : {}) });
@@ -1065,9 +1081,9 @@ app.post('/api/collections/:id/verify-pay', rateLimit(30), wrap(async (req, res)
     if (req.body.payTx) { const h = await checkVerifyPayment(account, req.body.payTx, c.id); applyVerifyPaid(c, h); return res.json({ success: true, verified: true }); }
     const credit = await findVerifyCredit(account, c.id);
     if (credit) { const h = await checkVerifyPayment(account, credit, c.id); applyVerifyPaid(c, h); return res.json({ success: true, verified: true, credit: true }); }
-    if (req.body.wallet === 'joey') return res.json({ success: true, wallet: 'joey', needPayment: true, priceXrp: VERIFY_PRICE_XRP, txjson: verifyPaymentTx(account, c.id) });
+    if (req.body.wallet === 'joey') return res.json({ success: true, wallet: 'joey', needPayment: true, priceXrp: verifyPriceXrp(), txjson: verifyPaymentTx(account, c.id) });
     const tx = verifyPaymentTx(account, c.id); delete tx.Account;
-    const created = await createPayload(tx, `Aeterna Ledger: verified badge for "${c.name}" (${VERIFY_PRICE_XRP} XRP)`, { signer: account });
+    const created = await createPayload(tx, `Aeterna Ledger: verified badge for "${c.name}" (${verifyPriceXrp()} XRP)`, { signer: account });
     pendingVerifyPay.set(created.uuid, { account, id: c.id, ts: Date.now() });
     res.json({ success: true, ...created });
 }));
@@ -1076,7 +1092,7 @@ app.get('/api/admin/collections/verify-requests', rateLimit(60), wrap(async (req
     const rows = Object.values(CL().items).filter(c => c.verify && c.verify.status).map(c => ({ ...publicColl(c), verify: { status: c.verify.status, requestedAt: c.verify.requestedAt || null, reviewedAt: c.verify.reviewedAt || null, note: c.verify.note || '', paidAt: c.verify.paidAt || null, paidTx: c.verify.paidTx || null } }));
     const order = { pending: 0, approved: 1, paid: 2, rejected: 3 };
     rows.sort((a, b) => (order[a.verify.status] ?? 9) - (order[b.verify.status] ?? 9) || (b.verify.requestedAt || 0) - (a.verify.requestedAt || 0));
-    res.json({ success: true, priceXrp: VERIFY_PRICE_XRP, enabled: VERIFY_ENABLED, requests: rows.slice(0, 200) });
+    res.json({ success: true, priceXrp: verifyPriceXrp(), enabled: verifyOn(), requests: rows.slice(0, 200) });
 }));
 app.post('/api/admin/collections/:id/verify-review', rateLimit(60), wrap(async (req, res) => {
     adminFromReq(req);
@@ -1174,7 +1190,7 @@ async function verifyWalletProof(account, purpose, proof) {
 
 /* ---------- Salud ---------- */
 app.get('/', (req, res) => res.json({ ok: true, service: 'aeterna-ledger-backend' }));
-const SERVER_VERSION = '2026-12-07-prizewatch1';
+const SERVER_VERSION = '2026-12-07-settings1';
 app.get('/health', (req, res) => res.json({ ok: true, storage: USE_REDIS ? 'redis' : 'file', version: SERVER_VERSION }));
 
 /* ---------- 1. Conectar billetera (SignIn) ---------- */
@@ -2130,6 +2146,24 @@ app.post('/api/admin/stats/config', rateLimit(60), wrap(async (req, res) => {
     if (typeof req.body.showMints === 'boolean') d.showMints = req.body.showMints;
     statsStore.save();
     res.json({ success: true, showMints: d.showMints, mints: d.mints });
+}));
+// Ajustes de cobros (marco de color e insignia verificada)
+app.get('/api/admin/settings', rateLimit(60), wrap(async (req, res) => { adminFromReq(req); res.json({ success: true, ...publicSettings() }); }));
+app.post('/api/admin/settings', rateLimit(30), wrap(async (req, res) => {
+    adminFromReq(req);
+    const b = req.body || {}, d = SET(), changes = [];
+    if (b.framePriceXrp !== undefined) { const n = priceIn(b.framePriceXrp, 0.1, 1000); if (n === null) throw new HttpError(400, 'Precio del marco no válido (0.1 a 1000 XRP).'); if (n !== framePriceXrp()) changes.push(`frame ${n} XRP`); d.framePriceXrp = n; }
+    if (b.verifyPriceXrp !== undefined) { const n = priceIn(b.verifyPriceXrp, 0.1, 10000); if (n === null) throw new HttpError(400, 'Precio de la insignia no válido (0.1 a 10000 XRP).'); if (n !== verifyPriceXrp()) changes.push(`badge ${n} XRP`); d.verifyPriceXrp = n; }
+    if (typeof b.frameEnabled === 'boolean') d.frameEnabled = b.frameEnabled;
+    if (typeof b.verifyEnabled === 'boolean') d.verifyEnabled = b.verifyEnabled;
+    if (b.verifyMode !== undefined) { if (!['auto', 'review'].includes(b.verifyMode)) throw new HttpError(400, 'Modo no válido.'); d.verifyMode = b.verifyMode; }
+    // al pasar a modo automático, las solicitudes que esperaban revisión quedan aprobadas (solo falta su pago)
+    let autoApproved = 0;
+    if (b.verifyMode === 'auto' && b.approvePending === true) for (const c of Object.values(CL().items)) if (c.verify && c.verify.status === 'pending' && !c.verified) { c.verify = { ...c.verify, status: 'approved', reviewedAt: Date.now(), auto: true }; autoApproved++; }
+    if (autoApproved) collStore.save();
+    d.updatedAt = Date.now(); settingsStore.save();
+    console.log('[admin] ajustes de cobros:', JSON.stringify(publicSettings()), changes.join(', '));
+    res.json({ success: true, autoApproved, ...publicSettings() });
 }));
 // NFTs que tiene cada dirección (se consulta al ledger, con caché de 15 minutos)
 const holdCache = new Map();

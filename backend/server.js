@@ -1174,7 +1174,7 @@ async function verifyWalletProof(account, purpose, proof) {
 
 /* ---------- Salud ---------- */
 app.get('/', (req, res) => res.json({ ok: true, service: 'aeterna-ledger-backend' }));
-const SERVER_VERSION = '2026-12-06-prizeflags1';
+const SERVER_VERSION = '2026-12-07-prizewatch1';
 app.get('/health', (req, res) => res.json({ ok: true, storage: USE_REDIS ? 'redis' : 'file', version: SERVER_VERSION }));
 
 /* ---------- 1. Conectar billetera (SignIn) ---------- */
@@ -1629,6 +1629,34 @@ async function checkPrize(r, fresh) {
     out.t = Date.now(); prizeCache.set(r.id, out);
     return out;
 }
+// Vigilancia del premio de las recetas de usuarios publicadas:
+//  · si el creador cancela la oferta de 0 XRP (o vende / transfiere el NFT), la receta pasa a "premio no disponible" al instante
+//    y deja de aparecer como abierta, para que nadie compre ingredientes buscando un premio que ya no existe;
+//  · si el creador vuelve a autorizar el premio (nueva oferta de 0 XRP), la receta se reactiva sola.
+const ALU_PRIZE_WATCH_MS = Math.max(30000, parseInt(process.env.ALU_PRIZE_WATCH_MS || '120000', 10) || 120000);
+const aluWatchable = r => isUserRecipe(r) && r.publishedAt && !r.withdrawn && !claimFor(r.id) && !(r.end && Date.now() > r.end);
+async function aluPrizeRecheck(r) {
+    if (!r.prizeLost) {
+        const pz = await checkPrize(r, true);
+        if (!pz.ok && pz.reason !== 'network') { r.prizeLost = true; r.prizeLostAt = Date.now(); alchemyStore.save(); console.log('[alchemy-user] premio no disponible:', r.id, pz.reason); }
+        return { ok: !r.prizeLost, restored: false };
+    }
+    let idx = null;
+    try { idx = await findPrizeOffer(r.owner, r.prize.nftokenId); } catch (e) { return { ok: false, restored: false, network: true }; }
+    if (!idx) return { ok: false, restored: false };
+    r.prize.sellOffer = idx; r.prizeLost = false; r.prizeRestoredAt = Date.now(); delete r.prizeLostAt;
+    prizeCache.delete(r.id); alchemyStore.save();
+    console.log('[alchemy-user] premio reautorizado, receta reactivada:', r.id);
+    return { ok: true, restored: true };
+}
+let aluWatchBusy = false;
+setInterval(async () => {
+    if (aluWatchBusy || !alchemyStore.data || !alchemyStore.data.recipes) return;
+    try { aluBroker(); } catch (e) { return; }
+    aluWatchBusy = true;
+    try { for (const r of Object.values(alchemyStore.data.recipes)) if (aluWatchable(r)) { try { await aluPrizeRecheck(r); } catch (e) { /* siguiente */ } } }
+    finally { aluWatchBusy = false; }
+}, ALU_PRIZE_WATCH_MS).unref();
 function aluActiveCount(owner) {
     return Object.values(AL().recipes).filter(r => isUserRecipe(r) && r.owner === owner && !r.withdrawn && r.review !== 'rejected'
         && !claimFor(r.id) && !(r.publishedAt && r.end && Date.now() > r.end)).length;
@@ -1745,6 +1773,15 @@ app.post('/api/alchemy/user/prize-offer', rateLimit(120), wrap(async (req, res) 
     const broker = aluBroker().classicAddress;
     await respondTx(req, res, { TransactionType: 'NFTokenCreateOffer', Account: account, NFTokenID: nftId, Amount: '0', Flags: 1, Destination: broker },
         'Aeterna Ledger: authorize Alchemy prize (0 XRP, only the platform can deliver it)');
+}));
+// --- Comprobar / reactivar el premio de una receta propia (tras volver a autorizarlo)
+app.post('/api/alchemy/user/:id/prize-check', rateLimit(60), wrap(async (req, res) => {
+    aluNeedEnabled();
+    const r = AL().recipes[req.params.id];
+    if (!isUserRecipe(r) || r.owner !== req.body.account) throw new HttpError(404, 'Receta no encontrada.');
+    if (!aluWatchable(r)) return res.json({ success: true, ok: !r.prizeLost, restored: false, recipe: aluOwnerView(r) });
+    const out = await aluPrizeRecheck(r);
+    res.json({ success: true, ...out, recipe: aluOwnerView(r) });
 }));
 // --- Paso 2: enviar la receta (firma del creador)
 app.post('/api/alchemy/user/submit', rateLimit(120), wrap(async (req, res) => {

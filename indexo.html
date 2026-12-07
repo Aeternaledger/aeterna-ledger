@@ -199,6 +199,9 @@
         @keyframes alRevealImg { from { filter: blur(14px) brightness(1.6); transform: scale(1.12); } to { filter: none; transform: none; } }
         @keyframes alSpark { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1.2); } }
         @media (prefers-reduced-motion: reduce) { .al-reveal, .al-reveal-art.is-ready > :first-child, .al-reveal-spark { animation: none; } .al-reveal-spark { opacity: .6; } }
+        .al-prize-badge { position: absolute; top: .625rem; left: .625rem; display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .55rem; border-radius: 9999px; font: 700 .6rem/1.2 ui-sans-serif, system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase;
+            color: #e9d5ff; background: linear-gradient(90deg, rgba(139,92,246,.85), rgba(16,185,129,.75)); box-shadow: 0 0 12px rgba(139,92,246,.45); }
+        .al-prize-note { margin-bottom: .6rem; padding: .7rem .85rem; border-radius: .8rem; font-size: .72rem; line-height: 1.5; color: #e9d5ff; border: 1px solid rgba(167,139,250,.35); background: linear-gradient(135deg, rgba(139,92,246,.14), rgba(16,185,129,.06)); }
         .al-mystery { width: 4.5rem; height: 4.5rem; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 700; color: #D4AF37; background: radial-gradient(circle at 35% 30%, rgba(212,175,55,.28), rgba(212,175,55,.04) 70%); border: 1px solid rgba(212,175,55,.45); box-shadow: 0 0 28px rgba(212,175,55,.18); animation: alPulse 3.2s ease-in-out infinite; }
         @keyframes alPulse { 0%, 100% { box-shadow: 0 0 18px rgba(212,175,55,.12); transform: scale(1); } 50% { box-shadow: 0 0 34px rgba(212,175,55,.32); transform: scale(1.04); } }
         @media (prefers-reduced-motion: reduce) { .al-mystery { animation: none; } }
@@ -2042,13 +2045,39 @@
             }
             return best ? { index: best.nft_offer_index, owner: best.owner, drops: best.amount, xrp: dropsToXrp(best.amount) } : null;
         }
+        EXTRA_I18N.en = Object.assign(EXTRA_I18N.en || {}, { alPrizeBadge: 'Alchemy prize', alPrizeNote: 'This NFT is reserved as the prize of your Alchemy recipe{r}. It stays in your wallet; only the winner can receive it. If you sell, transfer or burn it, the recipe stops working and nobody can win it.', alPrizeConfirm: 'This NFT is the prize of your Alchemy recipe{r}.\n\nIf you sell, transfer or burn it, the recipe will stop working and nobody will be able to win it.\n\nContinue anyway?', aluReauth: 'Authorize the prize again', aluReauthOk: 'Prize authorized again: your recipe is active.', aluReauthNo: 'The prize is still not available. Check that the NFT is in your wallet.', aluTopLostMsg: 'The prize authorization was cancelled or the NFT left your wallet, so nobody can win this recipe right now. If you still have the NFT, authorize it again to reactivate the recipe; otherwise withdraw it.' });
+        EXTRA_I18N.es = Object.assign(EXTRA_I18N.es || {}, { alPrizeBadge: 'Premio de Alchemy', alPrizeNote: 'Este NFT está reservado como premio de tu receta de Alchemy{r}. Sigue en tu billetera; solo el ganador podrá recibirlo. Si lo vendes, transfieres o quemas, la receta deja de funcionar y nadie podrá ganarla.', alPrizeConfirm: 'Este NFT es el premio de tu receta de Alchemy{r}.\n\nSi lo vendes, transfieres o quemas, la receta dejará de funcionar y nadie podrá ganarla.\n\n¿Continuar de todos modos?', aluReauth: 'Volver a autorizar el premio', aluReauthOk: 'Premio autorizado de nuevo: tu receta está activa.', aluReauthNo: 'El premio sigue sin estar disponible. Revisa que el NFT esté en tu billetera.', aluTopLostMsg: 'Se canceló la autorización del premio o el NFT salió de tu billetera, así que ahora nadie puede ganar esta receta. Si aún tienes el NFT, vuelve a autorizarlo para reactivarla; si no, retírala.' });
+        EXTRA_I18N.ja = Object.assign(EXTRA_I18N.ja || {}, { alPrizeBadge: 'Alchemyの賞品', alPrizeNote: 'このNFTはあなたのAlchemyレシピ{r}の賞品として予約されています。ウォレットに残り、受け取れるのは勝者だけです。販売・譲渡・バーンすると、レシピは機能しなくなり誰も達成できません。', alPrizeConfirm: 'このNFTはあなたのAlchemyレシピ{r}の賞品です。\n\n販売・譲渡・バーンすると、レシピは機能しなくなり誰も達成できなくなります。\n\nそれでも続けますか？', aluReauth: '賞品を再承認する', aluReauthOk: '賞品を再承認しました。レシピは有効です。', aluReauthNo: '賞品はまだ利用できません。NFTがウォレットにあるか確認してください。', aluTopLostMsg: '賞品の承認が取り消されたか、NFTがウォレットから移動したため、現在このレシピは達成できません。NFTをまだお持ちなら再承認してレシピを再開してください。お持ちでなければ取り下げてください。' });
+        EXTRA_I18N.ko = Object.assign(EXTRA_I18N.ko || {}, { alPrizeBadge: 'Alchemy 상품', alPrizeNote: '이 NFT는 내 Alchemy 레시피{r}의 상품으로 예약되어 있습니다. 지갑에 그대로 있으며 우승자만 받을 수 있습니다. 판매·전송·소각하면 레시피가 작동하지 않아 아무도 달성할 수 없습니다.', alPrizeConfirm: '이 NFT는 내 Alchemy 레시피{r}의 상품입니다.\n\n판매·전송·소각하면 레시피가 작동하지 않아 아무도 달성할 수 없게 됩니다.\n\n그래도 계속할까요?', aluReauth: '상품 다시 승인', aluReauthOk: '상품이 다시 승인되었습니다. 레시피가 활성화되었습니다.', aluReauthNo: '상품을 아직 사용할 수 없습니다. NFT가 지갑에 있는지 확인하세요.', aluTopLostMsg: '상품 승인이 취소되었거나 NFT가 지갑에서 나가 현재 아무도 이 레시피를 달성할 수 없습니다. NFT를 아직 가지고 있다면 다시 승인해 레시피를 재개하고, 그렇지 않다면 철회하세요.' });
+        EXTRA_I18N.zh = Object.assign(EXTRA_I18N.zh || {}, { alPrizeBadge: 'Alchemy 奖品', alPrizeNote: '此 NFT 已被预留为你的 Alchemy 配方{r}的奖品。它仍在你的钱包中，只有获胜者能收到。如果你出售、转让或销毁它，该配方将失效，没有人能赢得它。', alPrizeConfirm: '此 NFT 是你的 Alchemy 配方{r}的奖品。\n\n如果你出售、转让或销毁它，该配方将失效，没有人能赢得它。\n\n仍要继续吗？', aluReauth: '重新授权奖品', aluReauthOk: '奖品已重新授权：你的配方已激活。', aluReauthNo: '奖品仍不可用。请确认该 NFT 在你的钱包中。', aluTopLostMsg: '奖品授权已被取消或 NFT 已离开你的钱包，目前没有人能赢得此配方。如果你仍持有该 NFT，请重新授权以重新激活配方；否则请撤回。' });
+        EXTRA_I18N.ru = Object.assign(EXTRA_I18N.ru || {}, { alPrizeBadge: 'Приз Alchemy', alPrizeNote: 'Этот NFT зарезервирован как приз вашего рецепта Alchemy{r}. Он остаётся в вашем кошельке; получить его сможет только победитель. Если вы продадите, передадите или сожжёте его, рецепт перестанет работать и никто не сможет его выиграть.', alPrizeConfirm: 'Этот NFT — приз вашего рецепта Alchemy{r}.\n\nЕсли вы продадите, передадите или сожжёте его, рецепт перестанет работать и никто не сможет его выиграть.\n\nВсё равно продолжить?', aluReauth: 'Снова авторизовать приз', aluReauthOk: 'Приз снова авторизован: ваш рецепт активен.', aluReauthNo: 'Приз всё ещё недоступен. Проверьте, что NFT находится в вашем кошельке.', aluTopLostMsg: 'Авторизация приза отменена или NFT покинул ваш кошелёк, поэтому сейчас никто не может выиграть этот рецепт. Если NFT всё ещё у вас, авторизуйте его снова, чтобы возобновить рецепт; иначе отзовите его.' });
+        let alBrokerFetch = null;
+        function alBrokerAddr() {
+            try { const c = typeof alchemy !== 'undefined' && alchemy.u && alchemy.u.cfg; if (c && c.broker) return c.broker; } catch (e) {}
+            try { const v = localStorage.getItem('aeterna_al_broker'); if (v) return v; } catch (e) {}
+            if (!alBrokerFetch && typeof backendFetch === 'function') alBrokerFetch = backendFetch('/api/alchemy/user/config', { retry: false }).then(({ res, data }) => {
+                if (res.ok && data && data.broker) { try { localStorage.setItem('aeterna_al_broker', data.broker); } catch (e) {} if (typeof renderMyHoldings === 'function') renderMyHoldings(); }
+            }).catch(() => {});
+            return null;
+        }
+        const alIsPrizeOffer = (o, owner) => { const b = alBrokerAddr(); return !!b && !!o && (o.flags & 1) && o.amount === '0' && o.destination === b && (!owner || o.owner === owner); };
+        function alPrizeRecipeName(id) {
+            try { const r = ((alchemy.u && alchemy.u.mine) || []).find(x => x.prizeNftId && String(x.prizeNftId).toUpperCase() === String(id).toUpperCase() && !x.withdrawn); return r ? ' «' + r.name + '»' : ''; } catch (e) { return ''; }
+        }
+        // Confirmación antes de vender / transferir / quemar el NFT que es premio de una receta
+        function alPrizeGuard(id) {
+            const it = nftIndex.get(String(id).toUpperCase());
+            if (!it || !it.alPrizeOffer || it.owner !== connectedAccount) return true;
+            return window.confirm(T('alPrizeConfirm', { r: alPrizeRecipeName(id) }));
+        }
         async function enrichOffers(it, opts) {
             const offers = await getSellOffers(it.nftokenId, opts);
             it.offers = offers;
             it.listing = pickListing(offers, it.owner);
-            it.myOffers = connectedAccount ? offers.filter(o => (o.flags & 1) && o.owner === connectedAccount && o.owner === it.owner) : [];
+            it.alPrizeOffer = offers.find(o => alIsPrizeOffer(o, it.owner) && !(o.expiration && o.expiration + RIPPLE_EPOCH <= Date.now() / 1000)) || null;
+            it.myOffers = connectedAccount ? offers.filter(o => (o.flags & 1) && o.owner === connectedAccount && o.owner === it.owner && !alIsPrizeOffer(o)) : [];
             // Transferencia pendiente: oferta privada de 0 XRP del dueño hacia una cuenta concreta (el destinatario debe aceptarla)
-            it.transfer = offers.find(o => (o.flags & 1) && o.owner === it.owner && o.destination && o.amount === '0' && !(o.expiration && o.expiration + RIPPLE_EPOCH <= Date.now() / 1000)) || null;
+            it.transfer = offers.find(o => (o.flags & 1) && o.owner === it.owner && o.destination && o.amount === '0' && !alIsPrizeOffer(o) && !(o.expiration && o.expiration + RIPPLE_EPOCH <= Date.now() / 1000)) || null;
             return it;
         }
         async function fetchXrpBalance(address) {
@@ -2576,7 +2605,7 @@
             try {
                 showToast(T('preparing'), 'info');
                 const it = await refreshNft(id);
-                const mine = (it.offers || []).filter(o => (o.flags & 1) && o.owner === connectedAccount);
+                const mine = (it.offers || []).filter(o => (o.flags & 1) && o.owner === connectedAccount && !alIsPrizeOffer(o));
                 if (!mine.length) { showToast(T('noOwnOffer'), 'warning'); return; }
                 const indexes = mine.map(o => o.nft_offer_index);
                 const signed = await signTx({
@@ -3356,6 +3385,7 @@
             return `<div class="h-44 sm:h-48 bg-black relative overflow-hidden cursor-pointer flex items-center justify-center" data-action="details" data-id="${esc(nft.nftokenId)}">
                         ${renderCardMedia(nft, 'w-full h-full object-contain group-hover:scale-105 transition duration-500')}
                         <span class="absolute top-2.5 right-2.5 bg-obsidian-dark/85 backdrop-blur text-obsidian-gold text-[10px] font-mono px-2 py-0.5 rounded border border-obsidian-gold/30">${esc(catLabel(nft))}</span>
+                        ${nft.alPrizeOffer ? `<span class="al-prize-badge" title="${esc(T('alPrizeBadge'))}">⚗ ${esc(T('alPrizeBadge'))}</span>` : ''}
                         ${nft.video ? '<span class="absolute bottom-2.5 left-2.5 bg-obsidian-dark/90 text-slate-300 text-[9px] font-mono px-1.5 py-0.5 rounded border border-obsidian-border">' + (nft.is3d ? '🧊 3D' : '🎬 Video') + '</span>' : ''}
                     </div>`;
         }
@@ -4506,6 +4536,7 @@
                 div.innerHTML = `<div class="h-44 sm:h-48 bg-black relative overflow-hidden flex items-center justify-center">
                         ${renderCardMedia(nft)}
                         <span class="absolute top-2.5 right-2.5 bg-obsidian-dark/85 backdrop-blur text-obsidian-gold text-[10px] font-mono px-2 py-0.5 rounded border border-obsidian-gold/30">${esc(catLabel(nft))}</span>
+                        ${nft.alPrizeOffer ? `<span class="al-prize-badge" title="${esc(T('alPrizeBadge'))}">⚗ ${esc(T('alPrizeBadge'))}</span>` : ''}
                         ${nft.video ? '<span class="absolute bottom-2.5 left-2.5 bg-obsidian-dark/90 text-slate-300 text-[9px] font-mono px-1.5 py-0.5 rounded border border-obsidian-border">' + (nft.is3d ? '🧊 3D' : '🎬 Video') + '</span>' : ''}
                     </div>
                     <div><h4 class="text-sm font-medium text-white line-clamp-1">${esc(nft.title)}</h4>
@@ -4609,7 +4640,7 @@
                 ac.innerHTML = `<div class="rounded-xl border border-amber-500/25 bg-amber-950/25 px-3 py-2.5 text-[11px] text-amber-200/90 leading-relaxed">${esc(T('transferPendingNote', { to: short(nft.transfer.destination, 8, 6) }))}</div>`
                     + `<button data-action="cancel" data-id="${id}" data-close="1" class="w-full btn-cancel py-3 rounded-xl text-xs font-bold tracking-wide">${esc(T('cancelTransfer'))}</button>`;
             } else if (isMine) {
-                ac.innerHTML = (hasMine
+                ac.innerHTML = (nft.alPrizeOffer ? `<div class="al-prize-note">⚗ ${esc(T('alPrizeNote', { r: alPrizeRecipeName(nft.nftokenId) }))}</div>` : '') + (hasMine
                     ? `<button data-action="cancel" data-id="${id}" data-close="1" class="w-full btn-cancel py-3 rounded-xl text-xs font-bold tracking-wide">${esc(t.cancelBtn)}</button>`
                     : `<button data-action="list" data-id="${id}" data-close="1" class="w-full btn-buy py-3 rounded-xl text-xs font-bold tracking-wide">${esc(t.listBtn)}</button>`)
                     + `<button data-action="transfer" data-id="${id}" data-close="1" class="w-full btn-xaman py-3 rounded-xl text-xs font-bold tracking-wide">${esc(T('transferBtn'))}</button>`;
@@ -4956,8 +4987,8 @@
                 case 'details': openDetailsModal(id); break;
                 case 'buy': buyNft(id); break;
                 case 'cancel': cancelSaleOffer(id); break;
-                case 'list': openListNftModal(id); break;
-                case 'transfer': openTransferModal(id); break;
+                case 'list': if (alPrizeGuard(id)) openListNftModal(id); break;
+                case 'transfer': if (alPrizeGuard(id)) openTransferModal(id); break;
                 case 'refresh': refreshSection(target); break;
                 case 'copy': copyToClipboard(document.getElementById(target).textContent); break;
                 case 'toggle-history': toggleHistoryMode(); break;
@@ -5022,6 +5053,7 @@
                 case 'alu-auth': aluAuthorize(); break;
                 case 'alu-submit': aluSubmit(); break;
                 case 'alu-publish': aluPublish(id); break;
+                case 'alu-reauth': aluReauth(id); break;
                 case 'alu-top-toggle': aluTopToggle(); break;
                 case 'alu-withdraw': aluWithdraw(id); break;
                 case 'adm-alu-review': admAluReview(id, el.dataset.decision); break;
@@ -6870,7 +6902,7 @@
             return `<span class="${chip} border border-violet-400/40 text-violet-200 bg-violet-500/10">${esc(T('aluCommunity'))}</span> <a href="${esc(explorerAcct(r.owner))}" target="_blank" rel="noopener noreferrer" class="text-[10px] font-mono text-slate-400 hover:text-obsidian-gold">${esc(T('aluBy', { a: short(r.owner, 6, 4) }))}</a>`;
         }
         async function aluLoad() {
-            try { const { res, data } = await backendFetch('/api/alchemy/user/config', { retry: false }); if (res.ok && data.success) alchemy.u.cfg = data; } catch (e) { /* sin cambios */ }
+            try { const { res, data } = await backendFetch('/api/alchemy/user/config', { retry: false }); if (res.ok && data.success) { alchemy.u.cfg = data; if (data.broker) try { localStorage.setItem('aeterna_al_broker', data.broker); } catch (e) {} } } catch (e) { /* sin cambios */ }
             await aluLoadMine();
             renderAlu();
         }
@@ -6943,6 +6975,28 @@
                 if (!direct) { showToast(T('aluAuthWait'), 'info'); if (!(await aluWaitPrize(nft))) throw new FlowError('backend', T('aluAuthSlow')); }
                 alchemy.u.prizeOk = nft;
                 showToast(T('aluStep1Done'), 'success');
+            } catch (e) { reportError(e); }
+            finally { alchemy.u.busy = ''; renderAlu(); }
+        }
+        async function aluReauth(recipeId) {
+            const r = aluMineList().find(x => x.id === recipeId); if (!r || !r.prizeNftId) return;
+            if (alchemy.u.busy || !requireWallet()) return;
+            const nft = String(r.prizeNftId).toUpperCase();
+            alchemy.u.busy = 'reauth:' + recipeId; renderAlu();
+            try {
+                let direct = false;
+                if (walletType === 'joey') {
+                    const { res, data } = await backendFetch('/api/alchemy/user/prize-offer', { method: 'POST', body: { account: connectedAccount, nftokenId: nft, wallet: 'joey' }, retry: false });
+                    if (!res.ok) throw new FlowError('backend', data.error || `HTTP ${res.status}`);
+                    if (data.already) direct = true; else await joeySign(data.txjson, T('aluAuthSign'));
+                } else {
+                    const s = await signWithXaman({ endpoint: '/api/alchemy/user/prize-offer', body: { account: connectedAccount, nftokenId: nft }, description: T('aluAuthSign'), allowDirect: true });
+                    direct = !!(s.direct && s.raw && s.raw.already);
+                }
+                if (!direct) { showToast(T('aluAuthWait'), 'info'); if (!(await aluWaitPrize(nft))) throw new FlowError('backend', T('aluAuthSlow')); }
+                const { res, data } = await backendFetch('/api/alchemy/user/' + encodeURIComponent(recipeId) + '/prize-check', { method: 'POST', body: { account: connectedAccount }, retry: false });
+                if (res.ok && data.ok) showToast(T('aluReauthOk'), 'success'); else showToast((data && data.error) || T('aluReauthNo'), 'warning');
+                await aluLoadMine(); await loadAlchemy();
             } catch (e) { reportError(e); }
             finally { alchemy.u.busy = ''; renderAlu(); }
         }
@@ -7123,7 +7177,8 @@
             const tone = lost || rejected ? 'rose' : live ? 'live' : approved ? 'gold' : 'amber';
             const s1 = 'done', s2 = rejected ? 'fail' : (approved || live || r.review === 'approved') ? 'done' : 'current', s3 = live ? 'done' : approved ? 'current' : 'todo';
             let head, msg, cta = '';
-            if (lost) { head = T('aluLost'); msg = T('aluTopLostMsg'); }
+            if (lost) { head = T('aluLost'); msg = T('aluTopLostMsg');
+                cta = `<button type="button" data-action="alu-reauth" data-id="${esc(r.id)}" ${busy || u.busy === 'reauth:' + r.id ? 'disabled' : ''} class="alu-cta">${u.busy === 'reauth:' + r.id ? '<span class="spinner" style="width:14px;height:14px;border-width:2px"></span>' : '🔒'} ${esc(T('aluReauth'))}</button>`; }
             else if (live) { head = T('aluTopLive'); msg = T('aluLive', { d: new Date(r.end).toLocaleDateString(getCurrentLang(), { dateStyle: 'medium' }) }); }
             else if (approved) {
                 head = T('aluTopApproved'); msg = T('aluTopApprovedMsg', { p: price });

@@ -1191,7 +1191,7 @@ async function verifyWalletProof(account, purpose, proof) {
 
 /* ---------- Salud ---------- */
 app.get('/', (req, res) => res.json({ ok: true, service: 'aeterna-ledger-backend' }));
-const SERVER_VERSION = '2026-12-07-adminfree1';
+const SERVER_VERSION = '2026-12-07-ipfsjson1';
 app.get('/health', (req, res) => res.json({ ok: true, storage: USE_REDIS ? 'redis' : 'file', version: SERVER_VERSION }));
 
 /* ---------- 1. Conectar billetera (SignIn) ---------- */
@@ -2148,6 +2148,35 @@ app.post('/api/admin/stats/config', rateLimit(60), wrap(async (req, res) => {
     if (typeof req.body.showMints === 'boolean') d.showMints = req.body.showMints;
     statsStore.save();
     res.json({ success: true, showMints: d.showMints, mints: d.mints });
+}));
+// Respaldo de metadatos IPFS: si los gateways públicos aún no encuentran un JSON recién subido (p. ej. el premio de Alchemy
+// minteado con Pinata), la web lo pide aquí. Solo JSON de metadatos (máx. 300 KB), con caché en memoria; nunca imágenes ni videos.
+const IPFS_JSON_GATEWAYS = [process.env.PINATA_GATEWAY ? String(process.env.PINATA_GATEWAY).replace(/\/+$/, '') + '/ipfs/' : null,
+    'https://gateway.pinata.cloud/ipfs/', 'https://ipfs.io/ipfs/', 'https://dweb.link/ipfs/'].filter(Boolean);
+const ipfsJsonCache = new Map();
+app.get('/api/ipfs-json', rateLimit(120), wrap(async (req, res) => {
+    const m = String(req.query.uri || '').trim().match(/^(?:ipfs:\/\/)?(?:ipfs\/)?([A-Za-z0-9]{46,100}(?:\/[\w.\-%]{1,120}){0,4})$/);
+    if (!m) throw new HttpError(400, 'URI de IPFS no válida.');
+    const path_ = m[1];
+    const hit = ipfsJsonCache.get(path_);
+    if (hit && Date.now() - hit.t < (hit.doc ? 6 * 3600000 : 60000)) return hit.doc ? res.json({ success: true, doc: hit.doc }) : res.status(404).json({ success: false, error: 'No encontrado.' });
+    let notFound = 0;
+    for (const gw of IPFS_JSON_GATEWAYS) {
+        try {
+            const r = await fetch(gw + path_, { signal: AbortSignal.timeout(10000), headers: { accept: 'application/json' } });
+            if (r.status === 404) { notFound++; continue; }
+            if (!r.ok) continue;
+            if ((+r.headers.get('content-length') || 0) > 300000) break;
+            const text = await r.text(); if (text.length > 300000) break;
+            const doc = JSON.parse(text);
+            if (!doc || typeof doc !== 'object' || Array.isArray(doc)) break;
+            if (ipfsJsonCache.size > 500) ipfsJsonCache.delete(ipfsJsonCache.keys().next().value);
+            ipfsJsonCache.set(path_, { t: Date.now(), doc });
+            return res.json({ success: true, doc });
+        } catch (e) { /* siguiente gateway */ }
+    }
+    ipfsJsonCache.set(path_, { t: Date.now(), doc: null });
+    res.status(notFound >= 2 ? 404 : 502).json({ success: false, error: 'No se pudo leer el archivo en IPFS.' });
 }));
 // Ajustes de cobros (marco de color e insignia verificada)
 app.get('/api/admin/settings', rateLimit(60), wrap(async (req, res) => { adminFromReq(req); res.json({ success: true, ...publicSettings() }); }));

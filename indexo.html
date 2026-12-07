@@ -289,6 +289,20 @@
         .fee-mode b { display: block; font-size: .82rem; font-weight: 600; color: #f1f5f9; }
         .fee-mode small { display: block; font-size: .72rem; color: #94a3b8; margin-top: .15rem; }
         .fee-mode.on { border-color: rgba(212,175,55,.55); background: rgba(212,175,55,.06); }
+        /* Contador de Mint */
+        .mint-ic { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: .75rem; color: #e9c75a;
+            background: radial-gradient(circle at 30% 25%, rgba(212,175,55,.28), rgba(212,175,55,.08) 70%); box-shadow: inset 0 0 0 1px rgba(212,175,55,.3), 0 0 14px -4px rgba(212,175,55,.5); }
+        /* Tarjetas de estadísticas con color */
+        .kpi { position: relative; overflow: hidden; border-radius: .9rem; padding: 1rem 1.1rem 1.05rem; border: 1px solid; display: flex; flex-direction: column; gap: .3rem;
+            background: linear-gradient(150deg, var(--k1), var(--k2) 70%); border-color: var(--kb); box-shadow: 0 12px 30px -20px var(--kg), inset 0 1px 0 rgba(255,255,255,.05); }
+        .kpi::after { content: ""; position: absolute; right: -2.2rem; top: -2.2rem; width: 6.5rem; height: 6.5rem; border-radius: 9999px; background: radial-gradient(circle, var(--kg), transparent 70%); opacity: .55; pointer-events: none; }
+        .kpi-lbl { font: 600 .66rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--kt); }
+        .kpi-val { font-size: 1.75rem; font-weight: 300; line-height: 1.15; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 0 18px var(--kg); }
+        .kpi-sub { font: 500 .7rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: rgba(226,232,240,.78); }
+        .kpi-violet { --k1: rgba(139,92,246,.24); --k2: rgba(76,29,149,.10); --kb: rgba(167,139,250,.38); --kg: rgba(139,92,246,.55); --kt: #c4b5fd; }
+        .kpi-orange { --k1: rgba(249,115,22,.22); --k2: rgba(154,52,18,.10); --kb: rgba(251,146,60,.38); --kg: rgba(249,115,22,.5); --kt: #fdba74; }
+        .kpi-green  { --k1: rgba(16,185,129,.22); --k2: rgba(6,78,59,.10); --kb: rgba(52,211,153,.36); --kg: rgba(16,185,129,.5); --kt: #6ee7b7; }
+        .kpi-blue   { --k1: rgba(59,130,246,.22); --k2: rgba(30,58,138,.10); --kb: rgba(96,165,250,.38); --kg: rgba(59,130,246,.5); --kt: #93c5fd; }
         .al-mystery { width: 4.5rem; height: 4.5rem; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 700; color: #D4AF37; background: radial-gradient(circle at 35% 30%, rgba(212,175,55,.28), rgba(212,175,55,.04) 70%); border: 1px solid rgba(212,175,55,.45); box-shadow: 0 0 28px rgba(212,175,55,.18); animation: alPulse 3.2s ease-in-out infinite; }
         @keyframes alPulse { 0%, 100% { box-shadow: 0 0 18px rgba(212,175,55,.12); transform: scale(1); } 50% { box-shadow: 0 0 34px rgba(212,175,55,.32); transform: scale(1.04); } }
         @media (prefers-reduced-motion: reduce) { .al-mystery { animation: none; } }
@@ -5586,7 +5600,8 @@
             });
             return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="${esc(T('chartHour'))}"><defs><linearGradient id="gHour" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#0d9488"/></linearGradient></defs>${chartFrame(W, H, m, maxV)}${bars}${xl}${hit}</svg>`;
         }
-        function kpiCard(label, value, sub, extra = '') {
+        function kpiCard(label, value, sub, extra = '', tone = '') {
+            if (tone) return `<div class="kpi kpi-${tone} min-w-0"><p class="kpi-lbl truncate">${esc(label)}</p><p class="kpi-val">${esc(value)}</p>${sub ? `<p class="kpi-sub">${esc(sub)}</p>` : ''}${extra}</div>`;
             return `<div class="rounded-xl border border-obsidian-border bg-obsidian-card/80 p-4 space-y-1 min-w-0"><p class="text-[11px] font-mono uppercase tracking-[0.14em] text-slate-400 truncate">${esc(label)}</p><p class="text-2xl font-light text-white">${esc(value)}</p>${sub ? `<p class="text-[11px] font-mono text-slate-400">${esc(sub)}</p>` : ''}${extra}</div>`;
         }
         function renderAdmin() {
@@ -5695,10 +5710,10 @@
                     <button type="button" data-action="st-counter" role="switch" aria-checked="${counterOn}" class="inline-flex items-center gap-2 group"><span class="relative inline-block w-10 h-5 rounded-full transition ${counterOn ? 'bg-emerald-500' : 'bg-obsidian-border'}"><span class="absolute top-0.5 ${counterOn ? 'left-5' : 'left-0.5'} w-4 h-4 rounded-full bg-white transition-all"></span></span><span class="text-xs font-bold ${counterOn ? 'text-emerald-300' : 'text-slate-400'}">${counterOn ? 'ON' : 'OFF'}</span></button>
                     <p class="text-[11px] text-slate-400 leading-snug">${esc(T('stCounterDesc'))}</p></div>`;
             const kpis = `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">`
-                + kpiCard(T('stMints'), fmtN(t.mints || 0), T('stMintsSub', { n: fmtN(d.mintsAllTime || 0) }))
-                + kpiCard(T('stVolume'), fmtXrp(t.volume) + ' XRP', T('stVolumeSub', { n: fmtN(t.buys || 0) }))
-                + kpiCard(T('stRevenue'), fmtXrp(revenue) + ' XRP', T('stRevenueSub2', { f: fmtXrp(t.feesFrame), v: fmtXrp(t.feesVerify), a: fmtXrp(t.feesAlchemy), m: fmtXrp((t.marketFees || 0) + (t.payments || 0)) }))
-                + kpiCard(T('stUsers'), fmtN(d.users || 0), T('stUsersSub', { n: fmtN(knownUsers) }))
+                + kpiCard(T('stMints'), fmtN(t.mints || 0), T('stMintsSub', { n: fmtN(d.mintsAllTime || 0) }), '', 'violet')
+                + kpiCard(T('stVolume'), fmtXrp(t.volume) + ' XRP', T('stVolumeSub', { n: fmtN(t.buys || 0) }), '', 'orange')
+                + kpiCard(T('stRevenue'), fmtXrp(revenue) + ' XRP', T('stRevenueSub2', { f: fmtXrp(t.feesFrame), v: fmtXrp(t.feesVerify), a: fmtXrp(t.feesAlchemy), m: fmtXrp((t.marketFees || 0) + (t.payments || 0)) }), '', 'green')
+                + kpiCard(T('stUsers'), fmtN(d.users || 0), T('stUsersSub', { n: fmtN(knownUsers) }), '', 'blue')
                 + counter + `</div>`;
             // Países
             const th = (k, right) => `<th class="py-2 pr-3 font-normal${right ? ' text-right' : ''}">${esc(T(k))}</th>`;
@@ -5817,7 +5832,7 @@
             }
             const n = mintCounterState.n;
             box.classList.toggle('hidden', n === null);
-            if (n !== null) box.innerHTML = `<div class="inline-flex items-center gap-3 rounded-xl border border-obsidian-gold/30 bg-gradient-to-r from-obsidian-gold/10 to-transparent pl-3 pr-5 py-2.5"><span class="grid place-items-center w-9 h-9 rounded-lg bg-obsidian-gold/15 text-obsidian-gold text-lg" aria-hidden="true">✦</span><span class="flex flex-col leading-tight"><span class="text-xl font-light text-white tabular-nums">${esc(fmtN(n))}</span><span class="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-400">${esc(T('mintCounterLbl'))}</span></span></div>`;
+            if (n !== null) box.innerHTML = `<div class="inline-flex items-center gap-3 rounded-xl border border-obsidian-gold/30 bg-gradient-to-r from-obsidian-gold/10 to-transparent pl-3 pr-5 py-2.5"><span class="mint-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1.8 21 7v10l-9 5.2L3 17V7z" opacity=".4"/><path d="M12 18.6v-7.4"/><path d="M8.6 18.6h6.8" opacity=".7"/><path d="M12 12.2c0-3.7 2.6-6.1 6.4-6.1 0 3.8-2.6 6.1-6.4 6.1z" fill="currentColor" fill-opacity=".3"/><path d="M12 14.4c0-2.9-2.1-4.9-5.3-4.9 0 3 2.1 4.9 5.3 4.9z" fill="currentColor" fill-opacity=".3"/></svg></span><span class="flex flex-col leading-tight"><span class="text-xl font-light text-white tabular-nums">${esc(fmtN(n))}</span><span class="text-[10px] font-mono uppercase tracking-[0.16em] text-slate-400">${esc(T('mintCounterLbl'))}</span></span></div>`;
         }
         function setAdminRange(v) { adminState.days = [7, 30, 90, 365].includes(+v) ? +v : 30; adminState.shown = 25; loadAnalytics(); }
         async function verifyAdminSession() {

@@ -492,7 +492,7 @@
 .al-ing:hover{border-color:rgba(212,175,55,.7)!important;box-shadow:0 0 0 1px rgba(212,175,55,.25),0 10px 28px -14px rgba(212,175,55,.55);transform:translateY(-2px)}
 @media (prefers-reduced-motion:reduce){.al-ing:hover{transform:none}}
 .al-ing-frame{position:relative}
-.al-ing-num{position:absolute;top:.4rem;left:.4rem;z-index:2;min-width:1.55rem;height:1.55rem;padding:0 .35rem;border-radius:999px;display:grid;place-items:center;font:700 .68rem/1 Georgia,'Times New Roman',serif;letter-spacing:.04em;color:#F3D77A;background:rgba(8,11,18,.78);border:1px solid rgba(212,175,55,.55);box-shadow:0 2px 8px rgba(0,0,0,.45);backdrop-filter:blur(4px)}
+.al-ing-num{position:absolute;top:.4rem;left:.4rem;z-index:2;min-width:1.55rem;height:1.55rem;padding:0 .35rem;border-radius:999px;display:grid;place-items:center;font:700 .68rem/1 Georgia,'Times New Roman',serif;letter-spacing:.04em;color:#F3D77A;background:rgba(8,11,18,.88);border:1px solid rgba(212,175,55,.55);box-shadow:0 2px 8px rgba(0,0,0,.45)}
 .al-ing-sub{margin-top:.2rem;font-size:11px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .al-ing-dot{margin:0 .35rem;color:#475569}
 .al-ing-st{display:inline-flex;align-items:center;gap:.45rem;min-width:0;padding-left:3px;font:500 11px/1.2 ui-sans-serif,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -513,6 +513,7 @@
 .al-ing.al-ing-have .al-ing-num{color:#a7f3d0;border-color:rgba(52,211,153,.7)}
 .al-ing-own{position:absolute;top:.4rem;right:.4rem;z-index:2;width:1.55rem;height:1.55rem;border-radius:999px;display:grid;place-items:center;color:#052e1c;background:linear-gradient(135deg,#6ee7b7,#10b981);box-shadow:0 0 0 2px rgba(8,11,18,.75),0 0 12px rgba(16,185,129,.75);animation:alOwnIn .45s cubic-bezier(.2,.9,.3,1.4) both}
 .al-ing-own svg{width:.85rem;height:.85rem}
+.al-ing-own.al-ing-own-still{animation:none}
 .al-ing-have .al-ing-st-have{font-weight:600}
 @keyframes alOwnIn{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){.al-ing-own{animation:none}}
@@ -6981,6 +6982,8 @@
         EXTRA_I18N.zh = Object.assign(EXTRA_I18N.zh || {}, { alIngOf: '材料 {n} / {t}', alForSale: '出售中', alConnectBuy: '连接以购买', alIngDetails: '详情' });
         EXTRA_I18N.ru = Object.assign(EXTRA_I18N.ru || {}, { alIngOf: 'Ингредиент {n} из {t}', alForSale: 'В продаже', alConnectBuy: 'Подключите, чтобы купить', alIngDetails: 'Подробнее' });
         const AL_ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+        const alOwnShown = new Set();
+        function alOwnSeen(id) { if (alOwnShown.has(id)) return true; alOwnShown.add(id); return false; }
         function alIngredientHtml(id, prog, idx, total) {
             const it = alchemy.items.get(id) || { nftokenId: id, title: short(id, 8, 6), metaLoaded: false };
             const used = !!(prog && prog.used.includes(id)), have = !used && !!connectedAccount && (!!(prog && prog.have.includes(id)) || it.owner === connectedAccount);
@@ -7003,7 +7006,7 @@
             const bgUrl = it.img ? resolveMediaUrl(it.img) : '';
             return `<div class="al-ing rounded-xl border ${cls} overflow-hidden flex flex-col" data-al-ing="${esc(id)}">
                 <div class="al-ing-media" data-action="details" data-id="${esc(id)}" title="${esc(it.title)}">
-                    <div class="al-ing-frame">${bgUrl ? `<div class="al-ing-bg" style="background-image:url('${esc(bgUrl)}')" aria-hidden="true"></div>` : ''}${renderCardMedia(it, 'relative w-full h-full object-contain')}${num}${have ? `<span class="al-ing-own" title="${esc(T('alHave'))}" aria-label="${esc(T('alHave'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>` : ''}${price}</div></div>
+                    <div class="al-ing-frame">${bgUrl ? `<div class="al-ing-bg" style="background-image:url('${esc(bgUrl)}')" aria-hidden="true"></div>` : ''}${renderCardMedia(it, 'relative w-full h-full object-contain')}${num}${have ? `<span class="al-ing-own${alOwnSeen(id) ? ' al-ing-own-still' : ''}" title="${esc(T('alHave'))}" aria-label="${esc(T('alHave'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>` : ''}${price}</div></div>
                 <div class="px-2.5 pb-2.5 pt-1 flex flex-col flex-1">
                     <p class="text-[13px] text-white font-medium truncate" title="${esc(it.title)}">${esc(it.title)}</p>
                     <p class="al-ing-sub">${idx != null ? esc(T('alIngOf', { n: idx + 1, t: total })) : ''}</p>
@@ -7260,7 +7263,50 @@
                             <button type="button" data-action="al-reveal-holdings" class="text-sm font-ui font-semibold text-slate-200 border border-obsidian-border hover:border-obsidian-gold/60 hover:text-obsidian-gold rounded-xl px-5 py-3 transition">${esc(T('alRvHoldings'))} →</button>
                         </div></div></div></section>`;
         }
-        function alSetHtml(el, html) { if (!el) return false; const key = html.replace(/ data-t="\d+"/g, ''); if (el._lastHtml === key) return false; el._lastHtml = key; el.innerHTML = html; return true; }   // data-t = marca de tiempo del vigilante de imágenes: no cuenta como cambio
+        const AL_MEDIA_KEEP = new Set(['src', 'data-gw', 'data-t', 'class', 'style']);
+        function alMorphAttrs(a, b) {
+            const media = (a.tagName === 'IMG' || a.tagName === 'VIDEO') && a.getAttribute('data-raw') && a.getAttribute('data-raw') === b.getAttribute('data-raw');
+            for (const at of [...a.attributes]) if (!b.hasAttribute(at.name) && !(media && AL_MEDIA_KEEP.has(at.name))) a.removeAttribute(at.name);
+            for (const at of [...b.attributes]) {
+                if (media && (at.name === 'src' || at.name === 'data-gw' || at.name === 'data-t')) continue;   // la imagen sigue con la puerta que ya cargó
+                if (at.name === 'data-t') continue;
+                if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
+            }
+        }
+        const alSig = n => n.nodeType !== 1 ? '#' + n.nodeType : n.nodeName + '|' + (n.getAttribute('data-al-ing') || n.getAttribute('data-al-recipe') || ((n.tagName === 'IMG' || n.tagName === 'VIDEO') ? (n.getAttribute('data-raw') || '') : n.getAttribute('class')) || '');
+        const alKeyed = n => n.nodeType === 1 && (n.hasAttribute('data-al-ing') || n.hasAttribute('data-al-recipe'));
+        function alMorphNode(x, y) {
+            if (x.nodeType === 3 || x.nodeType === 8) { if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue; return; }
+            alMorphAttrs(x, y);
+            if (x.tagName !== 'VIDEO' || x.innerHTML !== y.innerHTML) alMorphChildren(x, y);
+        }
+        // Emparejado por firma (etiqueta + clave/clase) con dos punteros: soporta inserciones y borrados sin reconstruir lo demás
+        function alMorphChildren(a, b) {
+            const bn = [...b.childNodes];
+            let x = a.firstChild;
+            for (const y of bn) {
+                const sy = alSig(y);
+                if (x && alSig(x) === sy) { const nx = x.nextSibling; alMorphNode(x, y); x = nx; continue; }
+                // ¿Está más adelante (se borraron nodos antes)? Se buscan hasta 3 posiciones
+                let f = x, k = 0; while (f && k < 3 && alSig(f) !== sy) { f = f.nextSibling; k++; }
+                if (f && alSig(f) === sy) { while (x !== f) { const nx = x.nextSibling; a.removeChild(x); x = nx; } const nx = x.nextSibling; alMorphNode(x, y); x = nx; continue; }
+                // Mismo tipo de nodo sin clave distinta: se parchea en el sitio
+                if (x && x.nodeName === y.nodeName && !alKeyed(x) && !alKeyed(y)) { const nx = x.nextSibling; alMorphNode(x, y); x = nx; continue; }
+                a.insertBefore(y, x || null);          // nodo nuevo
+            }
+            while (x) { const nx = x.nextSibling; a.removeChild(x); x = nx; }
+        }
+        function alSetHtml(el, html) {
+            if (!el) return false;
+            const key = html.replace(/ data-t="\d+"/g, '');
+            if (el._lastHtml === key) return false;
+            const first = el._lastHtml === undefined || !el.firstChild;
+            el._lastHtml = key;
+            if (first) { el.innerHTML = html; return true; }
+            const tpl = document.createElement('template'); tpl.innerHTML = html;
+            try { alMorphChildren(el, tpl.content); } catch (e) { el.innerHTML = html; }
+            return true;
+        }   // data-t = marca de tiempo del vigilante de imágenes: no cuenta como cambio
         function renderAlchemy() {
             const box = document.getElementById('al-recipes'); if (!box) return;
             const set = (id, txt) => { const e = document.getElementById(id); if (e) e.textContent = txt; };

@@ -1,0 +1,18 @@
+[METADATA]
+modified = 2026-12-08T21:29:18.179Z
+
+[[ACCOUNTS]]
+address = "rati5nVaoTwSve956LREZB9r2Guq7NgqJe"
+network = "main"
+desc = "Aeterna Ledger"
+
+[[ACCOUNTS]]
+address = "rGqRMMpvGvQcmPMpDZhHk2dokcUV1Tedxd"
+network = "main"
+desc = "Aeterna Ledger Treasury"
+
+[[ISSUERS]]
+address = "rati5nVaoTwSve956LREZB9r2Guq7NgqJe"
+name = "Aeterna Ledger"
+desc = "Open NFT marketplace on the XRP Ledger"
+icon = "https://aeternaledger.com/aeterna-avatar.png"

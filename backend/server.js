@@ -489,6 +489,10 @@ async function ownedNftIds(account, fresh) {
     ownedCache.set(account, { t: Date.now(), ids });
     return ids;
 }
+// ¿El NFT ya está en esta cuenta? (lectura fresca del ledger validado; ante error de red responde "no")
+async function buyerHolds(account, nftId) {
+    try { ownedCache.delete(account); return (await ownedNftIds(account, true)).has(String(nftId).toUpperCase()); } catch (e) { return false; }
+}
 function buildPrizeMetadata(r) {
     const p = r.prize, m = { name: p.name };
     if (p.description) m.description = p.description;
@@ -1191,7 +1195,7 @@ async function verifyWalletProof(account, purpose, proof) {
 
 /* ---------- Salud ---------- */
 app.get('/', (req, res) => res.json({ ok: true, service: 'aeterna-ledger-backend' }));
-const SERVER_VERSION = '2026-12-07-ipfsjson1';
+const SERVER_VERSION = '2026-12-08-buyidem1';
 app.get('/health', (req, res) => res.json({ ok: true, storage: USE_REDIS ? 'redis' : 'file', version: SERVER_VERSION }));
 
 /* ---------- 1. Conectar billetera (SignIn) ---------- */
@@ -1531,6 +1535,10 @@ app.post('/api/broker-settle', rateLimit(30), wrap(async (req, res) => {
             if (!buyIndex) throw new HttpError(400, 'No se encontró la oferta de compra creada.');
             }
             const [buy, sell] = [await getOffer(client, buyIndex), await getOffer(client, sellOffer)];
+            // Idempotente: si la venta ya se ejecutó (reintento, doble envío desde la billetera, respuesta perdida por la red),
+            // y el NFT ya está en la cuenta compradora, se responde como compra correcta en lugar de un error.
+            const nftOf = (buy && buy.NFTokenID) || (sell && sell.NFTokenID) || (HEX64.test(String(req.body.nftokenId || '')) ? String(req.body.nftokenId).toUpperCase() : null);
+            if ((!buy || !sell) && nftOf && await buyerHolds(buyerAccount, nftOf)) return res.json({ success: true, alreadyOwned: true, txHash: null, nftokenId: nftOf });
             if (!buy) throw new HttpError(410, 'La oferta de compra ya no existe (usada, cancelada o caducada).');
             if (!sell) throw new HttpError(410, 'La oferta de venta ya no existe: el NFT se vendió o se retiró. Tu oferta de compra caduca sola en 15 minutos.');
             // b) comprobaciones: mismo NFT, compra en XRP de esta cuenta, venta pública vigente, comisión correcta
@@ -1543,6 +1551,8 @@ app.post('/api/broker-settle', rateLimit(30), wrap(async (req, res) => {
             // c) venta atómica en modo broker
             const out = await submitSigned(client, broker, { TransactionType: 'NFTokenAcceptOffer', Account: broker.classicAddress,
                 NFTokenSellOffer: sellOffer.toUpperCase(), NFTokenBuyOffer: buyIndex, ...(fee > 0n ? { NFTokenBrokerFee: fee.toString() } : {}) });
+            if (out.code !== 'tesSUCCESS' && (out.code === 'tecNO_ENTRY' || out.code === 'tecOBJECT_NOT_FOUND') && await buyerHolds(buyerAccount, buy.NFTokenID))
+                return res.json({ success: true, alreadyOwned: true, txHash: null, nftokenId: buy.NFTokenID });
             if (out.code !== 'tesSUCCESS') {
                 scheduleOfferCleanup(buyIndex, buy.Expiration);
                 if (out.code === 'tecINSUFFICIENT_FUNDS' || out.code === 'tecINSUFFICIENT_RESERVE') {
@@ -1561,6 +1571,7 @@ app.post('/api/broker-settle', rateLimit(30), wrap(async (req, res) => {
             }
             trackTx(out.hash).catch(() => {});
             histCache.delete(String(buy.NFTokenID).toUpperCase());
+            ownedCache.delete(buyerAccount);
             res.json({ success: true, txHash: out.hash, nftokenId: buy.NFTokenID, feeDrops: fee.toString(), forwarded });
         });
     } finally { brokerInflight.delete(txHash); }

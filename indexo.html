@@ -506,6 +506,17 @@
 .al-ing-link{flex-shrink:0;font:600 11px/1 ui-sans-serif,system-ui,sans-serif;color:#D4AF37;padding:.3rem 0;background:none;border:0;cursor:pointer}
 .al-ing-link:hover{color:#f3d77a;text-decoration:underline}
 </style>
+<style>
+.al-ing.al-ing-have{border-color:rgba(52,211,153,.8)!important;background:linear-gradient(180deg,rgba(16,185,129,.12),rgba(16,185,129,.02) 45%,transparent 70%);box-shadow:0 0 0 1px rgba(52,211,153,.3),0 0 24px -8px rgba(52,211,153,.7)}
+.al-ing.al-ing-have:hover{border-color:rgba(110,231,183,.95)!important;box-shadow:0 0 0 1px rgba(52,211,153,.45),0 12px 30px -12px rgba(52,211,153,.75)}
+.al-ing.al-ing-have .al-ing-frame{box-shadow:inset 0 0 0 1px rgba(52,211,153,.35)}
+.al-ing.al-ing-have .al-ing-num{color:#a7f3d0;border-color:rgba(52,211,153,.7)}
+.al-ing-own{position:absolute;top:.4rem;right:.4rem;z-index:2;width:1.55rem;height:1.55rem;border-radius:999px;display:grid;place-items:center;color:#052e1c;background:linear-gradient(135deg,#6ee7b7,#10b981);box-shadow:0 0 0 2px rgba(8,11,18,.75),0 0 12px rgba(16,185,129,.75);animation:alOwnIn .45s cubic-bezier(.2,.9,.3,1.4) both}
+.al-ing-own svg{width:.85rem;height:.85rem}
+.al-ing-have .al-ing-st-have{font-weight:600}
+@keyframes alOwnIn{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.al-ing-own{animation:none}}
+</style>
 </head>
 <body class="min-h-screen flex flex-col justify-between selection:bg-obsidian-gold selection:text-black">
     <!-- TOAST NOTIFICATIONS CONTAINER -->
@@ -2745,9 +2756,35 @@
         }
 
         // COMPRA — NFTokenAcceptOffer sobre la oferta REAL y vigente del ledger
+        EXTRA_I18N.en = Object.assign(EXTRA_I18N.en || {}, { buyInProgress: 'Purchase in progress…' });
+        EXTRA_I18N.es = Object.assign(EXTRA_I18N.es || {}, { buyInProgress: 'Compra en curso…' });
+        EXTRA_I18N.ja = Object.assign(EXTRA_I18N.ja || {}, { buyInProgress: '購入処理中…' });
+        EXTRA_I18N.ko = Object.assign(EXTRA_I18N.ko || {}, { buyInProgress: '구매 진행 중…' });
+        EXTRA_I18N.zh = Object.assign(EXTRA_I18N.zh || {}, { buyInProgress: '购买进行中…' });
+        EXTRA_I18N.ru = Object.assign(EXTRA_I18N.ru || {}, { buyInProgress: 'Покупка выполняется…' });
+        const buyInflight = new Set();
+        // ¿El NFT ya es de la cuenta conectada? Lectura directa del ledger, con unos pocos reintentos (la validación tarda ~4 s)
+        async function ownedNow(id, tries = 5) {
+            for (let i = 0; i < tries; i++) {
+                try { if ((await currentOwner(id)) === connectedAccount) return true; } catch (e) { /* red: se reintenta */ }
+                if (i < tries - 1) await sleep(2500);
+            }
+            return false;
+        }
+        // Marca local inmediata: el NFT pasa a la cuenta conectada y el progreso de Alchemy lo refleja al instante
+        function markBought(id) {
+            const it = nftIndex.get(id);
+            if (it) { it.owner = connectedAccount; it.listing = null; it.myOffers = []; it.offers = []; offerCache.delete(id); placeItem(it); if (alchemy.items.has(id)) alchemy.items.set(id, it); }
+            alchemy.boughtLocal[id] = { ts: Date.now(), acct: connectedAccount };
+            alApplyLocalHave();
+            if (alchemy.recipes.some(r => r.ingredients.includes(id))) renderAlchemy();
+        }
         async function buyNft(id) {
             if (!requireWallet()) return;
             const seed = nftIndex.get(id); if (!seed) return;
+            if (buyInflight.has(id)) { showToast(T('buyInProgress'), 'info'); return; }
+            buyInflight.add(id);
+            let signing = false, title = seed.title;
             try {
                 showToast(T('preparing'), 'info');
                 const it = await refreshNft(id);                           // revalida en el ledger justo antes de firmar
@@ -2755,6 +2792,7 @@
                 if (!l) { showToast(T('offerGone'), 'warning'); return; }
                 if (l.owner === connectedAccount) { showToast(T('ownOffer'), 'warning'); return; }
                 const feeDrops = feeDropsFor(it);
+                title = it.title; signing = true;
                 const description = feeDrops > 0n
                     ? T('scanToBuyFee', { title: it.title, price: l.xrp, fee: dropsToXrp(feeDrops.toString()), total: dropsToXrp((BigInt(l.drops) + feeDrops).toString()) })
                     : T('scanToBuy', { title: it.title, price: l.xrp });
@@ -2767,13 +2805,28 @@
                         rows: [[T('priceLabel'), `${l.xrp} XRP`], ...(feeDrops > 0n ? [[T('feeLabel', { pct: String(feeBpsFor(it) / 100) }), `${dropsToXrp(feeDrops.toString())} XRP`]] : [])]
                     }
                 });
-                const out = await confirmOnLedger(signed, async () => (await currentOwner(id)) === connectedAccount);
+                let out = await confirmOnLedger(signed, async () => (await currentOwner(id)) === connectedAccount);
+                if (!out.ok && (out.pending || /NO_ENTRY|OBJECT_NOT_FOUND/.test(out.code || '')) && await ownedNow(id, 3)) out = { ok: true, code: 'tesSUCCESS' };
                 outcomeToast(out, T('buyOk', { title: it.title }));
+                if (out.ok) markBought(id);
                 await refreshNft(id); refreshBalance();
                 if (out.ok) alchemyAfterTrade(id);
             } catch (e) {
+                // Error después de firmar: puede que la compra SÍ se haya hecho. El ledger decide antes de mostrar un error.
+                const code = e && e.code;
+                if (signing && code !== 'cancelled' && code !== 'rejected') {
+                    showToast(T('waitingLedger'), 'info');
+                    if (await ownedNow(id)) {
+                        console.info('[buy] la billetera/servidor informó un error, pero el NFT ya es tuyo:', e && e.message);
+                        showToast(T('buyOk', { title }), 'success');
+                        markBought(id);
+                        refreshNft(id).catch(() => {}); refreshBalance();
+                        alchemyAfterTrade(id);
+                        return;
+                    }
+                }
                 reportError(e);
-            }
+            } finally { buyInflight.delete(id); }
         }
 
         // CANCELACIÓN — NFTokenCancelOffer con el índice REAL de la oferta (nft_offer_index), nunca el NFTokenID
@@ -3306,7 +3359,7 @@
             const { res, data } = await backendFetch(endpoint, { method: 'POST', body: { ...body, wallet: 'joey', batch: joeyCanBatch() } });
             if (res.ok && data.brokered && data.reuseBuyOffer) {
                 showToast(T('brokerReuse'), 'info');
-                const r = await backendFetch('/api/broker-settle', { method: 'POST', body: { buyerAccount: connectedAccount, sellOffer: data.sellOffer, buyOffer: data.reuseBuyOffer }, retry: false, timeout: 90000 });
+                const r = await backendFetch('/api/broker-settle', { method: 'POST', body: { buyerAccount: connectedAccount, sellOffer: data.sellOffer, buyOffer: data.reuseBuyOffer, nftokenId: body.nftokenId }, retry: false, timeout: 90000 });
                 if (!r.res.ok || !r.data.success) throw new FlowError('backend', r.data.error || `HTTP ${r.res.status}`);
                 return { account: connectedAccount, txHash: r.data.txHash, response: r.data };
             }
@@ -3316,7 +3369,7 @@
             if (!signed.txHash) throw new FlowError('joey', T('brokerNoHash'));
             showToast(T('brokerSettling'), 'info');
             try {
-                const r = await backendFetch('/api/broker-settle', { method: 'POST', body: { buyerAccount: connectedAccount, sellOffer: data.sellOffer, txHash: signed.txHash }, retry: false, timeout: 90000 });
+                const r = await backendFetch('/api/broker-settle', { method: 'POST', body: { buyerAccount: connectedAccount, sellOffer: data.sellOffer, txHash: signed.txHash, nftokenId: body.nftokenId }, retry: false, timeout: 90000 });
                 if (!r.res.ok || !r.data.success) throw new FlowError('backend', r.data.error || `HTTP ${r.res.status}`);
                 return { account: connectedAccount, txHash: r.data.txHash, response: r.data };
             } catch (e) {
@@ -6777,7 +6830,7 @@
 
         // ----- Página -----
         /* ===== ALCHEMY: reúne NFTs concretos y reclama una creación secreta (no se quema nada) ===== */
-        const alchemy = { enabled: false, recipes: [], progress: {}, uris: {}, items: new Map(), loading: false, loadedAt: 0, claiming: false, claimingId: null, result: null, skew: 0, retryMs: 800, lastCdReload: 0, pending: {}, pendingLocal: {}, pastOpen: false };
+        const alchemy = { boughtLocal: {}, progressAcct: null, enabled: false, recipes: [], progress: {}, uris: {}, items: new Map(), loading: false, loadedAt: 0, claiming: false, claimingId: null, result: null, skew: 0, retryMs: 800, lastCdReload: 0, pending: {}, pendingLocal: {}, pastOpen: false };
         const AL_STATUS = { open: 'alStOpen', claimed: 'alStClaimed', upcoming: 'alStUpcoming', ended: 'alStEnded', unavailable: 'alStUnavailable' };
         EXTRA_I18N.en = Object.assign(EXTRA_I18N.en || {}, { heroTag: 'Open NFT Marketplace · XRP Ledger', heroDesc: "Discover Aeterna's official collections — planetary worlds, natural elements, original art and archetypes — and mint, buy or sell your own NFTs in an open marketplace for every creator, anchored on the XRP Ledger.", heroChipColl: 'Official collections', heroChipMarket: 'Open marketplace', heroChipAlchemy: 'Alchemy' });
         EXTRA_I18N.es = Object.assign(EXTRA_I18N.es || {}, { heroTag: 'Marketplace NFT abierto · XRP Ledger', heroDesc: 'Descubre las colecciones oficiales de Aeterna —mundos planetarios, elementos naturales, arte original y arquetipos— y mintea, compra o vende tus propios NFT en un marketplace abierto a todos los creadores, anclado en el XRP Ledger.', heroChipColl: 'Colecciones oficiales', heroChipMarket: 'Marketplace abierto', heroChipAlchemy: 'Alchemy' });
@@ -6802,14 +6855,30 @@
             } catch (e) { /* sin cambios */ }
             updateAlchemyTab();
         }
+        // Un ingrediente recién comprado cuenta como "en tu billetera" ~2 min aunque el servidor aún lea un ledger anterior
+        function alApplyLocalHave() {
+            const now = Date.now();
+            for (const [id, v] of Object.entries(alchemy.boughtLocal)) {
+                const it = nftIndex.get(id);
+                if (now - v.ts > 120000 || v.acct !== connectedAccount || (it && it.owner && it.owner !== connectedAccount)) { delete alchemy.boughtLocal[id]; continue; }
+                for (const r of alchemy.recipes) {
+                    if (!r.ingredients.includes(id)) continue;
+                    const p = alchemy.progress[r.id] || (alchemy.progress[r.id] = { have: [], missing: r.ingredients.slice(), used: [], canClaim: false });
+                    if (!p.have.includes(id)) p.have = p.have.concat(id);
+                    p.missing = (p.missing || []).filter(x => x !== id);
+                    p.canClaim = r.status === 'open' && !p.missing.length && !(p.used || []).length;
+                }
+            }
+        }
         async function refreshAlchemyProgress(fresh) {
-            alchemy.progress = {};
-            if (!connectedAccount) return;
+            if (!connectedAccount) { alchemy.progress = {}; alchemy.progressAcct = null; return; }
             const acct = connectedAccount;
+            if (alchemy.progressAcct !== acct) alchemy.progress = {};
             try {
                 const { res, data } = await backendFetch(`/api/alchemy/progress/${encodeURIComponent(acct)}${fresh ? '?fresh=1' : ''}`, { retry: false });
-                if (acct === connectedAccount && res.ok && data.success) { alchemy.progress = data.progress || {}; Object.assign(alchemy.uris, data.uris || {}); }
-            } catch (e) { /* sin progreso */ }
+                if (acct === connectedAccount && res.ok && data.success) { alchemy.progress = data.progress || {}; alchemy.progressAcct = acct; Object.assign(alchemy.uris, data.uris || {}); }
+            } catch (e) { /* sin progreso: se conserva el anterior */ }
+            alApplyLocalHave();
         }
         async function refreshAlchemyPending() {
             alchemy.pending = {};
@@ -6914,12 +6983,10 @@
         const AL_ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
         function alIngredientHtml(id, prog, idx, total) {
             const it = alchemy.items.get(id) || { nftokenId: id, title: short(id, 8, 6), metaLoaded: false };
-            const used = !!(prog && prog.used.includes(id)), have = !!(prog && prog.have.includes(id));
+            const used = !!(prog && prog.used.includes(id)), have = !used && !!connectedAccount && (!!(prog && prog.have.includes(id)) || it.owner === connectedAccount);
             let cls = 'border-obsidian-border', st = it.listing ? ['sale', T('alForSale')] : ['idle', T('alNotForSale')];
-            if (connectedAccount && prog) {
-                if (used) { st = ['used', T('alUsed')]; cls = 'border-amber-500/40'; }
-                else if (have) { st = ['have', T('alHave')]; cls = 'border-emerald-500/40'; }
-            }
+            if (connectedAccount && used) { st = ['used', T('alUsed')]; cls = 'border-amber-500/40'; }
+            else if (have) { st = ['have', T('alHave')]; cls = 'al-ing-have'; }
             const badge = `<span class="al-ing-st al-ing-st-${st[0]}"><i aria-hidden="true"></i>${esc(st[1])}</span>`;
             const ownIt = !!connectedAccount && it.owner === connectedAccount;
             const listedMine = ownIt && it.myOffers && it.myOffers.length;
@@ -6936,7 +7003,7 @@
             const bgUrl = it.img ? resolveMediaUrl(it.img) : '';
             return `<div class="al-ing rounded-xl border ${cls} overflow-hidden flex flex-col" data-al-ing="${esc(id)}">
                 <div class="al-ing-media" data-action="details" data-id="${esc(id)}" title="${esc(it.title)}">
-                    <div class="al-ing-frame">${bgUrl ? `<div class="al-ing-bg" style="background-image:url('${esc(bgUrl)}')" aria-hidden="true"></div>` : ''}${renderCardMedia(it, 'relative w-full h-full object-contain')}${num}${price}</div></div>
+                    <div class="al-ing-frame">${bgUrl ? `<div class="al-ing-bg" style="background-image:url('${esc(bgUrl)}')" aria-hidden="true"></div>` : ''}${renderCardMedia(it, 'relative w-full h-full object-contain')}${num}${have ? `<span class="al-ing-own" title="${esc(T('alHave'))}" aria-label="${esc(T('alHave'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>` : ''}${price}</div></div>
                 <div class="px-2.5 pb-2.5 pt-1 flex flex-col flex-1">
                     <p class="text-[13px] text-white font-medium truncate" title="${esc(it.title)}">${esc(it.title)}</p>
                     <p class="al-ing-sub">${idx != null ? esc(T('alIngOf', { n: idx + 1, t: total })) : ''}</p>

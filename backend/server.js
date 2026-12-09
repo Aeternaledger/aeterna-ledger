@@ -1195,7 +1195,7 @@ async function verifyWalletProof(account, purpose, proof) {
 
 /* ---------- Salud ---------- */
 app.get('/', (req, res) => res.json({ ok: true, service: 'aeterna-ledger-backend' }));
-const SERVER_VERSION = '2026-12-08-buyidem1';
+const SERVER_VERSION = '2026-12-09-freegw1';
 app.get('/health', (req, res) => res.json({ ok: true, storage: USE_REDIS ? 'redis' : 'file', version: SERVER_VERSION }));
 
 /* ---------- 1. Conectar billetera (SignIn) ---------- */
@@ -1220,12 +1220,7 @@ app.get('/api/balances/:address', wrap(async (req, res) => {
     }
 }));
 
-/* ---------- 3. Pago directo a tesorería (heredado) ---------- */
-app.post('/api/buy-nft', wrap(async (req, res) => {
-    const drops = readDrops(req.body);
-    if (!isAddr(TREASURY_ADDRESS)) throw new HttpError(500, 'TREASURY_ADDRESS no configurada.');
-    res.json(await createPayload({ TransactionType: 'Payment', Destination: TREASURY_ADDRESS, Amount: drops }, 'Aeterna Ledger: payment'));
-}));
+/* (El antiguo /api/buy-nft —pago libre a tesorería sin NFT— se retiró: la web no lo usaba y permitía crear firmas de Xaman arbitrarias.) */
 
 /* ---------- 4. Mint firmado por el usuario (NFTokenMint) ----------
    La web no aloja archivos: el usuario aporta la URI de sus metadatos (ipfs://CID o https). Todo se valida aquí. */
@@ -2160,32 +2155,37 @@ app.post('/api/admin/stats/config', rateLimit(60), wrap(async (req, res) => {
     statsStore.save();
     res.json({ success: true, showMints: d.showMints, mints: d.mints });
 }));
-// Respaldo de metadatos IPFS: si los gateways públicos aún no encuentran un JSON recién subido (p. ej. el premio de Alchemy
-// minteado con Pinata), la web lo pide aquí. Solo JSON de metadatos (máx. 300 KB), con caché en memoria; nunca imágenes ni videos.
-const IPFS_JSON_GATEWAYS = [process.env.PINATA_GATEWAY ? String(process.env.PINATA_GATEWAY).replace(/\/+$/, '') + '/ipfs/' : null,
-    'https://gateway.pinata.cloud/ipfs/', 'https://ipfs.io/ipfs/', 'https://dweb.link/ipfs/'].filter(Boolean);
+// Respaldo de metadatos IPFS: si los gateways del navegador aún no encuentran un JSON recién subido, la web lo pide aquí.
+// Solo JSON de metadatos (máx. 300 KB), con caché en memoria; nunca imágenes ni videos. Usa únicamente gateways públicos
+// GRATUITOS e intercambiables (los mismos de la web): ningún gateway ni API de Pinata. Se consultan en paralelo y gana el primero.
+const IPFS_JSON_GATEWAYS = ['https://ipfs.orbitor.dev/ipfs/', 'https://latam.orbitor.dev/ipfs/', 'https://w3s.link/ipfs/',
+    'https://4everland.io/ipfs/', 'https://ipfs.filebase.io/ipfs/', 'https://ipfs.io/ipfs/', 'https://dweb.link/ipfs/'];
 const ipfsJsonCache = new Map();
+async function ipfsJsonFrom(gw, path_, signal) {
+    const r = await fetch(gw + path_, { signal, headers: { accept: 'application/json' } });
+    if (r.status === 404) { const e = new Error('404'); e.notFound = true; throw e; }
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    if ((+r.headers.get('content-length') || 0) > 300000) throw new Error('too big');
+    const text = await r.text(); if (text.length > 300000) throw new Error('too big');
+    const doc = JSON.parse(text);
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw new Error('not an object');
+    return doc;
+}
 app.get('/api/ipfs-json', rateLimit(120), wrap(async (req, res) => {
     const m = String(req.query.uri || '').trim().match(/^(?:ipfs:\/\/)?(?:ipfs\/)?([A-Za-z0-9]{46,100}(?:\/[\w.\-%]{1,120}){0,4})$/);
     if (!m) throw new HttpError(400, 'URI de IPFS no válida.');
     const path_ = m[1];
     const hit = ipfsJsonCache.get(path_);
     if (hit && Date.now() - hit.t < (hit.doc ? 6 * 3600000 : 60000)) return hit.doc ? res.json({ success: true, doc: hit.doc }) : res.status(404).json({ success: false, error: 'No encontrado.' });
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
     let notFound = 0;
-    for (const gw of IPFS_JSON_GATEWAYS) {
-        try {
-            const r = await fetch(gw + path_, { signal: AbortSignal.timeout(10000), headers: { accept: 'application/json' } });
-            if (r.status === 404) { notFound++; continue; }
-            if (!r.ok) continue;
-            if ((+r.headers.get('content-length') || 0) > 300000) break;
-            const text = await r.text(); if (text.length > 300000) break;
-            const doc = JSON.parse(text);
-            if (!doc || typeof doc !== 'object' || Array.isArray(doc)) break;
-            if (ipfsJsonCache.size > 500) ipfsJsonCache.delete(ipfsJsonCache.keys().next().value);
-            ipfsJsonCache.set(path_, { t: Date.now(), doc });
-            return res.json({ success: true, doc });
-        } catch (e) { /* siguiente gateway */ }
-    }
+    try {
+        const doc = await Promise.any(IPFS_JSON_GATEWAYS.map(gw => ipfsJsonFrom(gw, path_, ctl.signal).catch(e => { if (e.notFound) notFound++; throw e; })));
+        ctl.abort();                                            // corta las consultas que siguen abiertas
+        if (ipfsJsonCache.size > 500) ipfsJsonCache.delete(ipfsJsonCache.keys().next().value);
+        ipfsJsonCache.set(path_, { t: Date.now(), doc });
+        return res.json({ success: true, doc });
+    } catch (e) { /* ningún gateway lo entregó */ } finally { clearTimeout(timer); }
     ipfsJsonCache.set(path_, { t: Date.now(), doc: null });
     res.status(notFound >= 2 ? 404 : 502).json({ success: false, error: 'No se pudo leer el archivo en IPFS.' });
 }));

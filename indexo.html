@@ -6779,14 +6779,29 @@
             box.className = 'rounded-xl border px-3 py-2.5 text-[11px] space-y-2 ' + (kind === 'ok' ? 'border-emerald-500/30 bg-emerald-950/20 text-emerald-200' : kind === 'warn' ? 'border-amber-500/30 bg-amber-950/20 text-amber-200' : kind === 'err' ? 'border-rose-500/30 bg-rose-950/20 text-rose-200' : 'border-obsidian-border bg-obsidian-dark/60 text-slate-300');
             box.innerHTML = html;
         }
+        EXTRA_I18N.en = Object.assign(EXTRA_I18N.en || {}, { mintVerifyNotFound: 'The file does not exist at that path: check the folder CID and the exact file name (e.g. 0003.json, case-sensitive).', mintVerifyBadJson: 'The file exists but is not valid JSON: look for a missing comma, quote or bracket (a JSON validator will show the line).', mintVerifySlow: 'The IPFS gateways did not answer in time. Freshly uploaded files can take a few minutes to propagate: try again shortly.' });
+        EXTRA_I18N.es = Object.assign(EXTRA_I18N.es || {}, { mintVerifyNotFound: 'El archivo no existe en esa ruta: revisa el CID de la carpeta y el nombre exacto del archivo (p. ej. 0003.json, respetando mayúsculas).', mintVerifyBadJson: 'El archivo existe pero no es un JSON válido: busca una coma, comilla o llave que falte (un validador de JSON te mostrará la línea).', mintVerifySlow: 'Los gateways de IPFS no respondieron a tiempo. Los archivos recién subidos pueden tardar unos minutos en propagarse: reintenta en un momento.' });
+        EXTRA_I18N.ja = Object.assign(EXTRA_I18N.ja || {}, { mintVerifyNotFound: 'そのパスにファイルがありません。フォルダの CID と正確なファイル名（例: 0003.json、大文字小文字を区別）を確認してください。', mintVerifyBadJson: 'ファイルはありますが有効な JSON ではありません。カンマ・引用符・括弧の不足を確認してください（JSON バリデーターで行がわかります）。', mintVerifySlow: 'IPFS ゲートウェイが時間内に応答しませんでした。アップロード直後のファイルは反映に数分かかることがあります。少し後で再試行してください。' });
+        EXTRA_I18N.ko = Object.assign(EXTRA_I18N.ko || {}, { mintVerifyNotFound: '해당 경로에 파일이 없습니다. 폴더 CID와 정확한 파일 이름(예: 0003.json, 대소문자 구분)을 확인하세요.', mintVerifyBadJson: '파일은 있지만 올바른 JSON이 아닙니다. 빠진 쉼표, 따옴표, 괄호를 확인하세요(JSON 검사기로 줄을 찾을 수 있습니다).', mintVerifySlow: 'IPFS 게이트웨이가 제때 응답하지 않았습니다. 방금 올린 파일은 전파에 몇 분 걸릴 수 있습니다. 잠시 후 다시 시도하세요.' });
+        EXTRA_I18N.zh = Object.assign(EXTRA_I18N.zh || {}, { mintVerifyNotFound: '该路径下没有此文件：请检查文件夹 CID 和准确的文件名（例如 0003.json，区分大小写）。', mintVerifyBadJson: '文件存在但不是有效的 JSON：请检查是否缺少逗号、引号或括号（JSON 校验工具会指出所在行）。', mintVerifySlow: 'IPFS 网关未及时响应。刚上传的文件可能需要几分钟才能传播：请稍后重试。' });
+        EXTRA_I18N.ru = Object.assign(EXTRA_I18N.ru || {}, { mintVerifyNotFound: 'По этому пути файла нет: проверьте CID папки и точное имя файла (например, 0003.json, с учётом регистра).', mintVerifyBadJson: 'Файл есть, но это не корректный JSON: проверьте пропущенные запятые, кавычки или скобки (валидатор JSON покажет строку).', mintVerifySlow: 'Шлюзы IPFS не ответили вовремя. Только что загруженные файлы могут распространяться несколько минут: попробуйте ещё раз чуть позже.' });
+        async function readMetaForMint(uri) {
+            let doc = await fetchMetadataDoc(uri);
+            if (!doc && canonIpfs(uri).startsWith('ipfs://') && metaFailKind.get(uri) !== 'invalid') { metaBackendTried.delete(uri); doc = await metaViaBackend(uri); }
+            return doc;
+        }
+        function mintVerifyFailMsg(uri) {
+            const k = metaFailKind.get(uri);
+            return k === 'notfound' ? T('mintVerifyNotFound') : k === 'invalid' ? T('mintVerifyBadJson') : T('mintVerifySlow');
+        }
         async function verifyMintUri() {
             const uri = safeNorm(mel('mint-uri').value);
             if (uri === null) return showVerify('err', esc(T('mintUriInvalid')));
             if (!uri) return showVerify('err', esc(T('mintNeedUri')));
             showVerify('info', `<span class="inline-flex items-center gap-2"><span class="spinner" style="width:14px;height:14px;border-width:2px"></span>${esc(T('mintChecking'))}</span>`);
-            const doc = await fetchMetadataDoc(uri);
+            const doc = await readMetaForMint(uri);
             if (safeNorm(mel('mint-uri').value) !== uri) return;   // el usuario cambió el campo mientras tanto
-            if (!doc) return showVerify('err', esc(T('mintVerifyFail')));
+            if (!doc) return showVerify('err', `${esc(T('mintVerifyFail'))}<br><span class="opacity-90">${esc(mintVerifyFailMsg(uri))}</span> <button type="button" data-action="mint-verify" class="underline font-semibold ml-1">${esc(T('historyRetry'))}</button>`);
             mintState.doc = doc; mintState.uriChecked = uri;
             const plain = Object.keys(doc).length === 1 && (doc.image === uri || doc.video === uri);
             if (plain) return showVerify('warn', esc(T('mintVerifyNotJson')));
@@ -8352,8 +8367,11 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
             {   // comprobar que los archivos de metadatos existen (si alguno no se puede leer, pedir confirmación)
                 showToast(T('mintChecking'), 'info');
                 const uniq = [...new Set(v.uris)], bad = [];
-                await pool(uniq, async u => { if (!(await fetchMetadataDoc(u))) bad.push(u); }, 4);
-                if (bad.length && !window.confirm(T('mintBatchUnreadable', { n: bad.length, t: uniq.length, uri: short(bad[0], 18, 10) }))) return;
+                await pool(uniq, async u => { if (!(await readMetaForMint(u))) bad.push(u); }, 4);
+                if (bad.length) {
+                    const lines = bad.map(u => `${v.uris.indexOf(u) + 1}: ${u.split('/').pop()} — ${mintVerifyFailMsg(u)}`).slice(0, 6).join('\n');
+                    if (!window.confirm(T('mintBatchUnreadable', { n: bad.length, t: uniq.length, uri: short(bad[0], 18, 10) }) + '\n\n' + lines)) return;
+                }
             }
             mintState.busy = true; mel('mint-submit').disabled = true;
             const acct = connectedAccount, plan = planBatches(v.uris.length), txs = [];
@@ -8454,7 +8472,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
             if (mintState.videoBad && mel('mint-video') && mel('mint-video').value.trim() && !window.confirm(T('mintVidConfirm'))) return;
             if (!(mintState.doc && mintState.uriChecked === v.uri)) {        // URI sin verificar: comprobar que el archivo existe antes de gastar reserva y comisión
                 showToast(T('mintChecking'), 'info');
-                const probe = await fetchMetadataDoc(v.uri);
+                const probe = await readMetaForMint(v.uri);
                 if (!probe && !window.confirm(T('mintUriUnreadable', { uri: short(v.uri, 18, 10) }))) return;
             }
             mintState.busy = true; mel('mint-submit').disabled = true; mel('mint-submit-label').textContent = T('mintMinting');

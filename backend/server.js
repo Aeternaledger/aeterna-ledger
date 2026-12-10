@@ -18,6 +18,8 @@
      (mint por lotes: /api/batch-info y /api/mint-batch-payload usan XLS-56 BatchV1_1; no requieren variables nuevas)
      PINATA_JWT       → (Alchemy) JWT de Pinata para subir los metadatos del premio al reclamarlo; PINATA_API_URL opcional
      ALCHEMY_ALLOW_FILE_STORAGE → solo pruebas: permite activar Alchemy sin Redis (no usar en producción)
+     SHARE_PUBLIC_BASE → (opcional) dirección pública de los enlaces de compartir, p. ej. https://share.aeternaledger.com
+                         (un subdominio tuyo apuntado a este servicio en Render → Settings → Custom Domains). Sin ella se usa onrender.com
      REGISTRY_FILE    → ruta del registro del Marketplace (por defecto ./data/registry.json; en Render usa un Disk, ej. /var/data/registry.json)
    ===================================================================== */
 require('dotenv').config();
@@ -419,8 +421,9 @@ app.get('/api/transfers/:address', wrap(async (req, res) => {
     res.json({ success: true, transfers: out });
 }));
 
+const SHARE_PUBLIC_BASE = (() => { const v = String(process.env.SHARE_PUBLIC_BASE || '').trim().replace(/\/+$/, ''); return /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}$/i.test(v) ? v : null; })();
 app.get('/api/fee-info', (req, res) => {
-    res.json({ success: true, bps: FEE_BPS, storeBps: FEE_STORE_BPS, joeyApplies: FEE_JOEY, treasury: TREASURY_ADDRESS || null, storeAddresses: STORE_ADDRESSES });
+    res.json({ success: true, bps: FEE_BPS, storeBps: FEE_STORE_BPS, joeyApplies: FEE_JOEY, treasury: TREASURY_ADDRESS || null, storeAddresses: STORE_ADDRESSES, shareBase: SHARE_PUBLIC_BASE });
 });
 app.get('/api/wallet-info/:address', wrap(async (req, res) => {
     if (!isAddr(req.params.address)) throw new HttpError(400, 'Dirección inválida.');
@@ -1195,7 +1198,7 @@ async function verifyWalletProof(account, purpose, proof) {
 
 /* ---------- Salud ---------- */
 app.get('/', (req, res) => res.json({ ok: true, service: 'aeterna-ledger-backend' }));
-const SERVER_VERSION = '2026-12-09-freegw1';
+const SERVER_VERSION = '2026-12-10-share1';
 app.get('/health', (req, res) => res.json({ ok: true, storage: USE_REDIS ? 'redis' : 'file', version: SERVER_VERSION }));
 
 /* ---------- 1. Conectar billetera (SignIn) ---------- */
@@ -2437,7 +2440,7 @@ app.get('/api/nft-history/:id', rateLimit(60), wrap(async (req, res) => {
    /s/n/<NFTokenID> · /s/c/<colección> · /s/r/<receta>: devuelven una página mínima con la imagen, el título y la descripción
    que X, WhatsApp, Telegram, Facebook… muestran al pegar el enlace, y redirigen a la persona a la web (#nft= / #collection= / #recipe=).
    Nunca se aceptan textos ni imágenes desde el enlace: todo sale del ledger o del registro del servidor (sin vistas previas falsas). */
-const SHARE_SITE_URL = process.env.SHARE_SITE_URL || 'https://aeternaledger.com/indexo.html';
+const SHARE_SITE_URL = process.env.SHARE_SITE_URL || 'https://aeternaledger.com/';
 const SHARE_ASSETS = (process.env.SHARE_ASSETS_URL || 'https://aeternaledger.com').replace(/\/+$/, '');
 const SHARE_GATEWAYS = (process.env.SHARE_IPFS_GATEWAYS || 'https://ipfs.orbitor.dev/ipfs/,https://w3s.link/ipfs/').split(',').map(x => x.trim()).filter(Boolean);
 const shareCache = new Map();

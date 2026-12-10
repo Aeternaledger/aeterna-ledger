@@ -705,6 +705,10 @@ header.hdr-tight #brand-chip{font-size:8.5px}
         .mint-pv-links a:hover { color: #BFDBFE; }
         .mint-pv-vidfail { font: 400 11px/1.45 ui-sans-serif, system-ui, 'Segoe UI', sans-serif; color: #FCD34D; }
     </style>
+<style>
+        .mk-official { flex: 0 0 auto; font: 700 9.5px/1 ui-sans-serif, system-ui, 'Segoe UI', sans-serif; letter-spacing: .06em; text-transform: uppercase;
+            color: #0B0F17; background: linear-gradient(180deg, #E9C85E, #C9A12E); padding: .22rem .42rem; border-radius: .3rem; }
+    </style>
     <!-- MAIN CONTAINER -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-8 sm:pt-7 sm:pb-10 w-full flex-grow">
         <!-- VISTA 1: STORE -->
@@ -2789,7 +2793,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                     if (it.listing) { s.items.push(it); scheduleRender(); await loadMetadata(it); }
                 }, CONFIG.CONCURRENCY, () => { s.progress++; scheduleRender(); });
             } catch (e) { console.warn('[store]', e); s.error = 'rpc'; }
-            finally { s.loading = false; s.loadedAt = Date.now(); renderStore(); }
+            finally { s.loading = false; s.loadedAt = Date.now(); renderStore(); if (currentTab === 'market') renderMarketplace(); }
         }
         async function loadMarket(force = false) {
             const s = state.market;
@@ -2869,7 +2873,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
         }
         function refreshSection(target) {
             if (target === 'store') loadStore(true);
-            else if (target === 'market') loadMarket(true);
+            else if (target === 'market') { loadMarket(true); loadStore(true); }
             else loadHoldings(true);
         }
 
@@ -3831,7 +3835,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
         function updateCollectionOptions(sec) {
             const sel = document.getElementById('coll-' + sec); if (!sel) return;
             const map = new Map();
-            for (const n of state[sec].items) {
+            for (const n of sectionItems(sec)) {
                 if (!n.listing) continue;
                 const ci = collInfo(n); if (!ci) continue;
                 const e = map.get(ci.key) || { ...ci, count: 0 };
@@ -4957,7 +4961,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
             else if (mine) action = `<span class="text-[10px] text-obsidian-gold font-mono py-1.5 px-2 bg-obsidian-gold/10 rounded border border-obsidian-gold/30">${esc(T('yourAsset'))}</span>`;
             else action = `<button data-action="buy" data-id="${id}" class="btn-buy px-3 py-1.5 rounded-lg text-[11px]">${esc(t.buyBtn)}</button>`;
             const sub = mode === 'market'
-                ? `<p class="text-[11px] text-slate-400 font-mono truncate">${esc(T('seller'))}: ${esc(short(nft.owner, 8, 4))}</p>`
+                ? `<p class="text-[11px] text-slate-400 font-mono truncate flex items-center gap-1.5">${isOfficialIssuer(nft.owner) ? `<span class="mk-official">${esc(T('collOfficial'))}</span>` : ''}<span class="truncate">${esc(T('seller'))}: ${esc(short(nft.owner, 8, 4))}</span></p>`
                 : `<p class="text-[11px] text-slate-400 line-clamp-2">${esc(nft.desc)}</p>`;
             const div = document.createElement('div');
             div.className = 'nft-card bg-obsidian-card border border-obsidian-border rounded-xl overflow-hidden p-4 space-y-3 hover:border-obsidian-gold/60 transition duration-300 group flex flex-col justify-between';
@@ -4970,6 +4974,12 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                 </div>`;
             return div;
         }
+        /* Lista de la sección: el Marketplace suma los NFTs oficiales a la venta en el Store (el Store sigue siendo solo oficial). */
+        function sectionItems(sec) {
+            if (sec !== 'market') return state[sec].items;
+            const seen = new Set(state.market.items.map(n => n.nftokenId));
+            return state.market.items.concat(state.store.items.filter(n => n.listing && !seen.has(n.nftokenId)));
+        }
         function renderListSection(sec, gridId, filter, sortId, emptyMsgKey) {
             const container = document.getElementById(gridId);
             if (!container) return;
@@ -4977,13 +4987,14 @@ header.hdr-tight #brand-chip{font-size:8.5px}
             const s = state[sec];
             updateCollectionOptions(sec);
             const br = browse[sec], terms = queryTerms(br.q);
-            let items = s.items.filter(n => n.listing && (filter === 'ALL' || n.category === filter) && (br.coll === 'ALL' || (collInfo(n) || {}).key === br.coll) && matchesTerms(n, terms));
+            const pool = sectionItems(sec);
+            let items = pool.filter(n => n.listing && (filter === 'ALL' || n.category === filter) && (br.coll === 'ALL' || (collInfo(n) || {}).key === br.coll) && matchesTerms(n, terms));
             updateClearButton(sec);
             sortItems(items, document.getElementById(sortId).value);
             container.innerHTML = '';
             if (!items.length) {
                 if (s.loading) container.innerHTML = `<div class="col-span-full flex justify-center py-12"><div class="spinner"></div></div>`;
-                else container.innerHTML = emptyBox(s.error === 'config' ? T('configMissing') : s.error === 'rpc' ? T('rpcDown') : (s.items.some(n => n.listing) ? T('noResults') : T(emptyMsgKey)));
+                else container.innerHTML = emptyBox(s.error === 'config' ? T('configMissing') : s.error === 'rpc' ? T('rpcDown') : (pool.some(n => n.listing) ? T('noResults') : T(emptyMsgKey)));
                 renderPager(sec, 0);
                 return;
             }
@@ -5433,7 +5444,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
             if (tab !== 'collection' && /^#collection=/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
             if (tab === 'alchemy') renderAlAdminShortcut();
             if (tab === 'store') loadStore();
-            else if (tab === 'market') loadMarket();
+            else if (tab === 'market') { loadMarket(); loadStore(); }
             else if (tab === 'mynfts') loadHoldings();
             else if (tab === 'admin') loadAnalytics();
             else if (tab === 'mint') renderMintPage();

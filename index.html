@@ -697,6 +697,14 @@ header.hdr-tight #brand-chip{font-size:8.5px}
         #search-store:focus, #search-market:focus, #coll-search:focus { border-color: #D4AF37; background-color: #131E31;
             box-shadow: 0 0 0 3px rgba(212, 175, 55, .18), inset 0 1px 2px rgba(0, 0, 0, .35); }
     </style>
+<style>
+        .mint-pv-frame > img.mint-pv-media, .mint-pv-frame > video.mint-pv-media { grid-area: 1 / 1; }
+        .mint-pv-frame > .mint-pv-video { position: relative; z-index: 1; background: transparent; }
+        .mint-pv-links { display: flex; flex-wrap: wrap; gap: .4rem .9rem; font: 500 11px/1.3 ui-sans-serif, system-ui, 'Segoe UI', sans-serif; }
+        .mint-pv-links a { color: #93C5FD; text-decoration: underline; text-underline-offset: 2px; }
+        .mint-pv-links a:hover { color: #BFDBFE; }
+        .mint-pv-vidfail { font: 400 11px/1.45 ui-sans-serif, system-ui, 'Segoe UI', sans-serif; color: #FCD34D; }
+    </style>
     <!-- MAIN CONTAINER -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-8 sm:pt-7 sm:pb-10 w-full flex-grow">
         <!-- VISTA 1: STORE -->
@@ -1820,7 +1828,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
             WALLETCONNECT_SDK: 'https://cdn.jsdelivr.net/npm/@walletconnect/sign-client@2.23.10/dist/index.umd.js',
             QR_LIB: 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',
             // Orbitor (ChainSafe) es un gateway público y gratuito de IPFS. El gateway de Pinata queda solo como último recurso.
-            IPFS_GATEWAYS: ['https://ipfs.orbitor.dev/ipfs/', 'https://latam.orbitor.dev/ipfs/', 'https://w3s.link/ipfs/', 'https://4everland.io/ipfs/', 'https://ipfs.filebase.io/ipfs/']
+            IPFS_GATEWAYS: ['https://ipfs.orbitor.dev/ipfs/', 'https://latam.orbitor.dev/ipfs/', 'https://eu.orbitor.dev/ipfs/', 'https://apac.orbitor.dev/ipfs/', 'https://w3s.link/ipfs/', 'https://4everland.io/ipfs/', 'https://ipfs.filebase.io/ipfs/', 'https://dget.top/ipfs/', 'https://ipfs.storry.tv/ipfs/', 'https://ipfs.cyou/ipfs/', 'https://ipfs.io/ipfs/', 'https://dweb.link/ipfs/']
         };
         const NETWORKS = {
             mainnet: { rpc: ['https://xrplcluster.com', 'https://s1.ripple.com:51234', 'https://s2.ripple.com:51234'], explorer: 'https://livenet.xrpl.org' },
@@ -3672,6 +3680,13 @@ header.hdr-tight #brand-chip{font-size:8.5px}
             if (!raw) return;
             const next = (+el.dataset.gw || 0) + 1;
             if (advanceGateway(el)) return;
+            if (el.dataset.pv) {
+                const card = el.closest('.mint-pv-card'), fr = el.parentElement;
+                el.remove();
+                if (fr && !fr.querySelector('img.mint-pv-media')) fr.insertAdjacentHTML('afterbegin', `<div class="mint-pv-nomedia">${esc(T('mintPvMediaFail'))}</div>`);
+                if (card && !card.querySelector('.mint-pv-vidfail')) { const n = document.createElement('p'); n.className = 'mint-pv-vidfail'; n.textContent = T('mintPvVidFail'); const body = card.querySelector('.mint-pv-links'); body ? body.before(n) : card.appendChild(n); }
+                return;
+            }
             if (el.dataset.mint) {
                 const ph2 = document.createElement('div');
                 ph2.className = 'w-full h-full bg-slate-900 flex flex-col items-center justify-center gap-2 p-4 text-center';
@@ -8634,7 +8649,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
             const url = resolveMediaUrl(raw, 0); if (!url) return '';
             const fb = `data-raw="${esc(raw)}" data-g="0" onerror="pvMediaFail(this)"`;
             return kind === 'video'
-                ? `<video class="mint-pv-media" src="${esc(url)}" ${fb} autoplay muted loop playsinline preload="metadata"></video>`
+                ? `<video class="mint-pv-media mint-pv-video" src="${esc(url)}" data-raw="${esc(raw)}" data-gw="0" data-pv="1" autoplay muted loop playsinline preload="auto"></video>`
                 : `<img class="mint-pv-media" src="${esc(url)}" ${fb} alt="" loading="lazy" decoding="async">`;
         }
         function pvMediaFail(el) {                       // siguiente gateway gratuito; al final, aviso visible
@@ -8654,7 +8669,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
             if (!d.name) warn.push(T('mintPvWarnNoName'));
             if (!img) warn.push(T('mintPvWarnNoImg'));
             return `<article class="mint-pv-card">
-                <div class="mint-pv-frame">${vid ? pvMedia(vid, 'video') : img ? pvMedia(img, 'image') : `<div class="mint-pv-nomedia">${esc(T('mintPvWarnNoImg'))}</div>`}
+                <div class="mint-pv-frame">${img ? pvMedia(img, 'image') : ''}${vid ? pvMedia(vid, 'video') : ''}${!img && !vid ? `<div class="mint-pv-nomedia">${esc(T('mintPvWarnNoImg'))}</div>` : ''}
                     <span class="mint-pv-idx">${i + 1}</span>${vid ? '<span class="mint-pv-vid" aria-hidden="true">▶</span>' : ''}${entry.copies > 1 ? `<span class="mint-pv-copies">${esc(T('mintPvCopies', { n: entry.copies }))}</span>` : ''}</div>
                 <div class="p-3.5 flex flex-col gap-2.5 flex-1">
                     <div class="min-w-0"><h4 class="text-[14px] font-semibold text-white leading-snug line-clamp-2" title="${esc(d.name || '')}">${esc(d.name || '—')}</h4>
@@ -8662,6 +8677,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
                     ${d.description ? `<p class="text-[12px] text-slate-300 leading-relaxed line-clamp-3" title="${esc(d.description)}">${esc(d.description)}</p>` : ''}
                     ${attrs.length ? `<div class="mint-pv-attrs">${attrs.slice(0, 24).map(a => `<div class="mint-pv-attr${/credit/i.test(a.trait_type || a.name) ? ' mint-pv-attr-wide' : ''}"><span>${esc(a.trait_type || a.name)}</span><b title="${esc(String(a.value))}">${esc(String(a.value))}</b></div>`).join('')}</div>` : `<p class="text-[11px] text-slate-500">${esc(T('mintPvNoAttrs'))}</p>`}
                     ${warn.length ? `<p class="text-[11px] text-amber-300">⚠ ${esc(warn.join(' · '))}</p>` : ''}
+                    ${img || vid ? `<p class="mint-pv-links">${img ? `<a href="${esc(resolveMediaUrl(img, 0))}" target="_blank" rel="noopener">${esc(T('mintPvOpenImg'))} ↗</a>` : ''}${vid ? `<a href="${esc(resolveMediaUrl(vid, 0))}" target="_blank" rel="noopener">${esc(T('mintPvOpenVid'))} ↗</a>` : ''}</p>` : ''}
                     <details class="mint-pv-json mt-auto"><summary>${esc(T('mintPvJson'))}</summary><pre>${esc(JSON.stringify(d, null, 2))}</pre></details>
                 </div></article>`;
         }
@@ -8814,6 +8830,20 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
         window.mintCollWarnSync = mintCollWarnSync;
         document.addEventListener('input', e => { if (e.target && e.target.id === 'mint-collection-name') mintCollWarnSync(); });
         document.addEventListener('change', e => { if (e.target && e.target.id === 'mint-collection-name') mintCollWarnSync(); });
+    })();
+    </script>
+
+    <script>
+    (function () {
+        const L = {
+            en: { mintPvOpenImg: 'Open image', mintPvOpenVid: 'Open video', mintPvVidFail: '⚠ The video did not load from any free IPFS gateway yet (the image is shown instead). New uploads can take a while to spread; open the links to test them.' },
+            es: { mintPvOpenImg: 'Abrir imagen', mintPvOpenVid: 'Abrir video', mintPvVidFail: '⚠ El video aún no carga desde ningún gateway IPFS gratuito (se muestra la imagen). Los archivos recién subidos pueden tardar en propagarse; abre los enlaces para probarlos.' },
+            ja: { mintPvOpenImg: '画像を開く', mintPvOpenVid: '動画を開く', mintPvVidFail: '⚠ 動画はまだどの無料 IPFS ゲートウェイからも読み込めません（代わりに画像を表示しています）。アップロード直後は反映に時間がかかることがあります。リンクを開いて確認してください。' },
+            ko: { mintPvOpenImg: '이미지 열기', mintPvOpenVid: '동영상 열기', mintPvVidFail: '⚠ 동영상을 아직 어떤 무료 IPFS 게이트웨이에서도 불러오지 못했습니다(대신 이미지를 표시합니다). 새로 업로드한 파일은 전파되는 데 시간이 걸릴 수 있습니다. 링크를 열어 확인하세요.' },
+            zh: { mintPvOpenImg: '打开图片', mintPvOpenVid: '打开视频', mintPvVidFail: '⚠ 视频尚未能从任何免费 IPFS 网关加载（暂时显示图片）。新上传的文件可能需要一段时间才能传播，请打开链接进行测试。' },
+            ru: { mintPvOpenImg: 'Открыть изображение', mintPvOpenVid: 'Открыть видео', mintPvVidFail: '⚠ Видео пока не загружается ни через один бесплатный IPFS-шлюз (вместо него показано изображение). Новые файлы могут распространяться не сразу — откройте ссылки, чтобы проверить их.' }
+        };
+        for (const k of Object.keys(L)) EXTRA_I18N[k] = Object.assign(EXTRA_I18N[k] || {}, L[k]);
     })();
     </script>
 </body>

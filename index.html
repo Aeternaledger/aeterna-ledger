@@ -611,7 +611,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                     <button onclick="switchTab('store')" id="tab-store" class="nav-btn nav-active"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h8.8a1 1 0 0 0 1-.8L20 8H6.2"/><circle cx="9.5" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg><span class="nav-lbl">Store</span></button>
                     <button onclick="switchTab('market')" id="tab-market" class="nav-btn"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9l1.5-5h13L20 9"/><path d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg><span class="nav-lbl">Marketplace</span></button>
                     <button onclick="switchTab('mint')" id="tab-mint" class="nav-btn"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M9 3l-2 6 5 12 5-12-2-6"/></svg><span class="nav-lbl">Mint</span></button>
-                    <button onclick="switchTab('mynfts')" id="tab-mynfts" class="hidden nav-btn"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7a3 3 0 0 1 3-3h11v3"/><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="16.5" cy="13.5" r="1.3" fill="currentColor"/></svg><span class="nav-lbl">Holdings</span></button>
+                    <button onclick="switchTab('mynfts')" id="tab-mynfts" class="hidden nav-btn"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7a3 3 0 0 1 3-3h11v3"/><rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="16.5" cy="13.5" r="1.3" fill="currentColor"/></svg><span class="nav-lbl">Holdings</span><span id="of-badge" class="of-badge hidden" aria-live="polite"></span></button>
                     <button onclick="switchTab('alchemy')" id="tab-alchemy" class="hidden nav-btn"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2.2h12.4a1.5 1.5 0 0 0 1.3-2.2L14 9V3"/><path d="M7.5 15h9"/></svg><span class="nav-lbl">Alchemy</span></button>
                     <button onclick="switchTab('admin')" id="tab-admin" class="hidden nav-btn"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span class="nav-lbl">Admin</span></button>
                 </nav>
@@ -746,6 +746,79 @@ header.hdr-tight #brand-chip{font-size:8.5px}
             #details-modal #media-tab-bar { top: calc(.75rem + env(safe-area-inset-top, 0px)); }
         }
     </style>
+<style>
+        .of-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px; border-radius: 999px;
+            background: #D4AF37; color: #0B0F17; font: 700 10px/1 ui-sans-serif, system-ui, 'Segoe UI', sans-serif; vertical-align: middle; }
+        .of-badge.hidden { display: none; }
+        #offer-modal { z-index: 60; }
+        .of-card { width: 100%; max-width: 30rem; max-height: 92vh; overflow-y: auto; border-radius: 1.1rem; background: #0F1625; border: 1px solid rgba(212, 175, 55, .35);
+            box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .8); color: #E2E8F0; }
+        .of-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.25rem 1.35rem .9rem; border-bottom: 1px solid #1E293B; }
+        .of-head h3 { font-size: 1.05rem; font-weight: 600; color: #fff; }
+        .of-x { width: 2.1rem; height: 2.1rem; flex: 0 0 auto; border-radius: 999px; display: grid; place-items: center; color: #CBD5E1; border: 1px solid #273244; background: transparent; cursor: pointer; }
+        .of-x:hover { color: #0B0F17; background: #D4AF37; border-color: #D4AF37; }
+        .of-body { padding: 1.1rem 1.35rem 1.35rem; display: grid; gap: 1rem; }
+        .of-nft { display: flex; gap: .85rem; align-items: center; padding: .7rem; border-radius: .9rem; background: #0B111D; border: 1px solid #1E293B; }
+        .of-thumb { width: 3.6rem; height: 3.6rem; flex: 0 0 3.6rem; border-radius: .6rem; overflow: hidden; background: #000; display: grid; place-items: center; }
+        .of-thumb img, .of-thumb video { width: 100%; height: 100%; object-fit: cover; }
+        .of-nft-t { font-weight: 600; color: #fff; font-size: .92rem; line-height: 1.25; }
+        .of-nft-s { font-size: .72rem; color: #94A3B8; margin-top: .2rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+        .of-lbl { display: block; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: #A3B1C6; margin-bottom: .45rem; }
+        .of-in { position: relative; }
+        .of-in input { width: 100%; background: #111A2B; border: 1px solid rgba(212, 175, 55, .35); border-radius: .75rem; color: #F8FAFC; font-size: 1.35rem; font-weight: 600;
+            padding: .75rem 4.2rem .75rem 1rem; outline: none; font-variant-numeric: tabular-nums; }
+        .of-in input:focus { border-color: #D4AF37; box-shadow: 0 0 0 3px rgba(212, 175, 55, .18); }
+        .of-in span { position: absolute; right: 1rem; top: 50%; transform: translateY(-50%); color: #D4AF37; font-weight: 600; font-size: .9rem; }
+        .of-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .55rem; }
+        .of-chip { font-size: .72rem; padding: .32rem .7rem; border-radius: 999px; border: 1px solid #273244; color: #CBD5E1; background: #0B111D; cursor: pointer; }
+        .of-chip:hover { border-color: #D4AF37; color: #F3D878; }
+        .seg-btn.no-ic::before { display: none; }
+        .of-days .seg-btn { padding: .55rem .85rem; font-size: .78rem; }
+        .of-sum { border-radius: .85rem; border: 1px solid #1E293B; background: #0B111D; padding: .8rem .95rem; display: grid; gap: .45rem; font-size: .82rem; }
+        .of-sum div { display: flex; justify-content: space-between; gap: 1rem; color: #A3B1C6; }
+        .of-sum b { color: #E2E8F0; font-weight: 500; font-variant-numeric: tabular-nums; }
+        .of-sum .of-tot { border-top: 1px solid #1E293B; padding-top: .5rem; margin-top: .1rem; color: #F3D878; }
+        .of-sum .of-tot b { color: #F3D878; font-weight: 700; font-size: .98rem; }
+        .of-note { font-size: .74rem; line-height: 1.55; color: #94A3B8; }
+        .of-err { font-size: .76rem; color: #FCA5A5; min-height: 1em; }
+        .of-actions { display: flex; gap: .6rem; justify-content: flex-end; }
+        .of-btn { padding: .72rem 1.15rem; border-radius: .75rem; font-size: .82rem; font-weight: 600; cursor: pointer; transition: background-color .2s, border-color .2s, color .2s, transform .15s; }
+        .of-btn:active { transform: scale(.97); }
+        .of-btn-gold { background: linear-gradient(180deg, #E9C85E, #C9A12E); color: #0B0F17; border: 1px solid #E9C85E; }
+        .of-btn-gold:hover { filter: brightness(1.06); }
+        .of-btn-gold[disabled] { opacity: .55; cursor: not-allowed; }
+        .of-btn-ghost { background: transparent; color: #CBD5E1; border: 1px solid #273244; }
+        .of-btn-ghost:hover { border-color: #64748B; color: #fff; }
+        .of-btn-sm { padding: .5rem .85rem; font-size: .76rem; border-radius: .6rem; }
+        .of-make { width: 100%; display: flex; align-items: center; justify-content: center; gap: .5rem; padding: .8rem; border-radius: .75rem; font-size: .76rem; font-weight: 700;
+            letter-spacing: .04em; color: #F3D878; background: rgba(212, 175, 55, .08); border: 1px solid rgba(212, 175, 55, .45); cursor: pointer; transition: background-color .2s; }
+        .of-make:hover { background: rgba(212, 175, 55, .16); }
+        .of-make svg { width: 16px; height: 16px; }
+        .of-info { border-radius: .75rem; border: 1px solid rgba(212, 175, 55, .3); background: rgba(212, 175, 55, .06); padding: .65rem .8rem; font-size: .74rem; color: #E7D9A8;
+            display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+        .of-info button { flex: 0 0 auto; }
+        /* Panel en Holdings */
+        .of-panel { border-radius: 1rem; border: 1px solid rgba(212, 175, 55, .28); background: linear-gradient(180deg, #0F1625, #0B0F17); padding: 1.1rem 1.15rem 1.15rem; }
+        .of-panel-h { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; margin-bottom: .9rem; }
+        .of-panel-h h3 { font-size: 1rem; font-weight: 600; color: #fff; display: flex; align-items: center; gap: .5rem; }
+        .of-panel-h h3 svg { width: 18px; height: 18px; color: #D4AF37; }
+        .of-list { display: grid; gap: .6rem; }
+        .of-row { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr) auto; gap: .85rem; align-items: center; padding: .65rem; border-radius: .85rem; background: #0B111D; border: 1px solid #1E293B; }
+        .of-row .of-thumb { width: 3.4rem; height: 3.4rem; cursor: pointer; }
+        .of-row-t { font-weight: 600; color: #fff; font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+        .of-row-s { font-size: .7rem; color: #94A3B8; margin-top: .15rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+        .of-row-p { font-size: .95rem; font-weight: 700; color: #F3D878; font-variant-numeric: tabular-nums; margin-top: .25rem; }
+        .of-row-a { display: flex; gap: .45rem; justify-content: flex-end; }
+        .of-empty { text-align: center; padding: 1.3rem .5rem; font-size: .8rem; color: #94A3B8; border: 1px dashed #273244; border-radius: .85rem; }
+        @media (max-width: 560px) {
+            .of-row { grid-template-columns: 3rem minmax(0, 1fr); }
+            .of-row .of-thumb { width: 3rem; height: 3rem; }
+            .of-row-a { grid-column: 1 / -1; }
+            .of-row-a .of-btn { flex: 1; }
+            #offer-modal { padding: 0; align-items: flex-end; }
+            .of-card { max-width: none; border-radius: 1.1rem 1.1rem 0 0; max-height: 94vh; padding-bottom: env(safe-area-inset-bottom, 0px); }
+        }
+    </style>
     <!-- MAIN CONTAINER -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-8 sm:pt-7 sm:pb-10 w-full flex-grow">
         <!-- VISTA 1: STORE -->
@@ -862,6 +935,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                 <h2 id="t-holdings-title" class="text-xl sm:text-2xl font-light text-white tracking-tight">Personal Digital Holdings</h2>
                 <p id="t-holdings-desc" class="text-slate-400 text-xs mt-1">Digital NFT assets on the XRP Ledger linked to your connected wallet.</p>
             </div>
+            <div id="offers-box" class="hidden"></div>
             <div id="my-colls"></div>
             <div id="incoming-box" class="hidden"></div>
             <div class="flex items-center justify-between text-[11px] font-mono text-slate-400 -mb-2"><span id="status-holdings-text"></span><button data-action="refresh" data-target="holdings" class="underline hover:text-white">↻ Refresh</button></div>
@@ -1246,6 +1320,9 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                 <div class="flex gap-2"><button type="button" data-action="mint-preview-close" class="px-4 py-2.5 rounded-xl border border-obsidian-border text-slate-200 text-xs font-semibold hover:border-slate-400 transition" data-pv="close"></button><button type="button" data-action="mint-preview-mint" class="btn-buy px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wide" data-pv="mint"></button></div>
             </div>
         </div>
+    </div>
+    <div id="offer-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="of-title">
+        <div class="of-card" id="of-card"></div>
     </div>
     <div id="details-modal" class="fixed inset-0 bg-black/85 backdrop-blur-md hidden items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-labelledby="detail-title">
         <div class="dm-card bg-obsidian-card border border-obsidian-gold/40 rounded-2xl max-w-4xl w-full overflow-hidden shadow-2xl flex flex-col md:flex-row max-h-[90vh]">
@@ -2640,6 +2717,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                     if ([502, 503, 504].includes(res.status) && attempt < tries) throw new Error('gateway ' + res.status);
                     let data = {}; try { data = await res.json(); } catch (e) {}
                     if (data && data.code === 'insufficientSpendable') { data.error = T('buyNeedSpendable', data); friendlyErrors.add(data.error); }
+                    else if (data && data.code && String(path).startsWith('/api/offers/') && typeof OFFER_ERR_CODES !== 'undefined' && OFFER_ERR_CODES.has(data.code)) { data.error = T('ofErr_' + data.code); friendlyErrors.add(data.error); }
                     return { res, data };
                 } catch (e) {
                     lastErr = e;
@@ -5178,6 +5256,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                     + `<button data-action="transfer" data-id="${id}" data-close="1" class="w-full btn-xaman py-3 rounded-xl text-xs font-bold tracking-wide">${esc(T('transferBtn'))}</button>`;
             } else if (nft.listing) ac.innerHTML = `<button data-action="buy" data-id="${id}" data-close="1" class="w-full btn-buy py-3 rounded-xl text-xs font-bold tracking-wide">${esc(t.buyBtn)}</button>`;
             else ac.innerHTML = `<div class="text-center text-slate-400 text-xs py-2 font-mono">${esc(T('notListed'))}</div>`;
+            if (typeof offerExtrasFor === 'function') ac.insertAdjacentHTML('beforeend', offerExtrasFor(nft, isMine));
             renderAdminPanel(nft);
         }
 
@@ -9004,7 +9083,355 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
                 }
             } finally { setTimeout(() => { popping = false; }, 0); }
         });
-        window.__aeNav = { stateOf, openSet };
+        window.__aeNav = { stateOf, openSet, add: (id, fn) => { OV[id] = fn; } };
+    })();
+    </script>
+
+    <script>
+    /* ====================== OFERTAS DE COMPRA ====================== */
+    const OFFER_ERR_CODES = new Set(['duplicate', 'ownerChanged', 'notTransferable', 'gone', 'expired', 'notOwner', 'buyerFunds', 'ledgerRejected', 'tooMany', 'noBroker', 'declineFailed', 'minPrice', 'ownNft', 'notBuyer', 'busy', 'pending']);
+    (function () {
+        const L = {
+            en: { ofMake: 'Make offer', ofMakeTitle: 'Make an offer', ofListedAt: 'Listed for {p} XRP', ofNotListedNote: 'Not listed for sale: your offer goes straight to the owner.', ofOwnerLbl: 'Owner {a}',
+                ofYourOffer: 'Your offer', ofDuration: 'Offer valid for', ofDay1: '1 day', ofDayN: '{n} days', ofPrice: 'Offer price', ofFee: 'Platform fee ({pct}%)', ofTotal: 'Total if accepted',
+                ofNote: 'Your XRP stays in your wallet until the owner accepts. While the offer is open, the XRP Ledger reserves 0.2 XRP, which you get back when it ends.', ofSend: 'Send offer', ofMin: 'The minimum offer is 1 XRP.',
+                ofSignMake: 'Offer {total} XRP for “{title}”', ofMadeOk: 'Offer sent for “{title}”. The owner will see it in Holdings.', ofTitle: 'Offers', ofReceived: 'Received', ofSent: 'Sent',
+                ofEmptyRecv: 'No offers received yet. When someone offers to buy one of your NFTs, it appears here.', ofEmptySent: 'You have no open offers.', ofFrom: 'From {a}', ofTo: 'Owner {a}', ofExpires: 'expires {t}',
+                ofAccept: 'Accept', ofDecline: 'Decline', ofCancel: 'Cancel offer', ofAcceptTitle: 'Accept this offer', ofBuyer: 'Buyer', ofRoyalty: 'Creator royalty ({pct}%)', ofYouReceive: 'You receive',
+                ofAcceptNote: 'The NFT and the XRP are exchanged in a single atomic transaction on the XRP Ledger: if anything fails, nothing moves.', ofAcceptBtn: 'Accept and sell', ofSignAccept: 'Sell “{title}” for {price} XRP',
+                ofSettling: 'Completing the sale on the XRP Ledger…', ofSoldOk: 'Sold! “{title}” went to the buyer. You received {price} XRP.', ofDeclineConfirm: 'Decline this offer? The buyer gets the 0.2 XRP reserve back.',
+                ofSignDecline: 'Confirm that you decline the offer', ofDeclinedOk: 'Offer declined.', ofCancelConfirm: 'Cancel your offer for “{title}”?', ofSignCancel: 'Cancel your offer for “{title}”', ofCancelledOk: 'Your offer was cancelled.',
+                ofHave1: 'You have 1 offer for this NFT · {p} XRP', ofHaveN: 'You have {n} offers for this NFT · best {p} XRP', ofReview: 'Review', ofMine: 'Your offer: {p} XRP · {t}', ofClose: 'Close', ofCancelBtn: 'Cancel',
+                ofErr_duplicate: 'You already have an open offer for this NFT. Cancel it in Holdings to make a new one.', ofErr_ownerChanged: 'This NFT just changed owner. Refresh and try again.',
+                ofErr_notTransferable: 'This NFT is not transferable: only its creator can move it.', ofErr_gone: 'This offer no longer exists (cancelled, expired or already used).', ofErr_expired: 'This offer has expired.',
+                ofErr_notOwner: 'This NFT is no longer in your wallet.', ofErr_buyerFunds: 'The buyer no longer has enough XRP. Nothing moved; your NFT is still yours.',
+                ofErr_ledgerRejected: 'The XRP Ledger rejected the sale. Nothing moved; your NFT is still yours.', ofErr_tooMany: 'You have too many open offers. Cancel some first.', ofErr_noBroker: 'Offers are not available right now. Try again later.',
+                ofErr_declineFailed: 'The offer could not be declined right now. Try again in a few minutes.', ofErr_minPrice: 'The minimum offer is 1 XRP.', ofErr_ownNft: 'You cannot make an offer for your own NFT.',
+                ofErr_notBuyer: 'Only the person who made the offer can cancel it.', ofErr_busy: 'This offer is already being processed.', ofErr_pending: 'The ledger has not validated it yet. Try again in a few seconds.' },
+            es: { ofMake: 'Hacer oferta', ofMakeTitle: 'Hacer una oferta', ofListedAt: 'A la venta por {p} XRP', ofNotListedNote: 'No está a la venta: tu oferta le llega directo al dueño.', ofOwnerLbl: 'Dueño {a}',
+                ofYourOffer: 'Tu oferta', ofDuration: 'Oferta válida por', ofDay1: '1 día', ofDayN: '{n} días', ofPrice: 'Precio ofrecido', ofFee: 'Comisión de la plataforma ({pct}%)', ofTotal: 'Total si la aceptan',
+                ofNote: 'Tu XRP sigue en tu billetera hasta que el dueño acepte. Mientras la oferta está abierta, el XRP Ledger reserva 0,2 XRP, que recuperas cuando termina.', ofSend: 'Enviar oferta', ofMin: 'La oferta mínima es 1 XRP.',
+                ofSignMake: 'Ofrecer {total} XRP por “{title}”', ofMadeOk: 'Oferta enviada por “{title}”. El dueño la verá en Holdings.', ofTitle: 'Ofertas', ofReceived: 'Recibidas', ofSent: 'Enviadas',
+                ofEmptyRecv: 'Aún no recibes ofertas. Cuando alguien ofrezca comprar uno de tus NFTs, aparecerá aquí.', ofEmptySent: 'No tienes ofertas abiertas.', ofFrom: 'De {a}', ofTo: 'Dueño {a}', ofExpires: 'vence {t}',
+                ofAccept: 'Aceptar', ofDecline: 'Rechazar', ofCancel: 'Cancelar oferta', ofAcceptTitle: 'Aceptar esta oferta', ofBuyer: 'Comprador', ofRoyalty: 'Royalty del creador ({pct}%)', ofYouReceive: 'Recibes',
+                ofAcceptNote: 'El NFT y el XRP se intercambian en una sola transacción atómica en el XRP Ledger: si algo falla, no se mueve nada.', ofAcceptBtn: 'Aceptar y vender', ofSignAccept: 'Vender “{title}” por {price} XRP',
+                ofSettling: 'Completando la venta en el XRP Ledger…', ofSoldOk: '¡Vendido! “{title}” pasó al comprador. Recibiste {price} XRP.', ofDeclineConfirm: '¿Rechazar esta oferta? El comprador recupera su reserva de 0,2 XRP.',
+                ofSignDecline: 'Confirma que rechazas la oferta', ofDeclinedOk: 'Oferta rechazada.', ofCancelConfirm: '¿Cancelar tu oferta por “{title}”?', ofSignCancel: 'Cancelar tu oferta por “{title}”', ofCancelledOk: 'Tu oferta fue cancelada.',
+                ofHave1: 'Tienes 1 oferta por este NFT · {p} XRP', ofHaveN: 'Tienes {n} ofertas por este NFT · la mejor {p} XRP', ofReview: 'Revisar', ofMine: 'Tu oferta: {p} XRP · {t}', ofClose: 'Cerrar', ofCancelBtn: 'Cancelar',
+                ofErr_duplicate: 'Ya tienes una oferta abierta por este NFT. Cancélala en Holdings para hacer otra.', ofErr_ownerChanged: 'Este NFT acaba de cambiar de dueño. Actualiza e inténtalo de nuevo.',
+                ofErr_notTransferable: 'Este NFT no es transferible: solo su creador puede moverlo.', ofErr_gone: 'Esta oferta ya no existe (cancelada, vencida o ya usada).', ofErr_expired: 'Esta oferta venció.',
+                ofErr_notOwner: 'Este NFT ya no está en tu billetera.', ofErr_buyerFunds: 'El comprador ya no tiene XRP suficiente. No se movió nada; tu NFT sigue siendo tuyo.',
+                ofErr_ledgerRejected: 'El XRP Ledger rechazó la venta. No se movió nada; tu NFT sigue siendo tuyo.', ofErr_tooMany: 'Tienes demasiadas ofertas abiertas. Cancela algunas primero.', ofErr_noBroker: 'Las ofertas no están disponibles ahora. Inténtalo más tarde.',
+                ofErr_declineFailed: 'No se pudo rechazar la oferta ahora. Inténtalo en unos minutos.', ofErr_minPrice: 'La oferta mínima es 1 XRP.', ofErr_ownNft: 'No puedes hacer una oferta por tu propio NFT.',
+                ofErr_notBuyer: 'Solo quien hizo la oferta puede cancelarla.', ofErr_busy: 'Esta oferta ya se está procesando.', ofErr_pending: 'El ledger aún no la valida. Inténtalo en unos segundos.' },
+            ja: { ofMake: 'オファーする', ofMakeTitle: 'オファーを出す', ofListedAt: '{p} XRP で出品中', ofNotListedNote: '出品されていません：オファーは所有者に直接届きます。', ofOwnerLbl: '所有者 {a}',
+                ofYourOffer: 'あなたのオファー', ofDuration: 'オファーの有効期間', ofDay1: '1日', ofDayN: '{n}日', ofPrice: 'オファー価格', ofFee: 'プラットフォーム手数料（{pct}%）', ofTotal: '承諾時の合計',
+                ofNote: '所有者が承諾するまで XRP はあなたのウォレットに残ります。オファー中は XRP Ledger が 0.2 XRP を準備金として確保し、終了時に戻ります。', ofSend: 'オファーを送る', ofMin: '最低オファー額は 1 XRP です。',
+                ofSignMake: '「{title}」に {total} XRP をオファー', ofMadeOk: '「{title}」へのオファーを送りました。所有者は Holdings で確認できます。', ofTitle: 'オファー', ofReceived: '受信', ofSent: '送信',
+                ofEmptyRecv: 'まだオファーはありません。あなたの NFT に購入オファーが届くとここに表示されます。', ofEmptySent: '有効なオファーはありません。', ofFrom: '送信者 {a}', ofTo: '所有者 {a}', ofExpires: '期限 {t}',
+                ofAccept: '承諾', ofDecline: '辞退', ofCancel: 'オファーを取り消す', ofAcceptTitle: 'このオファーを承諾', ofBuyer: '購入者', ofRoyalty: 'クリエイターロイヤリティ（{pct}%）', ofYouReceive: '受取額',
+                ofAcceptNote: 'NFT と XRP は XRP Ledger 上の単一のアトミック取引で交換されます。失敗した場合は何も移動しません。', ofAcceptBtn: '承諾して売却', ofSignAccept: '「{title}」を {price} XRP で売却',
+                ofSettling: 'XRP Ledger で売却を完了しています…', ofSoldOk: '売却完了！「{title}」は購入者に移りました。{price} XRP を受け取りました。', ofDeclineConfirm: 'このオファーを辞退しますか？購入者の 0.2 XRP の準備金は戻ります。',
+                ofSignDecline: 'オファーの辞退を確認してください', ofDeclinedOk: 'オファーを辞退しました。', ofCancelConfirm: '「{title}」へのオファーを取り消しますか？', ofSignCancel: '「{title}」へのオファーを取り消す', ofCancelledOk: 'オファーを取り消しました。',
+                ofHave1: 'この NFT に 1 件のオファー · {p} XRP', ofHaveN: 'この NFT に {n} 件のオファー · 最高 {p} XRP', ofReview: '確認', ofMine: 'あなたのオファー：{p} XRP · {t}', ofClose: '閉じる', ofCancelBtn: 'キャンセル',
+                ofErr_duplicate: 'この NFT には既に有効なオファーがあります。Holdings で取り消してから再度お試しください。', ofErr_ownerChanged: 'この NFT の所有者が変わりました。更新してもう一度お試しください。',
+                ofErr_notTransferable: 'この NFT は譲渡できません（作成者のみ移動可能）。', ofErr_gone: 'このオファーは存在しません（取消・期限切れ・使用済み）。', ofErr_expired: 'このオファーは期限切れです。',
+                ofErr_notOwner: 'この NFT はもうあなたのウォレットにありません。', ofErr_buyerFunds: '購入者の XRP が不足しています。何も移動していません。NFT はあなたのものです。',
+                ofErr_ledgerRejected: 'XRP Ledger が売却を拒否しました。何も移動していません。NFT はあなたのものです。', ofErr_tooMany: '有効なオファーが多すぎます。先にいくつか取り消してください。', ofErr_noBroker: '現在オファーは利用できません。後でお試しください。',
+                ofErr_declineFailed: '今はオファーを辞退できませんでした。数分後にお試しください。', ofErr_minPrice: '最低オファー額は 1 XRP です。', ofErr_ownNft: '自分の NFT にはオファーできません。',
+                ofErr_notBuyer: 'オファーを出した人だけが取り消せます。', ofErr_busy: 'このオファーは処理中です。', ofErr_pending: 'まだ検証されていません。数秒後にお試しください。' },
+            ko: { ofMake: '오퍼하기', ofMakeTitle: '오퍼 보내기', ofListedAt: '{p} XRP에 판매 중', ofNotListedNote: '판매 중이 아닙니다: 오퍼가 소유자에게 바로 전달됩니다.', ofOwnerLbl: '소유자 {a}',
+                ofYourOffer: '내 오퍼', ofDuration: '오퍼 유효 기간', ofDay1: '1일', ofDayN: '{n}일', ofPrice: '오퍼 가격', ofFee: '플랫폼 수수료 ({pct}%)', ofTotal: '수락 시 합계',
+                ofNote: '소유자가 수락할 때까지 XRP는 내 지갑에 그대로 있습니다. 오퍼가 열려 있는 동안 XRP Ledger가 0.2 XRP를 예치하며, 종료되면 돌려받습니다.', ofSend: '오퍼 보내기', ofMin: '최소 오퍼는 1 XRP입니다.',
+                ofSignMake: '“{title}”에 {total} XRP 오퍼', ofMadeOk: '“{title}”에 오퍼를 보냈습니다. 소유자는 Holdings에서 확인합니다.', ofTitle: '오퍼', ofReceived: '받은 오퍼', ofSent: '보낸 오퍼',
+                ofEmptyRecv: '아직 받은 오퍼가 없습니다. 누군가 내 NFT 구매를 제안하면 여기에 표시됩니다.', ofEmptySent: '열려 있는 오퍼가 없습니다.', ofFrom: '보낸 사람 {a}', ofTo: '소유자 {a}', ofExpires: '만료 {t}',
+                ofAccept: '수락', ofDecline: '거절', ofCancel: '오퍼 취소', ofAcceptTitle: '이 오퍼 수락', ofBuyer: '구매자', ofRoyalty: '크리에이터 로열티 ({pct}%)', ofYouReceive: '받는 금액',
+                ofAcceptNote: 'NFT와 XRP는 XRP Ledger에서 하나의 원자적 거래로 교환됩니다. 실패하면 아무것도 이동하지 않습니다.', ofAcceptBtn: '수락하고 판매', ofSignAccept: '“{title}”을(를) {price} XRP에 판매',
+                ofSettling: 'XRP Ledger에서 판매를 완료하는 중…', ofSoldOk: '판매 완료! “{title}”이(가) 구매자에게 전달되었습니다. {price} XRP를 받았습니다.', ofDeclineConfirm: '이 오퍼를 거절할까요? 구매자는 0.2 XRP 예치금을 돌려받습니다.',
+                ofSignDecline: '오퍼 거절을 확인하세요', ofDeclinedOk: '오퍼를 거절했습니다.', ofCancelConfirm: '“{title}”에 대한 오퍼를 취소할까요?', ofSignCancel: '“{title}”에 대한 오퍼 취소', ofCancelledOk: '오퍼가 취소되었습니다.',
+                ofHave1: '이 NFT에 오퍼 1건 · {p} XRP', ofHaveN: '이 NFT에 오퍼 {n}건 · 최고 {p} XRP', ofReview: '확인', ofMine: '내 오퍼: {p} XRP · {t}', ofClose: '닫기', ofCancelBtn: '취소',
+                ofErr_duplicate: '이 NFT에 이미 열린 오퍼가 있습니다. Holdings에서 취소한 후 다시 시도하세요.', ofErr_ownerChanged: '이 NFT의 소유자가 바뀌었습니다. 새로고침 후 다시 시도하세요.',
+                ofErr_notTransferable: '이 NFT는 양도할 수 없습니다(제작자만 이동 가능).', ofErr_gone: '이 오퍼는 더 이상 존재하지 않습니다(취소·만료·사용됨).', ofErr_expired: '이 오퍼는 만료되었습니다.',
+                ofErr_notOwner: '이 NFT는 더 이상 내 지갑에 없습니다.', ofErr_buyerFunds: '구매자의 XRP가 부족합니다. 아무것도 이동하지 않았으며 NFT는 그대로 내 것입니다.',
+                ofErr_ledgerRejected: 'XRP Ledger가 판매를 거부했습니다. 아무것도 이동하지 않았으며 NFT는 그대로 내 것입니다.', ofErr_tooMany: '열린 오퍼가 너무 많습니다. 먼저 일부를 취소하세요.', ofErr_noBroker: '지금은 오퍼를 사용할 수 없습니다. 나중에 다시 시도하세요.',
+                ofErr_declineFailed: '지금은 오퍼를 거절할 수 없습니다. 몇 분 후 다시 시도하세요.', ofErr_minPrice: '최소 오퍼는 1 XRP입니다.', ofErr_ownNft: '내 NFT에는 오퍼할 수 없습니다.',
+                ofErr_notBuyer: '오퍼를 보낸 사람만 취소할 수 있습니다.', ofErr_busy: '이 오퍼는 이미 처리 중입니다.', ofErr_pending: '아직 원장에서 검증되지 않았습니다. 잠시 후 다시 시도하세요.' },
+            zh: { ofMake: '出价', ofMakeTitle: '提出报价', ofListedAt: '挂售价 {p} XRP', ofNotListedNote: '未挂售：你的报价会直接发送给持有人。', ofOwnerLbl: '持有人 {a}',
+                ofYourOffer: '你的报价', ofDuration: '报价有效期', ofDay1: '1 天', ofDayN: '{n} 天', ofPrice: '报价', ofFee: '平台手续费（{pct}%）', ofTotal: '接受后合计',
+                ofNote: '在持有人接受之前，你的 XRP 一直留在你的钱包中。报价期间 XRP Ledger 会预留 0.2 XRP，报价结束后返还。', ofSend: '发送报价', ofMin: '最低报价为 1 XRP。',
+                ofSignMake: '为“{title}”报价 {total} XRP', ofMadeOk: '已为“{title}”发送报价。持有人会在 Holdings 中看到。', ofTitle: '报价', ofReceived: '收到', ofSent: '已发送',
+                ofEmptyRecv: '还没有收到报价。有人想购买你的 NFT 时会显示在这里。', ofEmptySent: '你没有进行中的报价。', ofFrom: '来自 {a}', ofTo: '持有人 {a}', ofExpires: '{t}到期',
+                ofAccept: '接受', ofDecline: '拒绝', ofCancel: '取消报价', ofAcceptTitle: '接受此报价', ofBuyer: '买家', ofRoyalty: '创作者版税（{pct}%）', ofYouReceive: '你将收到',
+                ofAcceptNote: 'NFT 与 XRP 在 XRP Ledger 上通过一笔原子交易完成交换：任何环节失败，都不会有任何转移。', ofAcceptBtn: '接受并出售', ofSignAccept: '以 {price} XRP 出售“{title}”',
+                ofSettling: '正在 XRP Ledger 上完成交易…', ofSoldOk: '已售出！“{title}”已转给买家，你收到 {price} XRP。', ofDeclineConfirm: '拒绝此报价？买家将取回 0.2 XRP 预留金。',
+                ofSignDecline: '请确认拒绝此报价', ofDeclinedOk: '已拒绝报价。', ofCancelConfirm: '取消你对“{title}”的报价？', ofSignCancel: '取消你对“{title}”的报价', ofCancelledOk: '你的报价已取消。',
+                ofHave1: '此 NFT 有 1 个报价 · {p} XRP', ofHaveN: '此 NFT 有 {n} 个报价 · 最高 {p} XRP', ofReview: '查看', ofMine: '你的报价：{p} XRP · {t}', ofClose: '关闭', ofCancelBtn: '取消',
+                ofErr_duplicate: '你已对此 NFT 有进行中的报价。请先在 Holdings 中取消。', ofErr_ownerChanged: '此 NFT 刚刚更换了持有人。请刷新后重试。',
+                ofErr_notTransferable: '此 NFT 不可转让：只有创作者可以转移。', ofErr_gone: '此报价已不存在（已取消、过期或已使用）。', ofErr_expired: '此报价已过期。',
+                ofErr_notOwner: '此 NFT 已不在你的钱包中。', ofErr_buyerFunds: '买家的 XRP 已不足。没有任何转移，你的 NFT 仍归你所有。',
+                ofErr_ledgerRejected: 'XRP Ledger 拒绝了此交易。没有任何转移，你的 NFT 仍归你所有。', ofErr_tooMany: '你的进行中报价过多。请先取消一些。', ofErr_noBroker: '暂时无法使用报价功能，请稍后再试。',
+                ofErr_declineFailed: '暂时无法拒绝此报价，请几分钟后再试。', ofErr_minPrice: '最低报价为 1 XRP。', ofErr_ownNft: '不能对自己的 NFT 出价。',
+                ofErr_notBuyer: '只有报价人可以取消此报价。', ofErr_busy: '此报价正在处理中。', ofErr_pending: '账本尚未验证，请几秒后再试。' },
+            ru: { ofMake: 'Предложить цену', ofMakeTitle: 'Предложение цены', ofListedAt: 'Продаётся за {p} XRP', ofNotListedNote: 'Не выставлен на продажу: ваше предложение придёт прямо владельцу.', ofOwnerLbl: 'Владелец {a}',
+                ofYourOffer: 'Ваше предложение', ofDuration: 'Срок действия', ofDay1: '1 день', ofDayN: '{n} дн.', ofPrice: 'Предлагаемая цена', ofFee: 'Комиссия платформы ({pct}%)', ofTotal: 'Итого при принятии',
+                ofNote: 'XRP остаётся в вашем кошельке, пока владелец не примет предложение. Пока оно открыто, XRP Ledger резервирует 0,2 XRP и возвращает их по окончании.', ofSend: 'Отправить предложение', ofMin: 'Минимальное предложение — 1 XRP.',
+                ofSignMake: 'Предложить {total} XRP за «{title}»', ofMadeOk: 'Предложение за «{title}» отправлено. Владелец увидит его в Holdings.', ofTitle: 'Предложения', ofReceived: 'Полученные', ofSent: 'Отправленные',
+                ofEmptyRecv: 'Пока нет предложений. Когда кто-то захочет купить ваш NFT, предложение появится здесь.', ofEmptySent: 'У вас нет открытых предложений.', ofFrom: 'От {a}', ofTo: 'Владелец {a}', ofExpires: 'истекает {t}',
+                ofAccept: 'Принять', ofDecline: 'Отклонить', ofCancel: 'Отменить предложение', ofAcceptTitle: 'Принять предложение', ofBuyer: 'Покупатель', ofRoyalty: 'Роялти автора ({pct}%)', ofYouReceive: 'Вы получите',
+                ofAcceptNote: 'NFT и XRP обмениваются одной атомарной транзакцией в XRP Ledger: если что-то пойдёт не так, ничего не переместится.', ofAcceptBtn: 'Принять и продать', ofSignAccept: 'Продать «{title}» за {price} XRP',
+                ofSettling: 'Завершаем продажу в XRP Ledger…', ofSoldOk: 'Продано! «{title}» перешёл к покупателю. Вы получили {price} XRP.', ofDeclineConfirm: 'Отклонить предложение? Покупатель получит обратно резерв 0,2 XRP.',
+                ofSignDecline: 'Подтвердите отклонение предложения', ofDeclinedOk: 'Предложение отклонено.', ofCancelConfirm: 'Отменить ваше предложение за «{title}»?', ofSignCancel: 'Отмена предложения за «{title}»', ofCancelledOk: 'Ваше предложение отменено.',
+                ofHave1: 'На этот NFT 1 предложение · {p} XRP', ofHaveN: 'На этот NFT предложений: {n} · лучшее {p} XRP', ofReview: 'Посмотреть', ofMine: 'Ваше предложение: {p} XRP · {t}', ofClose: 'Закрыть', ofCancelBtn: 'Отмена',
+                ofErr_duplicate: 'У вас уже есть открытое предложение на этот NFT. Отмените его в Holdings, чтобы сделать новое.', ofErr_ownerChanged: 'У этого NFT только что сменился владелец. Обновите страницу и попробуйте снова.',
+                ofErr_notTransferable: 'Этот NFT нельзя передавать: переместить его может только автор.', ofErr_gone: 'Этого предложения больше нет (отменено, истекло или использовано).', ofErr_expired: 'Срок предложения истёк.',
+                ofErr_notOwner: 'Этого NFT больше нет в вашем кошельке.', ofErr_buyerFunds: 'У покупателя больше не хватает XRP. Ничего не переместилось, NFT остаётся вашим.',
+                ofErr_ledgerRejected: 'XRP Ledger отклонил продажу. Ничего не переместилось, NFT остаётся вашим.', ofErr_tooMany: 'Слишком много открытых предложений. Сначала отмените некоторые.', ofErr_noBroker: 'Предложения сейчас недоступны. Попробуйте позже.',
+                ofErr_declineFailed: 'Сейчас не удалось отклонить предложение. Попробуйте через несколько минут.', ofErr_minPrice: 'Минимальное предложение — 1 XRP.', ofErr_ownNft: 'Нельзя предлагать цену за собственный NFT.',
+                ofErr_notBuyer: 'Отменить предложение может только его автор.', ofErr_busy: 'Это предложение уже обрабатывается.', ofErr_pending: 'Леджер ещё не подтвердил транзакцию. Повторите через несколько секунд.' }
+        };
+        for (const k of Object.keys(L)) EXTRA_I18N[k] = Object.assign(EXTRA_I18N[k] || {}, L[k]);
+    })();
+
+    const OFF = { received: [], sent: [], loadedAt: 0, loading: false, tab: null, account: null };
+    const OF_DAYS = [1, 3, 7, 30];
+    let ofMode = null;          // { kind: 'make'|'accept', id, offer, days }
+    const ofLang = () => { try { return getCurrentLang(); } catch (e) { return 'en'; } };
+    const ofX = d => { try { const n = Number(dropsToXrp(String(d))); return n.toLocaleString(ofLang(), { maximumFractionDigits: 6 }); } catch (e) { return String(d); } };
+    const ofBps = () => (FEE && Number.isFinite(Number(FEE.bps)) ? Number(FEE.bps) : 150);
+    const ofFeeOn = p => { const b = BigInt(ofBps()); return p > 0n && b > 0n ? (p * b + 9999n) / 10000n : 0n; };
+    const ofPct = () => (ofBps() / 100).toLocaleString(ofLang(), { maximumFractionDigits: 2 });
+    function ofRel(ms) {
+        if (!ms) return '';
+        const diff = ms - Date.now(), abs = Math.abs(diff);
+        const [v, u] = abs >= 86400000 ? [Math.round(diff / 86400000), 'day'] : abs >= 3600000 ? [Math.round(diff / 3600000), 'hour'] : [Math.max(1, Math.round(diff / 60000)), 'minute'];
+        try { return new Intl.RelativeTimeFormat(ofLang(), { numeric: 'auto' }).format(v, u); } catch (e) { return new Date(ms).toLocaleString(); }
+    }
+    const ofItem = id => nftIndex.get(String(id).toUpperCase()) || makeItem({ nftokenId: String(id).toUpperCase() });
+    const ofThumb = it => `<div class="of-thumb">${renderCardMedia(it, 'w-full h-full object-cover')}</div>`;
+    const ofCanOffer = it => !!it && !it.burned && !!it.owner && it.owner !== connectedAccount && (!!((it.flags || 0) & 8) || it.issuer === it.owner || it.issuer === connectedAccount);
+    const ICON_OFFER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>';
+
+    /* ---------- Ficha del NFT ---------- */
+    function offerExtrasFor(nft, isMine) {
+        if (!nft || nft.burned || !nft.owner) return '';
+        const id = String(nft.nftokenId).toUpperCase();
+        if (isMine) {
+            const rec = OFF.received.filter(o => o.nftokenId === id);
+            if (!rec.length) return '';
+            const best = rec.reduce((a, b) => (BigInt(b.priceDrops) > BigInt(a.priceDrops) ? b : a));
+            return `<div class="of-info"><span>${esc(T(rec.length === 1 ? 'ofHave1' : 'ofHaveN', { n: rec.length, p: ofX(best.priceDrops) }))}</span><button type="button" class="of-btn of-btn-ghost of-btn-sm" data-action="offers-view" data-close="1">${esc(T('ofReview'))}</button></div>`;
+        }
+        const mine = connectedAccount && OFF.sent.find(o => o.nftokenId === id);
+        if (mine) return `<div class="of-info"><span>${esc(T('ofMine', { p: ofX(mine.priceDrops), t: T('ofExpires', { t: ofRel(mine.expiresAt) }) }))}</span><button type="button" class="of-btn of-btn-ghost of-btn-sm" data-action="offer-cancel" data-id="${esc(mine.offerId)}">${esc(T('ofCancel'))}</button></div>`;
+        if (!ofCanOffer(nft)) return '';
+        return `<button type="button" class="of-make" data-action="make-offer" data-id="${esc(id)}">${ICON_OFFER}<span>${esc(T('ofMake'))}</span></button>`;
+    }
+
+    /* ---------- Ventana: hacer oferta / aceptar ---------- */
+    function ofOpen() { const m = document.getElementById('offer-modal'); m.classList.remove('hidden'); m.classList.add('flex'); }
+    function closeOfferModal() { const m = document.getElementById('offer-modal'); m.classList.add('hidden'); m.classList.remove('flex'); ofMode = null; }
+    const ofHead = title => `<div class="of-head"><h3 id="of-title">${esc(title)}</h3><button type="button" class="of-x" data-action="offer-close" aria-label="${esc(T('ofClose'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`;
+    async function openMakeOffer(id) {
+        if (!requireWallet()) return;
+        let it = ofItem(id);
+        if (!it.owner || !it.metaLoaded) { try { it = await refreshNft(it.nftokenId); } catch (e) {} }
+        if (it.owner === connectedAccount) return showToast(T('ofErr_ownNft'), 'warning');
+        if (!ofCanOffer(it)) return showToast(T('ofErr_notTransferable'), 'warning');
+        ofMode = { kind: 'make', id: it.nftokenId, days: 7 };
+        const listed = it.listing && it.listing.drops ? BigInt(it.listing.drops) : null;
+        const chips = listed ? [5, 10, 20].map(p => { const v = listed * BigInt(100 - p) / 100n; return v >= 1000000n ? `<button type="button" class="of-chip" data-action="offer-chip" data-v="${dropsToXrp(v.toString())}">−${p}% · ${ofX(v)} XRP</button>` : ''; }).join('') : '';
+        document.getElementById('of-card').innerHTML = ofHead(T('ofMakeTitle')) + `<div class="of-body">
+            <div class="of-nft">${ofThumb(it)}<div class="min-w-0"><div class="of-nft-t truncate">${esc(it.title)}</div><div class="of-nft-s">${esc(T('ofOwnerLbl', { a: short(it.owner, 6, 4) }))}</div>
+              <div class="of-nft-s" style="color:${listed ? '#F3D878' : '#94A3B8'}">${esc(listed ? T('ofListedAt', { p: ofX(listed) }) : T('ofNotListedNote'))}</div></div></div>
+            <div><label class="of-lbl" for="of-price">${esc(T('ofYourOffer'))}</label><div class="of-in"><input id="of-price" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="of-err"><span>XRP</span></div>${chips ? `<div class="of-chips">${chips}</div>` : ''}</div>
+            <div><span class="of-lbl">${esc(T('ofDuration'))}</span><div class="seg-ctl of-days" role="radiogroup">${OF_DAYS.map(d => `<button type="button" class="seg-btn no-ic" role="radio" data-action="offer-days" data-v="${d}" aria-checked="${d === 7}" aria-selected="${d === 7}">${esc(d === 1 ? T('ofDay1') : T('ofDayN', { n: d }))}</button>`).join('')}</div></div>
+            <div class="of-sum" id="of-sum"></div>
+            <p class="of-note">${esc(T('ofNote'))}</p>
+            <p class="of-err" id="of-err" role="alert"></p>
+            <div class="of-actions"><button type="button" class="of-btn of-btn-ghost" data-action="offer-close">${esc(T('ofCancelBtn'))}</button><button type="button" class="of-btn of-btn-gold" id="of-submit" data-action="offer-submit">${esc(T('ofSend'))}</button></div>
+        </div>`;
+        ofOpen(); ofSum();
+        const inp = document.getElementById('of-price'); inp.addEventListener('input', () => { document.getElementById('of-err').textContent = ''; ofSum(); });
+        inp.addEventListener('keydown', e => { if (e.key === 'Enter') submitOffer(); });
+        setTimeout(() => { try { inp.focus(); } catch (e) {} }, 60);
+    }
+    function ofPriceDrops() {
+        const v = (document.getElementById('of-price') || {}).value || '';
+        const clean = v.replace(/\s/g, '').replace(',', '.');
+        if (!/^\d+(\.\d{1,6})?$/.test(clean)) return null;
+        try { return BigInt(xrpToDrops(clean)); } catch (e) { return null; }
+    }
+    function ofSum() {
+        const box = document.getElementById('of-sum'); if (!box) return;
+        const p = ofPriceDrops() || 0n, fee = ofFeeOn(p);
+        box.innerHTML = `<div><span>${esc(T('ofPrice'))}</span><b>${ofX(p)} XRP</b></div><div><span>${esc(T('ofFee', { pct: ofPct() }))}</span><b>${ofX(fee)} XRP</b></div><div class="of-tot"><span>${esc(T('ofTotal'))}</span><b>${ofX(p + fee)} XRP</b></div>`;
+        const b = document.getElementById('of-submit'); if (b) b.disabled = p < 1000000n;
+    }
+    async function submitOffer() {
+        if (!ofMode || ofMode.kind !== 'make') return;
+        const p = ofPriceDrops(), err = document.getElementById('of-err');
+        if (!p || p < 1000000n) { err.textContent = T('ofMin'); return; }
+        const it = ofItem(ofMode.id), days = ofMode.days, fee = ofFeeOn(p), total = p + fee;
+        closeOfferModal();
+        try {
+            const signed = await signTx({ endpoint: '/api/offers/create',
+                body: { buyerAccount: connectedAccount, ownerAccount: it.owner, nftokenId: it.nftokenId, amountDrops: p.toString(), priceXRP: dropsToXrp(p.toString()), days },
+                description: T('ofSignMake', { total: ofX(total), title: it.title }),
+                summary: { rows: [[T('ofPrice'), ofX(p) + ' XRP'], [T('ofFee', { pct: ofPct() }), ofX(fee) + ' XRP']], totalLabel: T('ofTotal'), total: ofX(total) + ' XRP' } });
+            if (signed.account && signed.account !== connectedAccount) return showToast(T('wrongAccount'), 'error');
+            const out = await confirmOnLedger(signed, null);
+            if (!out.ok && !out.pending) return outcomeToast(out, '');
+            const created = out.meta ? createdOffer(out.meta) : null;
+            const { res, data } = await backendFetch('/api/offers/register', { method: 'POST', retry: false, timeout: 60000,
+                body: { buyerAccount: connectedAccount, ownerAccount: it.owner, ...(created ? { offerId: created.index } : {}), ...(signed.txHash ? { txHash: signed.txHash } : {}) } });
+            if (!res.ok || !data.success) throw new FlowError('backend', data.error || `HTTP ${res.status}`);
+            showToast(T('ofMadeOk', { title: it.title }), 'success');
+            await loadOffers(true);
+            if (currentActiveDetailNft && currentActiveDetailNft.nftokenId === it.nftokenId) renderDetails(it);
+            refreshBalance();
+        } catch (e) { reportError(e); }
+    }
+    function openAcceptOffer(offerId) {
+        if (!requireWallet()) return;
+        const o = OFF.received.find(x => x.offerId === offerId); if (!o) return showToast(T('ofErr_gone'), 'warning');
+        const it = ofItem(o.nftokenId);
+        const tf = Number(it.transferFee || 0), roy = it.issuer && it.issuer !== connectedAccount && tf > 0 ? BigInt(o.priceDrops) * BigInt(tf) / 100000n : 0n;
+        ofMode = { kind: 'accept', id: o.nftokenId, offer: o };
+        document.getElementById('of-card').innerHTML = ofHead(T('ofAcceptTitle')) + `<div class="of-body">
+            <div class="of-nft">${ofThumb(it)}<div class="min-w-0"><div class="of-nft-t truncate">${esc(it.title)}</div><div class="of-nft-s">${esc(T('ofBuyer'))} ${esc(short(o.buyer, 6, 4))}</div><div class="of-nft-s">${esc(T('ofExpires', { t: ofRel(o.expiresAt) }))}</div></div></div>
+            <div class="of-sum"><div><span>${esc(T('ofPrice'))}</span><b>${ofX(o.priceDrops)} XRP</b></div>${roy > 0n ? `<div><span>${esc(T('ofRoyalty', { pct: (tf / 1000).toLocaleString(ofLang(), { maximumFractionDigits: 3 }) }))}</span><b>−${ofX(roy)} XRP</b></div>` : ''}
+              <div class="of-tot"><span>${esc(T('ofYouReceive'))}</span><b>${roy > 0n ? '≈ ' : ''}${ofX(BigInt(o.priceDrops) - roy)} XRP</b></div></div>
+            <p class="of-note">${esc(T('ofAcceptNote'))}</p>
+            <div class="of-actions"><button type="button" class="of-btn of-btn-ghost" data-action="offer-close">${esc(T('ofCancelBtn'))}</button><button type="button" class="of-btn of-btn-gold" data-action="offer-accept-go">${esc(T('ofAcceptBtn'))}</button></div>
+        </div>`;
+        ofOpen();
+    }
+    async function acceptOfferGo() {
+        if (!ofMode || ofMode.kind !== 'accept') return;
+        const o = ofMode.offer, it = ofItem(o.nftokenId);
+        closeOfferModal();
+        try {
+            const signed = await signTx({ endpoint: '/api/offers/accept', body: { sellerAccount: connectedAccount, offerId: o.offerId },
+                description: T('ofSignAccept', { title: it.title, price: ofX(o.priceDrops) }) });
+            if (signed.account && signed.account !== connectedAccount) return showToast(T('wrongAccount'), 'error');
+            if (!signed.txHash) throw new FlowError('joey', T('brokerNoHash'));
+            showToast(T('ofSettling'), 'info');
+            const { res, data } = await backendFetch('/api/offers/settle', { method: 'POST', retry: false, timeout: 120000, body: { sellerAccount: connectedAccount, offerId: o.offerId, txHash: signed.txHash } });
+            if (!res.ok || !data.success) throw new FlowError('backend', data.error || `HTTP ${res.status}`);
+            showToast(T('ofSoldOk', { title: it.title, price: ofX(o.priceDrops) }), 'success');
+            OFF.received = OFF.received.filter(x => x.offerId !== o.offerId); renderOffers();
+            loadOffers(true); loadHoldings(true); refreshBalance();
+        } catch (e) { reportError(e); loadOffers(true); }
+    }
+    async function declineOffer(offerId) {
+        if (!requireWallet()) return;
+        if (!window.confirm(T('ofDeclineConfirm'))) return;
+        try {
+            const r = await signAction({ endpoint: '/api/offers/decline', body: { account: connectedAccount, offerId }, purpose: 'offer-decline:' + String(offerId).toUpperCase().slice(0, 40), description: T('ofSignDecline') });
+            const d = (r && r.raw) || {};
+            if (d.offerDeclineError) throw new FlowError('backend', d.offerDeclineError);
+            if (d.offerDeclined === false && !d.declined) throw new FlowError('backend', T('ofErr_declineFailed'));
+            showToast(T('ofDeclinedOk'), 'success');
+            OFF.received = OFF.received.filter(x => x.offerId !== offerId); renderOffers();
+            loadOffers(true);
+        } catch (e) { reportError(e); }
+    }
+    async function cancelMyOffer(offerId) {
+        if (!requireWallet()) return;
+        const o = OFF.sent.find(x => x.offerId === offerId), it = o ? ofItem(o.nftokenId) : null, title = it ? it.title : short(offerId, 8, 6);
+        if (!window.confirm(T('ofCancelConfirm', { title }))) return;
+        try {
+            const signed = await signTx({ endpoint: '/api/offers/cancel', body: { buyerAccount: connectedAccount, offerId }, description: T('ofSignCancel', { title }) });
+            const out = await confirmOnLedger(signed, null);
+            if (!out.ok && !out.pending) return outcomeToast(out, '');
+            showToast(T('ofCancelledOk'), 'success');
+            OFF.sent = OFF.sent.filter(x => x.offerId !== offerId); renderOffers();
+            await loadOffers(true); refreshBalance();
+            if (it && currentActiveDetailNft && currentActiveDetailNft.nftokenId === it.nftokenId) renderDetails(it);
+        } catch (e) { reportError(e); }
+    }
+
+    /* ---------- Panel en Holdings ---------- */
+    async function loadOffers(force) {
+        if (!connectedAccount) { OFF.received = []; OFF.sent = []; OFF.account = null; renderOffers(); return; }
+        if (OFF.loading || (!force && OFF.account === connectedAccount && Date.now() - OFF.loadedAt < 20000)) return;
+        OFF.loading = true;
+        const acct = connectedAccount;
+        try {
+            const { res, data } = await backendFetch(`/api/offers/${encodeURIComponent(acct)}${force ? '?fresh=1' : ''}`, { retry: false, timeout: 30000 });
+            if (acct !== connectedAccount) return;
+            if (res.ok && data.success) { OFF.received = data.received || []; OFF.sent = data.sent || []; OFF.loadedAt = Date.now(); OFF.account = acct; }
+        } catch (e) { console.warn('[offers]', e); }
+        finally { OFF.loading = false; }
+        renderOffers();
+        ofLoadMeta();
+        if (currentActiveDetailNft) { try { renderDetails(currentActiveDetailNft); } catch (e) {} }
+    }
+    let ofMetaBusy = false;
+    async function ofLoadMeta() {
+        if (ofMetaBusy) return; ofMetaBusy = true;
+        try {
+            const ids = [...new Set([...OFF.received, ...OFF.sent].map(o => o.nftokenId))].filter(id => { const it = nftIndex.get(id); return !it || !it.metaLoaded; }).slice(0, 24);
+            for (const id of ids) { try { await refreshNft(id); } catch (e) {} renderOffers(); }
+        } finally { ofMetaBusy = false; }
+    }
+    function renderOffers() {
+        const badge = document.getElementById('of-badge');
+        const n = OFF.received.length;
+        if (badge) { badge.textContent = n > 9 ? '9+' : String(n); badge.classList.toggle('hidden', !n); badge.setAttribute('aria-label', n ? `${n} ${T('ofReceived')}` : ''); }
+        const box = document.getElementById('offers-box'); if (!box) return;
+        if (!connectedAccount || (!OFF.received.length && !OFF.sent.length)) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+        if (!OFF.tab || (OFF.tab === 'received' && !OFF.received.length && OFF.sent.length) || (OFF.tab === 'sent' && !OFF.sent.length && OFF.received.length)) OFF.tab = OFF.received.length ? 'received' : 'sent';
+        const tab = OFF.tab, list = tab === 'received' ? OFF.received : OFF.sent;
+        const seg = (k, lbl, c) => `<button type="button" class="seg-btn no-ic" role="tab" data-action="offer-tab" data-v="${k}" aria-selected="${tab === k}">${esc(lbl)} · ${c}</button>`;
+        const rows = list.map(o => {
+            const it = ofItem(o.nftokenId), oid = esc(o.offerId), nid = esc(o.nftokenId);
+            const who = tab === 'received' ? T('ofFrom', { a: short(o.buyer, 6, 4) }) : T('ofTo', { a: short(o.holder || '', 6, 4) });
+            const amt = tab === 'received' ? o.priceDrops : o.totalDrops;
+            const acts = tab === 'received'
+                ? `<button type="button" class="of-btn of-btn-ghost of-btn-sm" data-action="offer-decline" data-id="${oid}">${esc(T('ofDecline'))}</button><button type="button" class="of-btn of-btn-gold of-btn-sm" data-action="offer-accept" data-id="${oid}">${esc(T('ofAccept'))}</button>`
+                : `<button type="button" class="of-btn of-btn-ghost of-btn-sm" data-action="offer-cancel" data-id="${oid}">${esc(T('ofCancel'))}</button>`;
+            return `<div class="of-row" data-key="${oid}"><div data-action="details" data-id="${nid}">${ofThumb(it)}</div><div class="min-w-0"><div class="of-row-t" data-action="details" data-id="${nid}">${esc(it.title)}</div>
+                <div class="of-row-s">${esc(who)} · ${esc(T('ofExpires', { t: ofRel(o.expiresAt) }))}</div><div class="of-row-p">${ofX(amt)} XRP</div></div><div class="of-row-a">${acts}</div></div>`;
+        }).join('');
+        box.innerHTML = `<section class="of-panel" aria-labelledby="of-panel-title"><div class="of-panel-h"><h3 id="of-panel-title">${ICON_OFFER}${esc(T('ofTitle'))}</h3>
+            <div class="seg-ctl" role="tablist">${seg('received', T('ofReceived'), OFF.received.length)}${seg('sent', T('ofSent'), OFF.sent.length)}</div></div>
+            <div class="of-list">${rows || `<div class="of-empty">${esc(T(tab === 'received' ? 'ofEmptyRecv' : 'ofEmptySent'))}</div>`}</div></section>`;
+        box.classList.remove('hidden');
+    }
+
+    /* ---------- Eventos ---------- */
+    document.addEventListener('click', e => {
+        const el = e.target.closest('[data-action]'); if (!el) { if (e.target.id === 'offer-modal') closeOfferModal(); return; }
+        const a = el.dataset.action, id = el.dataset.id;
+        if (a === 'make-offer') openMakeOffer(id);
+        else if (a === 'offer-close') closeOfferModal();
+        else if (a === 'offer-submit') submitOffer();
+        else if (a === 'offer-accept-go') acceptOfferGo();
+        else if (a === 'offer-accept') openAcceptOffer(id);
+        else if (a === 'offer-decline') declineOffer(id);
+        else if (a === 'offer-cancel') cancelMyOffer(id);
+        else if (a === 'offer-tab') { OFF.tab = el.dataset.v; renderOffers(); }
+        else if (a === 'offers-view') { switchTab('mynfts'); OFF.tab = 'received'; loadOffers(true); setTimeout(() => { const b = document.getElementById('offers-box'); if (b && b.scrollIntoView) b.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250); }
+        else if (a === 'offer-chip') { const i = document.getElementById('of-price'); if (i) { i.value = el.dataset.v; ofSum(); i.focus(); } }
+        else if (a === 'offer-days' && ofMode) { ofMode.days = Number(el.dataset.v); el.parentElement.querySelectorAll('.seg-btn').forEach(b => { const on = b === el; b.setAttribute('aria-checked', on); b.setAttribute('aria-selected', on); }); }
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && ofMode) closeOfferModal(); });
+    if (window.__aeNav && window.__aeNav.add) window.__aeNav.add('offer-modal', () => closeOfferModal());
+
+    // Conexión / desconexión / pestañas: mantener las ofertas al día
+    (function () {
+        const oUpd = window.updateWalletUI;
+        if (typeof oUpd === 'function') window.updateWalletUI = function () { const r = oUpd.apply(this, arguments); setTimeout(() => loadOffers(true), 400); return r; };
+        const oDis = window.disconnectWallet;
+        if (typeof oDis === 'function') window.disconnectWallet = function () { const r = oDis.apply(this, arguments); OFF.received = []; OFF.sent = []; OFF.account = null; renderOffers(); return r; };
+        const oSw = window.switchTab;
+        if (typeof oSw === 'function') window.switchTab = function (tab) { const r = oSw.apply(this, arguments); if (tab === 'mynfts') loadOffers(); return r; };
+        const oLang = window.changeLanguage;
+        if (typeof oLang === 'function') window.changeLanguage = function () { const r = oLang.apply(this, arguments); try { renderOffers(); if (ofMode) closeOfferModal(); } catch (e) {} return r; };
+        setInterval(() => { if (connectedAccount && !document.hidden) loadOffers(); }, 90000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && connectedAccount) loadOffers(); });
+        if (typeof connectedAccount !== 'undefined' && connectedAccount) loadOffers(true);
     })();
     </script>
 </body>

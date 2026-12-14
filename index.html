@@ -8050,17 +8050,19 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
         const shareState = { cur: null };
         const shareBase = () => { const b = (FEE && FEE.shareBase) || (() => { try { return localStorage.getItem('aeterna_share_base'); } catch (e) { return null; } })(); return /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}$/i.test(b || '') ? b : BACKEND_URL; };
         const shareLink = (k, id) => `${shareBase()}/s/${k}/${encodeURIComponent(id)}`;
+        const SHARE_CARD_REV = 'c4';
+        const shareVer = (...parts) => { let h = 5381; const s = SHARE_CARD_REV + '|' + parts.map(x => String(x == null ? '' : x)).join('|'); for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36).slice(0, 6); };
         const potionArt = () => { const im = document.querySelector('.al-art img'); return im ? im.src : ''; };
         function shareNft(id) {
             const it = nftIndex.get(String(id).toUpperCase()) || { nftokenId: id, title: short(id, 8, 6) };
             const ci = collInfo(it), coll = ci && ci.name ? ci.name : '';
-            shareOpen({ k: 'n', id: it.nftokenId, kind: T('shareKindNft'), title: it.title || short(id, 8, 6), sub: coll || (it.category && it.category !== UNCAT ? it.category : 'XLS-20 · XRP Ledger'),
+            shareOpen({ k: 'n', id: it.nftokenId, ver: shareVer(it.title, it.img), kind: T('shareKindNft'), title: it.title || short(id, 8, 6), sub: coll || (it.category && it.category !== UNCAT ? it.category : 'XLS-20 · XRP Ledger'),
                 img: it.img || '', text: T('shareTextNft', { name: it.title || 'NFT' }) });
         }
         function shareCollection(pid) {
             const prof = collReg.byId.get(pid); if (!prof) return;
             const art = collArt('c:' + prof.id, prof);
-            shareOpen({ k: 'c', id: prof.id, kind: T('shareKindColl'), title: prof.name, sub: T('shareBy', { a: short(prof.issuer, 6, 4) }), img: art.logo || art.banner || '', banner: art.banner || '',
+            shareOpen({ k: 'c', id: prof.id, ver: shareVer(prof.name, prof.description, prof.banner, prof.logo), kind: T('shareKindColl'), title: prof.name, sub: T('shareBy', { a: short(prof.issuer, 6, 4) }), img: art.logo || art.banner || '', banner: art.banner || '',
                 text: T('shareTextColl', { name: prof.name }) });
         }
         function shareRecipe(rid) {
@@ -8092,7 +8094,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
             : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SHARE_ICONS[p].path}"/></svg>`;
         function shareOpen(s) {
             shareEnsureModal();
-            s.url = shareLink(s.k, s.id);
+            s.url = shareLink(s.k, s.id) + (s.ver ? '?v=' + s.ver : '');
             s.text = s.text + ' #XRPL #NFT #AeternaLedger';
             shareState.cur = s;
             const thumb = s.img ? resolveMediaUrl(s.img) : '';

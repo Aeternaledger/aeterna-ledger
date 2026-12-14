@@ -9114,7 +9114,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
     const OFFER_ERR_CODES = new Set(['duplicate', 'ownerChanged', 'notTransferable', 'gone', 'expired', 'notOwner', 'buyerFunds', 'ledgerRejected', 'tooMany', 'noBroker', 'declineFailed', 'minPrice', 'ownNft', 'notBuyer', 'busy', 'pending']);
     (function () {
         const L = {
-            en: { ofPushHint: 'With Xaman, new offers also reach your Xaman app, ready to accept.', ofMake: 'Make offer', ofMakeTitle: 'Make an offer', ofListedAt: 'Listed for {p} XRP', ofNotListedNote: 'Not listed for sale: your offer goes straight to the owner.', ofOwnerLbl: 'Owner {a}',
+            en: { ofPushOff: "Xaman notices are off for this account. Confirm once in Xaman to receive new offers there, ready to accept.", ofPushOn: "Turn on", ofPushOnDesc: "Sign to turn on offer notices in Xaman. Nothing is sent to the ledger.", ofPushOnOk: "Xaman notices on: pending offers are being sent to your Xaman.", ofPushHint: 'With Xaman, new offers also reach your Xaman app, ready to accept.', ofMake: 'Make offer', ofMakeTitle: 'Make an offer', ofListedAt: 'Listed for {p} XRP', ofNotListedNote: 'Not listed for sale: your offer goes straight to the owner.', ofOwnerLbl: 'Owner {a}',
                 ofYourOffer: 'Your offer', ofDuration: 'Offer valid for', ofDay1: '1 day', ofDayN: '{n} days', ofPrice: 'Offer price', ofFee: 'Platform fee ({pct}%)', ofTotal: 'Total if accepted',
                 ofNote: 'Your XRP stays in your wallet until the owner accepts. While the offer is open, the XRP Ledger reserves 0.2 XRP, which you get back when it ends.', ofSend: 'Send offer', ofMin: 'The minimum offer is 1 XRP.',
                 ofSignMake: 'Offer {total} XRP for “{title}”', ofMadeOk: 'Offer sent for “{title}”. The owner will see it in Holdings.', ofTitle: 'Offers', ofReceived: 'Received', ofSent: 'Sent',
@@ -9130,7 +9130,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
                 ofErr_ledgerRejected: 'The XRP Ledger rejected the sale. Nothing moved; your NFT is still yours.', ofErr_tooMany: 'You have too many open offers. Cancel some first.', ofErr_noBroker: 'Offers are not available right now. Try again later.',
                 ofErr_declineFailed: 'The offer could not be declined right now. Try again in a few minutes.', ofErr_minPrice: 'The minimum offer is 1 XRP.', ofErr_ownNft: 'You cannot make an offer for your own NFT.',
                 ofErr_notBuyer: 'Only the person who made the offer can cancel it.', ofErr_busy: 'This offer is already being processed.', ofErr_pending: 'The ledger has not validated it yet. Try again in a few seconds.' },
-            es: { ofPushHint: 'Con Xaman, las ofertas nuevas también llegan a tu app Xaman, listas para aceptar.', ofMake: 'Hacer oferta', ofMakeTitle: 'Hacer una oferta', ofListedAt: 'A la venta por {p} XRP', ofNotListedNote: 'No está a la venta: tu oferta le llega directo al dueño.', ofOwnerLbl: 'Dueño {a}',
+            es: { ofPushOff: "Los avisos en Xaman están apagados para esta cuenta. Confirma una vez en Xaman para recibir allí las ofertas nuevas, listas para aceptar.", ofPushOn: "Activar", ofPushOnDesc: "Firma para activar los avisos de ofertas en Xaman. No se envía nada al ledger.", ofPushOnOk: "Avisos en Xaman activados: las ofertas pendientes se están enviando a tu Xaman.", ofPushHint: 'Con Xaman, las ofertas nuevas también llegan a tu app Xaman, listas para aceptar.', ofMake: 'Hacer oferta', ofMakeTitle: 'Hacer una oferta', ofListedAt: 'A la venta por {p} XRP', ofNotListedNote: 'No está a la venta: tu oferta le llega directo al dueño.', ofOwnerLbl: 'Dueño {a}',
                 ofYourOffer: 'Tu oferta', ofDuration: 'Oferta válida por', ofDay1: '1 día', ofDayN: '{n} días', ofPrice: 'Precio ofrecido', ofFee: 'Comisión de la plataforma ({pct}%)', ofTotal: 'Total si la aceptan',
                 ofNote: 'Tu XRP sigue en tu billetera hasta que el dueño acepte. Mientras la oferta está abierta, el XRP Ledger reserva 0,2 XRP, que recuperas cuando termina.', ofSend: 'Enviar oferta', ofMin: 'La oferta mínima es 1 XRP.',
                 ofSignMake: 'Ofrecer {total} XRP por “{title}”', ofMadeOk: 'Oferta enviada por “{title}”. El dueño la verá en Holdings.', ofTitle: 'Ofertas', ofReceived: 'Recibidas', ofSent: 'Enviadas',
@@ -9146,7 +9146,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
                 ofErr_ledgerRejected: 'El XRP Ledger rechazó la venta. No se movió nada; tu NFT sigue siendo tuyo.', ofErr_tooMany: 'Tienes demasiadas ofertas abiertas. Cancela algunas primero.', ofErr_noBroker: 'Las ofertas no están disponibles ahora. Inténtalo más tarde.',
                 ofErr_declineFailed: 'No se pudo rechazar la oferta ahora. Inténtalo en unos minutos.', ofErr_minPrice: 'La oferta mínima es 1 XRP.', ofErr_ownNft: 'No puedes hacer una oferta por tu propio NFT.',
                 ofErr_notBuyer: 'Solo quien hizo la oferta puede cancelarla.', ofErr_busy: 'Esta oferta ya se está procesando.', ofErr_pending: 'El ledger aún no la valida. Inténtalo en unos segundos.' },
-            ja: { ofPushHint: 'Xaman では、新しいオファーが Xaman アプリにも届き、そのまま承諾できます。', ofMake: 'オファーする', ofMakeTitle: 'オファーを出す', ofListedAt: '{p} XRP で出品中', ofNotListedNote: '出品されていません：オファーは所有者に直接届きます。', ofOwnerLbl: '所有者 {a}',
+            ja: { ofPushOff: "このアカウントの Xaman 通知はオフです。Xaman で一度確認すると、新しいオファーが Xaman に届き、そのまま承諾できます。", ofPushOn: "オンにする", ofPushOnDesc: "署名して Xaman のオファー通知をオンにします。台帳には何も送信されません。", ofPushOnOk: "Xaman 通知がオンになりました：保留中のオファーを Xaman に送信しています。", ofPushHint: 'Xaman では、新しいオファーが Xaman アプリにも届き、そのまま承諾できます。', ofMake: 'オファーする', ofMakeTitle: 'オファーを出す', ofListedAt: '{p} XRP で出品中', ofNotListedNote: '出品されていません：オファーは所有者に直接届きます。', ofOwnerLbl: '所有者 {a}',
                 ofYourOffer: 'あなたのオファー', ofDuration: 'オファーの有効期間', ofDay1: '1日', ofDayN: '{n}日', ofPrice: 'オファー価格', ofFee: 'プラットフォーム手数料（{pct}%）', ofTotal: '承諾時の合計',
                 ofNote: '所有者が承諾するまで XRP はあなたのウォレットに残ります。オファー中は XRP Ledger が 0.2 XRP を準備金として確保し、終了時に戻ります。', ofSend: 'オファーを送る', ofMin: '最低オファー額は 1 XRP です。',
                 ofSignMake: '「{title}」に {total} XRP をオファー', ofMadeOk: '「{title}」へのオファーを送りました。所有者は Holdings で確認できます。', ofTitle: 'オファー', ofReceived: '受信', ofSent: '送信',
@@ -9162,7 +9162,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
                 ofErr_ledgerRejected: 'XRP Ledger が売却を拒否しました。何も移動していません。NFT はあなたのものです。', ofErr_tooMany: '有効なオファーが多すぎます。先にいくつか取り消してください。', ofErr_noBroker: '現在オファーは利用できません。後でお試しください。',
                 ofErr_declineFailed: '今はオファーを辞退できませんでした。数分後にお試しください。', ofErr_minPrice: '最低オファー額は 1 XRP です。', ofErr_ownNft: '自分の NFT にはオファーできません。',
                 ofErr_notBuyer: 'オファーを出した人だけが取り消せます。', ofErr_busy: 'このオファーは処理中です。', ofErr_pending: 'まだ検証されていません。数秒後にお試しください。' },
-            ko: { ofPushHint: 'Xaman을 사용하면 새 오퍼가 Xaman 앱으로도 전달되어 바로 수락할 수 있습니다.', ofMake: '오퍼하기', ofMakeTitle: '오퍼 보내기', ofListedAt: '{p} XRP에 판매 중', ofNotListedNote: '판매 중이 아닙니다: 오퍼가 소유자에게 바로 전달됩니다.', ofOwnerLbl: '소유자 {a}',
+            ko: { ofPushOff: "이 계정의 Xaman 알림이 꺼져 있습니다. Xaman에서 한 번 확인하면 새 오퍼를 Xaman에서 받아 바로 수락할 수 있습니다.", ofPushOn: "켜기", ofPushOnDesc: "서명하여 Xaman 오퍼 알림을 켭니다. 원장에는 아무것도 전송되지 않습니다.", ofPushOnOk: "Xaman 알림이 켜졌습니다: 대기 중인 오퍼를 Xaman으로 보내는 중입니다.", ofPushHint: 'Xaman을 사용하면 새 오퍼가 Xaman 앱으로도 전달되어 바로 수락할 수 있습니다.', ofMake: '오퍼하기', ofMakeTitle: '오퍼 보내기', ofListedAt: '{p} XRP에 판매 중', ofNotListedNote: '판매 중이 아닙니다: 오퍼가 소유자에게 바로 전달됩니다.', ofOwnerLbl: '소유자 {a}',
                 ofYourOffer: '내 오퍼', ofDuration: '오퍼 유효 기간', ofDay1: '1일', ofDayN: '{n}일', ofPrice: '오퍼 가격', ofFee: '플랫폼 수수료 ({pct}%)', ofTotal: '수락 시 합계',
                 ofNote: '소유자가 수락할 때까지 XRP는 내 지갑에 그대로 있습니다. 오퍼가 열려 있는 동안 XRP Ledger가 0.2 XRP를 예치하며, 종료되면 돌려받습니다.', ofSend: '오퍼 보내기', ofMin: '최소 오퍼는 1 XRP입니다.',
                 ofSignMake: '“{title}”에 {total} XRP 오퍼', ofMadeOk: '“{title}”에 오퍼를 보냈습니다. 소유자는 Holdings에서 확인합니다.', ofTitle: '오퍼', ofReceived: '받은 오퍼', ofSent: '보낸 오퍼',
@@ -9178,7 +9178,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
                 ofErr_ledgerRejected: 'XRP Ledger가 판매를 거부했습니다. 아무것도 이동하지 않았으며 NFT는 그대로 내 것입니다.', ofErr_tooMany: '열린 오퍼가 너무 많습니다. 먼저 일부를 취소하세요.', ofErr_noBroker: '지금은 오퍼를 사용할 수 없습니다. 나중에 다시 시도하세요.',
                 ofErr_declineFailed: '지금은 오퍼를 거절할 수 없습니다. 몇 분 후 다시 시도하세요.', ofErr_minPrice: '최소 오퍼는 1 XRP입니다.', ofErr_ownNft: '내 NFT에는 오퍼할 수 없습니다.',
                 ofErr_notBuyer: '오퍼를 보낸 사람만 취소할 수 있습니다.', ofErr_busy: '이 오퍼는 이미 처리 중입니다.', ofErr_pending: '아직 원장에서 검증되지 않았습니다. 잠시 후 다시 시도하세요.' },
-            zh: { ofPushHint: '使用 Xaman 时，新报价也会发送到你的 Xaman 应用，可直接接受。', ofMake: '出价', ofMakeTitle: '提出报价', ofListedAt: '挂售价 {p} XRP', ofNotListedNote: '未挂售：你的报价会直接发送给持有人。', ofOwnerLbl: '持有人 {a}',
+            zh: { ofPushOff: "此账户的 Xaman 通知已关闭。在 Xaman 中确认一次，即可在 Xaman 中收到新报价并直接接受。", ofPushOn: "开启", ofPushOnDesc: "签名以开启 Xaman 报价通知。不会向账本发送任何内容。", ofPushOnOk: "Xaman 通知已开启：待处理的报价正在发送到你的 Xaman。", ofPushHint: '使用 Xaman 时，新报价也会发送到你的 Xaman 应用，可直接接受。', ofMake: '出价', ofMakeTitle: '提出报价', ofListedAt: '挂售价 {p} XRP', ofNotListedNote: '未挂售：你的报价会直接发送给持有人。', ofOwnerLbl: '持有人 {a}',
                 ofYourOffer: '你的报价', ofDuration: '报价有效期', ofDay1: '1 天', ofDayN: '{n} 天', ofPrice: '报价', ofFee: '平台手续费（{pct}%）', ofTotal: '接受后合计',
                 ofNote: '在持有人接受之前，你的 XRP 一直留在你的钱包中。报价期间 XRP Ledger 会预留 0.2 XRP，报价结束后返还。', ofSend: '发送报价', ofMin: '最低报价为 1 XRP。',
                 ofSignMake: '为“{title}”报价 {total} XRP', ofMadeOk: '已为“{title}”发送报价。持有人会在 Holdings 中看到。', ofTitle: '报价', ofReceived: '收到', ofSent: '已发送',
@@ -9194,7 +9194,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
                 ofErr_ledgerRejected: 'XRP Ledger 拒绝了此交易。没有任何转移，你的 NFT 仍归你所有。', ofErr_tooMany: '你的进行中报价过多。请先取消一些。', ofErr_noBroker: '暂时无法使用报价功能，请稍后再试。',
                 ofErr_declineFailed: '暂时无法拒绝此报价，请几分钟后再试。', ofErr_minPrice: '最低报价为 1 XRP。', ofErr_ownNft: '不能对自己的 NFT 出价。',
                 ofErr_notBuyer: '只有报价人可以取消此报价。', ofErr_busy: '此报价正在处理中。', ofErr_pending: '账本尚未验证，请几秒后再试。' },
-            ru: { ofPushHint: 'С Xaman новые предложения также приходят в приложение Xaman — их можно сразу принять.', ofMake: 'Предложить цену', ofMakeTitle: 'Предложение цены', ofListedAt: 'Продаётся за {p} XRP', ofNotListedNote: 'Не выставлен на продажу: ваше предложение придёт прямо владельцу.', ofOwnerLbl: 'Владелец {a}',
+            ru: { ofPushOff: "Уведомления Xaman для этого аккаунта выключены. Подтвердите один раз в Xaman, чтобы получать новые предложения там и сразу принимать их.", ofPushOn: "Включить", ofPushOnDesc: "Подпишите, чтобы включить уведомления о предложениях в Xaman. В леджер ничего не отправляется.", ofPushOnOk: "Уведомления Xaman включены: ожидающие предложения отправляются в ваш Xaman.", ofPushHint: 'С Xaman новые предложения также приходят в приложение Xaman — их можно сразу принять.', ofMake: 'Предложить цену', ofMakeTitle: 'Предложение цены', ofListedAt: 'Продаётся за {p} XRP', ofNotListedNote: 'Не выставлен на продажу: ваше предложение придёт прямо владельцу.', ofOwnerLbl: 'Владелец {a}',
                 ofYourOffer: 'Ваше предложение', ofDuration: 'Срок действия', ofDay1: '1 день', ofDayN: '{n} дн.', ofPrice: 'Предлагаемая цена', ofFee: 'Комиссия платформы ({pct}%)', ofTotal: 'Итого при принятии',
                 ofNote: 'XRP остаётся в вашем кошельке, пока владелец не примет предложение. Пока оно открыто, XRP Ledger резервирует 0,2 XRP и возвращает их по окончании.', ofSend: 'Отправить предложение', ofMin: 'Минимальное предложение — 1 XRP.',
                 ofSignMake: 'Предложить {total} XRP за «{title}»', ofMadeOk: 'Предложение за «{title}» отправлено. Владелец увидит его в Holdings.', ofTitle: 'Предложения', ofReceived: 'Полученные', ofSent: 'Отправленные',
@@ -9382,7 +9382,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
         try {
             const { res, data } = await backendFetch(`/api/offers/${encodeURIComponent(acct)}${force ? '?fresh=1' : ''}`, { retry: false, timeout: 30000 });
             if (acct !== connectedAccount) return;
-            if (res.ok && data.success) { OFF.received = data.received || []; OFF.sent = data.sent || []; OFF.loadedAt = Date.now(); OFF.account = acct; }
+            if (res.ok && data.success) { OFF.received = data.received || []; OFF.sent = data.sent || []; OFF.loadedAt = Date.now(); OFF.account = acct; OFF.push = !!data.push; }
         } catch (e) { console.warn('[offers]', e); }
         finally { OFF.loading = false; }
         renderOffers();
@@ -9419,8 +9419,20 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
         box.innerHTML = `<section class="of-panel" aria-labelledby="of-panel-title"><div class="of-panel-h"><h3 id="of-panel-title">${ICON_OFFER}${esc(T('ofTitle'))}</h3>
             <div class="seg-ctl" role="tablist">${seg('received', T('ofReceived'), OFF.received.length)}${seg('sent', T('ofSent'), OFF.sent.length)}</div></div>
             <div class="of-list">${rows || `<div class="of-empty">${esc(T(tab === 'received' ? 'ofEmptyRecv' : 'ofEmptySent'))}</div>`}</div>
-            ${tab === 'received' && walletType === 'xaman' ? `<p class="of-note" style="margin-top:.75rem">${esc(T('ofPushHint'))}</p>` : ''}</section>`;
+            ${tab === 'received' && walletType === 'xaman' ? (OFF.push ? `<p class="of-note" style="margin-top:.75rem">${esc(T('ofPushHint'))}</p>`
+                : `<div class="of-note" style="margin-top:.75rem;display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;justify-content:space-between"><span>${esc(T('ofPushOff'))}</span><button type="button" class="of-btn of-btn-ghost of-btn-sm" data-action="offer-push-on">${esc(T('ofPushOn'))}</button></div>`) : ''}</section>`;
         box.classList.remove('hidden');
+    }
+
+    // Activa los avisos en Xaman: una firma de inicio de sesión entrega el permiso de Xaman y reenvía las ofertas pendientes
+    async function ofPushOn(btn) {
+        if (btn) btn.disabled = true;
+        try {
+            await signWithXaman({ endpoint: '/api/connect-wallet', body: {}, description: T('ofPushOnDesc') });
+            showToast(T('ofPushOnOk'), 'success');
+            setTimeout(() => loadOffers(true), 2500);
+        } catch (e) { reportError(e); }
+        finally { if (btn) btn.disabled = false; }
     }
 
     /* ---------- Eventos ---------- */
@@ -9434,6 +9446,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
         else if (a === 'offer-accept') openAcceptOffer(id);
         else if (a === 'offer-decline') declineOffer(id);
         else if (a === 'offer-cancel') cancelMyOffer(id);
+        else if (a === 'offer-push-on') ofPushOn(el);
         else if (a === 'offer-tab') { OFF.tab = el.dataset.v; renderOffers(); }
         else if (a === 'offers-view') { switchTab('mynfts'); OFF.tab = 'received'; loadOffers(true); setTimeout(() => { const b = document.getElementById('offers-box'); if (b && b.scrollIntoView) b.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250); }
         else if (a === 'offer-chip') { const i = document.getElementById('of-price'); if (i) { i.value = el.dataset.v; ofSum(); i.focus(); } }

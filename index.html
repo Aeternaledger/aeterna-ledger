@@ -819,6 +819,10 @@ header.hdr-tight #brand-chip{font-size:8.5px}
             .of-card { max-width: none; border-radius: 1.1rem 1.1rem 0 0; max-height: 94vh; padding-bottom: env(safe-area-inset-bottom, 0px); }
         }
     </style>
+<style>
+        .hero-sci { display: flex; align-items: flex-start; gap: .55rem; margin-top: .7rem; max-width: 52rem; font-size: .8rem; line-height: 1.5; color: #CBD5E1; }
+        .hero-sci svg { width: 1.05rem; height: 1.05rem; flex: 0 0 1.05rem; margin-top: .12rem; color: #D4AF37; }
+    </style>
     <!-- MAIN CONTAINER -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-8 sm:pt-7 sm:pb-10 w-full flex-grow">
         <!-- VISTA 1: STORE -->
@@ -826,10 +830,11 @@ header.hdr-tight #brand-chip{font-size:8.5px}
             <div class="hero-has-art relative overflow-hidden rounded-2xl border border-obsidian-border bg-gradient-to-b from-obsidian-card to-obsidian-dark p-6 sm:p-8">
                 <img class="hero-art" src="hero-solar.webp" alt="" aria-hidden="true" width="720" height="720" decoding="async" fetchpriority="high" draggable="false">
                 <span id="t-tag-genesis" class="text-[11px] uppercase tracking-widest text-obsidian-gold font-mono bg-obsidian-gold/10 px-3 py-1 rounded border border-obsidian-gold/20">Open NFT Marketplace · XRP Ledger</span>
-                <h2 id="t-store-title" class="text-2xl sm:text-3xl font-light text-white tracking-tight mt-2">The Unclaimed Universe, Immortalized as NFTs</h2>
+                <h2 id="t-store-title" class="text-2xl sm:text-3xl font-light text-white tracking-tight mt-2">The Known Universe, Preserved as NFTs</h2>
                 <p id="t-store-desc" class="text-slate-400 text-sm leading-relaxed mt-1 max-w-[52rem]">
                     Discover Aeterna's official collections — planetary worlds, natural elements, original art and archetypes — and mint, buy or sell your own NFTs in an open marketplace for every creator, anchored on the XRP Ledger.
                 </p>
+                <p class="hero-sci" id="t-store-sci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1.4"/><path d="M12 3.2c4.9 0 8.8 4 8.8 8.8S16.9 20.8 12 20.8 3.2 16.9 3.2 12"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(-35 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(35 12 12)"/></svg><span id="t-store-sci-t">Official collections built on scientific evidence: every NFT carries real data compiled from public, recognised scientific sources, with its credits.</span></p>
                 <div class="hero-chips" id="hero-chips">
                     <button type="button" onclick="switchTab('store')" class="hero-chip"><i>✦</i><span id="hero-chip-coll">Official collections</span></button>
                     <button type="button" onclick="switchTab('market')" class="hero-chip"><i>◈</i><span id="hero-chip-market">Open marketplace</span></button>
@@ -1548,7 +1553,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                 holdingsConnectMsg: "Connect your wallet to synchronize your acquired digital NFTs.",
                 aboutBadge: "Manifesto & Vision",
                 aboutTitle: "What is Aeterna Ledger?",
-                aboutDesc: "A digital registry dedicated to unclaimed elements associated with nature and the cosmos, represented strictly as NFTs on the XRP Ledger.",
+                aboutDesc: "A digital registry of the known universe: nature and the cosmos, preserved as NFTs on the XRP Ledger with real scientific data.",
                 footerText: "Aeterna Ledger Ecosystem • XRPL XLS-20 Standard & Xaman • NFTs represent digital assets exclusively valid within the XRPL network.",
                 modalListTitle: "List NFT for sale",
                 lblNftId: "NFTokenID (XRPL Token Identifier) *",
@@ -1594,7 +1599,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                 holdingsConnectMsg: "Conecta tu billetera para sincronizar tus NFTs adquiridos.",
                 aboutBadge: "Manifiesto y Visión",
                 aboutTitle: "¿Qué es Aeterna Ledger?",
-                aboutDesc: "Un registro digital dedicado a elementos de la naturaleza y del cosmos sin dueño, representados estrictamente como NFTs en la red XRP Ledger.",
+                aboutDesc: "Un registro digital del universo conocido: la naturaleza y el cosmos, preservados como NFTs en el XRP Ledger con datos científicos reales.",
                 footerText: "Ecosistema Aeterna Ledger • Estándar XRPL XLS-20 & Xaman • Los NFTs representan activos válidos exclusivamente en la red XRPL.",
                 modalListTitle: "List NFT for sale",
                 lblNftId: "NFTokenID (Identificador del Token XRPL) *",
@@ -1640,7 +1645,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                 holdingsConnectMsg: "ウォレットを接続して保有NFTを同期してください。",
                 aboutBadge: "マニフェストとビジョン",
                 aboutTitle: "Aeterna Ledgerとは？",
-                aboutDesc: "自然や宇宙に関する未所有要素をXRPL上のNFTとして記録するデジタルレジストリ。",
+                aboutDesc: "既知の宇宙――自然と宇宙――を、実際の科学データとともにXRP Ledger上のNFTとして保存するデジタルレジストリ。",
                 footerText: "Aeterna Ledger • XRPL XLS-20規格 & Xaman • NFTはXRPL内限定で有効なデジタル資産です。",
                 modalListTitle: "List NFT for sale",
                 lblNftId: "NFTokenID (XRPLトークンID) *",
@@ -1686,7 +1691,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                 holdingsConnectMsg: "보유 중인 NFT를 동기화하려면 지갑을 연결하세요.",
                 aboutBadge: "선언문 및 비전",
                 aboutTitle: "Aeterna Ledger란 무엇인가요?",
-                aboutDesc: "자연과 우주의 미소유 요소를 XRP Ledger 상의 NFT로 기록하는 디지털 원장입니다.",
+                aboutDesc: "알려진 우주, 즉 자연과 우주를 실제 과학 데이터와 함께 XRP Ledger의 NFT로 보존하는 디지털 레지스트리입니다.",
                 footerText: "Aeterna Ledger • XRPL XLS-20 표준 & Xaman • NFT는 XRPL 내에서만 유효한 디지털 자산입니다.",
                 modalListTitle: "List NFT for sale",
                 lblNftId: "NFTokenID (XRPL 토큰 식별자) *",
@@ -1732,7 +1737,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                 holdingsConnectMsg: "请连接钱包以同步您已获得的数字 NFT。",
                 aboutBadge: "宣言与愿景",
                 aboutTitle: "什么是 Aeterna Ledger？",
-                aboutDesc: "一个致力于将自然与宇宙无主元素以 NFT 形式记录在 XRP Ledger 上的数字账本。",
+                aboutDesc: "一个记录已知宇宙的数字登记册：以真实科学数据，将自然与宇宙作为 NFT 保存在 XRP Ledger 上。",
                 footerText: "Aeterna Ledger 生态 • XRPL XLS-20 标准 & Xaman • NFT 仅在 XRPL 网络内有效。",
                 modalListTitle: "List NFT for sale",
                 lblNftId: "NFTokenID (XRPL 代币标识符) *",
@@ -1778,7 +1783,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                 holdingsConnectMsg: "Подключите кошелек для синхронизации ваших NFT.",
                 aboutBadge: "Манифест и Видение",
                 aboutTitle: "Что такое Aeterna Ledger?",
-                aboutDesc: "Цифровой реестр бесхозных элементов природы и космоса в виде NFT на блокчейне XRP Ledger.",
+                aboutDesc: "Цифровой реестр познанной Вселенной: природа и космос, сохранённые в виде NFT в XRP Ledger с реальными научными данными.",
                 footerText: "Экосистема Aeterna Ledger • Стандарт XRPL XLS-20 и Xaman • NFT действительны только в сети XRPL.",
                 modalListTitle: "List NFT for sale",
                 lblNftId: "NFTokenID (Идентификатор XRPL) *",
@@ -1934,7 +1939,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
             TREASURY_ADDRESS: 'rGqRMMpvGvQcmPMpDZhHk2dokcUV1Tedxd',
             // Aviso legal y pie de página. Completa ENTITY / CONTACT_EMAIL / JURISDICTION cuando los tengas (si están vacíos no se muestran).
             // TRADEMARK: usa '™' mientras la marca NO esté registrada; cambia a '®' solo cuando lo esté.
-            LEGAL: { ENTITY: '', CONTACT_EMAIL: '', JURISDICTION: '', LAST_UPDATED: '2026-11-12', TRADEMARK: '™' },
+            LEGAL: { ENTITY: '', CONTACT_EMAIL: '', JURISDICTION: '', LAST_UPDATED: '2026-12-14', TRADEMARK: '™' },
             SOCIAL: { X: 'https://x.com/aeternaledger', INSTAGRAM: 'https://www.instagram.com/aeternaledger/' },
             ROWS_PER_PAGE: 4,                 // filas de NFTs por página (4 columnas en escritorio)
             MAX_NFTS_SCAN: 800,               // límite de NFTs revisados por lista
@@ -1947,7 +1952,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
             WALLETCONNECT_PROJECT_ID: '11c0392b7d689794bb55c117a0475080',
             WALLETCONNECT_SDK: 'https://cdn.jsdelivr.net/npm/@walletconnect/sign-client@2.23.10/dist/index.umd.js',
             QR_LIB: 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',
-            // Orbitor (ChainSafe) es un gateway público y gratuito de IPFS. El gateway de Pinata queda solo como último recurso.
+            // Gateways IPFS públicos y gratuitos (nunca el de Pinata)
             IPFS_GATEWAYS: ['https://ipfs.orbitor.dev/ipfs/', 'https://latam.orbitor.dev/ipfs/', 'https://eu.orbitor.dev/ipfs/', 'https://apac.orbitor.dev/ipfs/', 'https://w3s.link/ipfs/', 'https://4everland.io/ipfs/', 'https://ipfs.filebase.io/ipfs/', 'https://dget.top/ipfs/', 'https://ipfs.storry.tv/ipfs/', 'https://ipfs.cyou/ipfs/', 'https://ipfs.io/ipfs/', 'https://dweb.link/ipfs/']
         };
         const NETWORKS = {
@@ -2046,7 +2051,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                 metaOther: 'Other data', metaSources: 'Media sources', metaCreator: 'Creator', metaPublisher: 'Publisher', metaCollection: 'Collection', metaFamily: 'Family',
                 metaCategory: 'Category', metaSubcategories: 'Subcategories', metaChecksum: 'Media checksum', metaAlgorithm: 'Algorithm', metaImage: 'Image', metaVideo: 'Video / 3D',
                 metaCopyJson: 'Copy JSON', metaMediaOverride: 'Media served from a custom IPFS address',
-                adminMediaTitle: 'Admin · IPFS media', adminMediaDesc: 'Show a different IPFS address for this NFT image and video, served through the free Orbitor gateway (no Pinata bandwidth). Leave a field empty to keep the current one.',
+                adminMediaTitle: 'Admin · IPFS media', adminMediaDesc: 'Show a different IPFS address for this NFT image and video, served through free public IPFS gateways (no Pinata bandwidth). Leave a field empty to keep the current one.',
                 adminMediaImage: 'Image (CID or ipfs://…)', adminMediaVideo: 'Video / 3D (CID or ipfs://…)', adminMediaSave: 'Save with Xaman signature', adminMediaClear: 'Remove override',
                 adminMediaExport: 'Copy all overrides (JSON)', adminMediaXamanOnly: 'To edit media, connect with Xaman (a signature is required).', adminMediaOk: 'Media address updated.',
                 adminMediaEmpty: 'Enter an image or video address.', scanToMedia: 'Sign to update the media of "{title}"', adminMediaNotApplied: 'The change was not applied: this account is not an administrator.',
@@ -2113,7 +2118,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                 metaOther: 'Otros datos', metaSources: 'Origen de los medios', metaCreator: 'Creador', metaPublisher: 'Editor', metaCollection: 'Colección', metaFamily: 'Familia',
                 metaCategory: 'Categoría', metaSubcategories: 'Subcategorías', metaChecksum: 'Checksum del medio', metaAlgorithm: 'Algoritmo', metaImage: 'Imagen', metaVideo: 'Video / 3D',
                 metaCopyJson: 'Copiar JSON', metaMediaOverride: 'Medios servidos desde una dirección IPFS personalizada',
-                adminMediaTitle: 'Admin · Medios IPFS', adminMediaDesc: 'Muestra otra dirección IPFS para la imagen y el video de este NFT, servida por el gateway gratuito Orbitor (sin consumir ancho de banda de Pinata). Deja un campo vacío para mantener el actual.',
+                adminMediaTitle: 'Admin · Medios IPFS', adminMediaDesc: 'Muestra otra dirección IPFS para la imagen y el video de este NFT, servida por gateways IPFS públicos y gratuitos (sin consumir ancho de banda de Pinata). Deja un campo vacío para mantener el actual.',
                 adminMediaImage: 'Imagen (CID o ipfs://…)', adminMediaVideo: 'Video / 3D (CID o ipfs://…)', adminMediaSave: 'Guardar con firma de Xaman', adminMediaClear: 'Quitar cambio',
                 adminMediaExport: 'Copiar todos los cambios (JSON)', adminMediaXamanOnly: 'Para editar los medios, conéctate con Xaman (se requiere una firma).', adminMediaOk: 'Dirección de medios actualizada.',
                 adminMediaEmpty: 'Ingresa una dirección de imagen o de video.', scanToMedia: 'Firma para actualizar los medios de "{title}"', adminMediaNotApplied: 'El cambio no se aplicó: esta cuenta no es administradora.',
@@ -2123,58 +2128,58 @@ header.hdr-tight #brand-chip{font-size:8.5px}
         // Texto de "What is Aeterna Ledger?" en los 6 idiomas (7 párrafos)
         const ABOUT_BODY = {
             en: [
-                'Aeterna Ledger is a digital registry of NFTs dedicated to the unclaimed, the intangible and the immeasurable.',
-                'From the elements of nature to the mysteries of the cosmos, from celestial phenomena to abstract concepts, Aeterna explores an immense universe of things that have no conventional owner, yet can be represented, minted as NFTs and preserved as unique digital assets.',
+                'Aeterna Ledger is a digital registry of NFTs dedicated to the known universe: nature, the cosmos and the knowledge that describes them.',
+                'From the elements of nature to the mysteries of the cosmos, from celestial phenomena to abstract concepts, Aeterna explores an immense universe that belongs to everyone, yet can be represented, minted as NFTs and preserved as unique digital assets.',
                 'The possibilities are virtually limitless. Anything that can be imagined, represented and transformed into an NFT can find its place within this digital registry.',
-                'The world is full of things that belong to no one. Aeterna gives their representations a permanent digital existence on the XRP Ledger.',
-                'Beyond its registry, Aeterna opens its marketplace to everyone. Creators, collectors and visionaries are welcome to bring their own interpretations of the unclaimed universe, making their NFTs available for others to discover, collect and acquire. Every creation becomes another contribution to an ever-expanding digital universe.',
+                'The universe belongs to no one, but its knowledge can be preserved. Aeterna gives its representations a permanent digital existence on the XRP Ledger.',
+                'Beyond its registry, Aeterna opens its marketplace to everyone. Creators, collectors and visionaries are welcome to bring their own interpretations of the universe, making their NFTs available for others to discover, collect and acquire. Every creation becomes another contribution to an ever-expanding digital universe.',
                 'Nothing is too abstract to be represented. Nothing is too distant to be registered.',
-                'A universe of unclaimed possibilities, imagined by many, preserved forever on XRPL.'
+                'A universe of knowledge and possibilities, imagined by many, preserved forever on XRPL.'
             ],
             es: [
-                'Aeterna Ledger es un registro digital de NFTs dedicado a lo que no tiene dueño, lo intangible y lo inconmensurable.',
-                'Desde los elementos de la naturaleza hasta los misterios del cosmos, desde los fenómenos celestes hasta los conceptos abstractos, Aeterna explora un universo inmenso de cosas que no tienen un propietario convencional, pero que pueden ser representadas, convertidas en NFTs y preservadas como activos digitales únicos.',
+                'Aeterna Ledger es un registro digital de NFTs dedicado al universo conocido: la naturaleza, el cosmos y el conocimiento que los describe.',
+                'Desde los elementos de la naturaleza hasta los misterios del cosmos, desde los fenómenos celestes hasta los conceptos abstractos, Aeterna explora un universo inmenso que pertenece a todos, pero que puede ser representado, convertido en NFTs y preservado como activos digitales únicos.',
                 'Las posibilidades son prácticamente ilimitadas. Todo lo que pueda imaginarse, representarse y transformarse en un NFT puede encontrar su lugar dentro de este registro digital.',
-                'El mundo está lleno de cosas que no pertenecen a nadie. Aeterna da a sus representaciones una existencia digital permanente en el XRP Ledger.',
-                'Más allá de su registro, Aeterna abre su marketplace a todos. Creadores, coleccionistas y visionarios son bienvenidos a aportar sus propias interpretaciones del universo sin dueño, poniendo sus NFTs a disposición de otros para que los descubran, coleccionen y adquieran. Cada creación se convierte en un aporte más a un universo digital en constante expansión.',
+                'El universo no pertenece a nadie, pero su conocimiento puede preservarse. Aeterna da a sus representaciones una existencia digital permanente en el XRP Ledger.',
+                'Más allá de su registro, Aeterna abre su marketplace a todos. Creadores, coleccionistas y visionarios son bienvenidos a aportar sus propias interpretaciones del universo, poniendo sus NFTs a disposición de otros para que los descubran, coleccionen y adquieran. Cada creación se convierte en un aporte más a un universo digital en constante expansión.',
                 'Nada es demasiado abstracto para ser representado. Nada está demasiado lejos para ser registrado.',
-                'Un universo de posibilidades sin dueño, imaginado por muchos, preservado para siempre en XRPL.'
+                'Un universo de conocimiento y posibilidades, imaginado por muchos, preservado para siempre en XRPL.'
             ],
             ja: [
-                'Aeterna Ledgerは、誰のものでもないもの、形のないもの、測り知れないものに捧げられた、NFTのデジタル・レジストリです。',
-                '自然の要素から宇宙の神秘、天体現象から抽象的な概念に至るまで、Aeternaは、従来の意味での所有者を持たないものの広大な世界を探求します。それらは、唯一無二のデジタル資産として表現され、NFTとして発行され、保存されることができます。',
+                'Aeterna Ledgerは、既知の宇宙――自然、宇宙、そしてそれらを記述する知識――に捧げられた、NFTのデジタル・レジストリです。',
+                '自然の要素から宇宙の神秘、天体現象から抽象的な概念に至るまで、Aeternaは、すべての人に属する広大な宇宙を探求します。それらは、唯一無二のデジタル資産として表現され、NFTとして発行され、保存されることができます。',
                 '可能性はほぼ無限です。想像でき、表現でき、NFTへと変換できるものであれば、このデジタル・レジストリの中に居場所を見つけることができます。',
-                '世界には、誰のものでもないものが溢れています。Aeternaは、それらを表すものにXRP Ledger上での永続的なデジタルの存在を与えます。',
-                'レジストリにとどまらず、Aeternaはそのマーケットプレイスをすべての人に開放します。クリエイター、コレクター、そしてビジョナリーの皆さんは、持ち主のいない宇宙についてそれぞれの解釈を持ち寄り、NFTを他の人が発見し、収集し、取得できるように公開することを歓迎します。すべての創作は、拡大し続けるデジタル宇宙への新たな貢献となります。',
+                '宇宙は誰のものでもありませんが、その知識は保存することができます。Aeternaは、その表現にXRP Ledger上での永続的なデジタルの存在を与えます。',
+                'レジストリにとどまらず、Aeternaはそのマーケットプレイスをすべての人に開放します。クリエイター、コレクター、そしてビジョナリーの皆さんは、宇宙についてそれぞれの解釈を持ち寄り、NFTを他の人が発見し、収集し、取得できるように公開することを歓迎します。すべての創作は、拡大し続けるデジタル宇宙への新たな貢献となります。',
                 '抽象的すぎて表現できないものはありません。遠すぎて登録できないものはありません。',
-                '多くの人々によって想像された、持ち主のいない可能性の宇宙が、XRPL上に永遠に保存されます。'
+                '多くの人々によって想像された、知識と可能性の宇宙が、XRPL上に永遠に保存されます。'
             ],
             ko: [
-                'Aeterna Ledger는 주인 없는 것, 무형의 것, 헤아릴 수 없는 것에 헌정된 NFT 디지털 레지스트리입니다.',
-                '자연의 요소에서 우주의 신비까지, 천체 현상에서 추상적 개념에 이르기까지, Aeterna는 전통적인 의미의 소유자가 없지만 고유한 디지털 자산으로 표현되고, NFT로 발행되고, 보존될 수 있는 방대한 세계를 탐구합니다.',
+                'Aeterna Ledger는 알려진 우주, 즉 자연과 우주, 그리고 그것을 설명하는 지식에 헌정된 NFT 디지털 레지스트리입니다.',
+                '자연의 요소에서 우주의 신비까지, 천체 현상에서 추상적 개념에 이르기까지, Aeterna는 모두에게 속하면서도 고유한 디지털 자산으로 표현되고, NFT로 발행되고, 보존될 수 있는 방대한 우주를 탐구합니다.',
                 '가능성은 사실상 무한합니다. 상상하고, 표현하고, NFT로 바꿀 수 있는 모든 것은 이 디지털 레지스트리 안에서 자리를 찾을 수 있습니다.',
-                '세상에는 누구의 것도 아닌 것들이 가득합니다. Aeterna는 그것들의 표현에 XRP Ledger 상의 영구적인 디지털 존재를 부여합니다.',
-                '레지스트리를 넘어, Aeterna는 마켓플레이스를 모두에게 개방합니다. 크리에이터, 컬렉터, 그리고 비저너리 여러분은 주인 없는 우주에 대한 자신만의 해석을 가져와 NFT를 다른 사람들이 발견하고, 수집하고, 구매할 수 있도록 공개하실 수 있습니다. 모든 창작물은 끊임없이 확장되는 디지털 우주에 더해지는 또 하나의 기여가 됩니다.',
+                '우주는 누구의 것도 아니지만, 그 지식은 보존될 수 있습니다. Aeterna는 그 표현에 XRP Ledger 상의 영구적인 디지털 존재를 부여합니다.',
+                '레지스트리를 넘어, Aeterna는 마켓플레이스를 모두에게 개방합니다. 크리에이터, 컬렉터, 그리고 비저너리 여러분은 우주에 대한 자신만의 해석을 가져와 NFT를 다른 사람들이 발견하고, 수집하고, 구매할 수 있도록 공개하실 수 있습니다. 모든 창작물은 끊임없이 확장되는 디지털 우주에 더해지는 또 하나의 기여가 됩니다.',
                 '너무 추상적이어서 표현할 수 없는 것은 없습니다. 너무 멀어서 등록할 수 없는 것은 없습니다.',
-                '많은 이들이 상상한, 주인 없는 가능성의 우주가 XRPL에 영원히 보존됩니다.'
+                '많은 이들이 상상한 지식과 가능성의 우주가 XRPL에 영원히 보존됩니다.'
             ],
             zh: [
-                'Aeterna Ledger 是一个 NFT 数字登记册，致力于那些无主的、无形的、不可估量的事物。',
-                '从自然元素到宇宙奥秘，从天体现象到抽象概念，Aeterna 探索着一个由无数事物构成的浩瀚宇宙——它们没有传统意义上的所有者，却可以被表达、被铸造为 NFT，并作为独一无二的数字资产得以保存。',
+                'Aeterna Ledger 是一个 NFT 数字登记册，致力于已知的宇宙：自然、宇宙，以及描述它们的知识。',
+                '从自然元素到宇宙奥秘，从天体现象到抽象概念，Aeterna 探索着一个属于所有人的浩瀚宇宙——它可以被表达、被铸造为 NFT，并作为独一无二的数字资产得以保存。',
                 '可能性几乎没有边界。任何可以被想象、被表达并转化为 NFT 的事物，都能在这个数字登记册中找到自己的位置。',
-                '世界上充满了不属于任何人的事物。Aeterna 为它们的表现形式赋予在 XRP Ledger 上永久的数字存在。',
-                '除了登记册之外，Aeterna 还向所有人开放其市场。欢迎创作者、收藏者和远见者带来他们对这个无主宇宙的独特诠释，将自己的 NFT 提供给他人发现、收藏和获取。每一件作品，都将成为这个不断扩展的数字宇宙的又一份贡献。',
+                '宇宙不属于任何人，但它的知识可以被保存。Aeterna 为它的表现形式赋予在 XRP Ledger 上永久的数字存在。',
+                '除了登记册之外，Aeterna 还向所有人开放其市场。欢迎创作者、收藏者和远见者带来他们对宇宙的独特诠释，将自己的 NFT 提供给他人发现、收藏和获取。每一件作品，都将成为这个不断扩展的数字宇宙的又一份贡献。',
                 '没有什么过于抽象而无法被表达，没有什么过于遥远而无法被登记。',
-                '一个由众人想象的无主可能性的宇宙，永久保存于 XRPL。'
+                '一个由众人想象的知识与可能性的宇宙，永久保存于 XRPL。'
             ],
             ru: [
-                'Aeterna Ledger — это цифровой реестр NFT, посвящённый тому, что не имеет владельца, нематериальному и неизмеримому.',
-                'От стихий природы до тайн космоса, от небесных явлений до абстрактных понятий — Aeterna исследует огромную вселенную вещей, у которых нет привычного владельца, но которые можно представить, выпустить в виде NFT и сохранить как уникальные цифровые активы.',
+                'Aeterna Ledger — это цифровой реестр NFT, посвящённый познанной Вселенной: природе, космосу и знаниям, которые их описывают.',
+                'От стихий природы до тайн космоса, от небесных явлений до абстрактных понятий — Aeterna исследует огромную вселенную, принадлежащую всем, которую можно представить, выпустить в виде NFT и сохранить как уникальные цифровые активы.',
                 'Возможности практически безграничны. Всё, что можно вообразить, представить и превратить в NFT, может найти своё место в этом цифровом реестре.',
-                'Мир полон вещей, которые не принадлежат никому. Aeterna дарит их образам постоянное цифровое существование в XRP Ledger.',
-                'Помимо реестра, Aeterna открывает свой маркетплейс для всех. Создатели, коллекционеры и визионеры могут привнести собственные интерпретации вселенной, у которой нет владельца, сделав свои NFT доступными для других — чтобы их открывали, коллекционировали и приобретали. Каждое творение становится ещё одним вкладом в постоянно расширяющуюся цифровую вселенную.',
+                'Вселенная не принадлежит никому, но знания о ней можно сохранить. Aeterna дарит её образам постоянное цифровое существование в XRP Ledger.',
+                'Помимо реестра, Aeterna открывает свой маркетплейс для всех. Создатели, коллекционеры и визионеры могут привнести собственные интерпретации вселенной, сделав свои NFT доступными для других — чтобы их открывали, коллекционировали и приобретали. Каждое творение становится ещё одним вкладом в постоянно расширяющуюся цифровую вселенную.',
                 'Нет ничего слишком абстрактного, чтобы быть представленным. Нет ничего слишком далёкого, чтобы быть зарегистрированным.',
-                'Вселенная ничейных возможностей, воображаемая многими, сохранённая навсегда в XRPL.'
+                'Вселенная знаний и возможностей, воображаемая многими, сохранённая навсегда в XRPL.'
             ]
         };
         function T(key, params) {
@@ -2199,7 +2204,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
 
         /* ===== Textos de Store, Marketplace y About (6 idiomas) ===== */
         Object.assign(translations.en, {
-            tagGenesis: "The Aeterna Collection", storeTitle: "The Unclaimed Universe, Immortalized as NFTs",
+            tagGenesis: "The Aeterna Collection", storeTitle: "The Known Universe, Preserved as NFTs",
             storeDesc: "A permanent digital registry of planetary worlds, natural elements, original art, and foundational archetypes—anchored on the XRP Ledger.",
             marketBadge: "Curated Community Marketplace", marketTitle: "Trade & List Your Minted NFTs",
             marketDesc: "Already hold minted NFTs or full collections? Click {list} to showcase your pieces live in the marketplace and connect with collectors.",
@@ -2211,7 +2216,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
             aboutQuote: '"A curated digital universe where art, nature, and ideas live permanently on the blockchain."', aboutExploreBtn: "Browse the Collection →"
         });
         Object.assign(translations.es, {
-            tagGenesis: "La Colección Aeterna", storeTitle: "El Universo Sin Dueño, Inmortalizado en NFTs",
+            tagGenesis: "La Colección Aeterna", storeTitle: "El universo conocido, preservado en NFTs",
             storeDesc: "Un registro digital permanente de mundos planetarios, elementos naturales, arte original y arquetipos fundamentales, anclado en el XRP Ledger.",
             marketBadge: "Marketplace Comunitario Curado", marketTitle: "Publica y Comercia tus NFTs Creados",
             marketDesc: "¿Ya tienes NFTs creados o colecciones completas? Pulsa {list} para exhibir tus piezas en vivo en el marketplace y conectar con coleccionistas.",
@@ -2223,7 +2228,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
             aboutQuote: '"Un universo digital curado donde el arte, la naturaleza y las ideas viven para siempre en la blockchain."', aboutExploreBtn: "Explorar la Colección →"
         });
         Object.assign(translations.ja, {
-            tagGenesis: "AETERNA コレクション", storeTitle: "持ち主のいない宇宙を、NFTとして永遠に",
+            tagGenesis: "AETERNA コレクション", storeTitle: "既知の宇宙を、NFTとして永遠に",
             storeDesc: "惑星の世界、自然の要素、オリジナルアート、そして根源的なアーキタイプを記録する恒久的なデジタル・レジストリ。XRP Ledger に刻まれています。",
             marketBadge: "厳選コミュニティ・マーケットプレイス", marketTitle: "ミント済みNFTを出品・取引する",
             marketDesc: "ミント済みのNFTやコレクション全体をお持ちですか？「{list}」をクリックして、作品をマーケットプレイスにリアルタイムで展示し、コレクターとつながりましょう。",
@@ -2235,7 +2240,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
             aboutQuote: "「アート、自然、そしてアイデアがブロックチェーン上で永遠に息づく、厳選されたデジタル宇宙。」", aboutExploreBtn: "コレクションを見る →"
         });
         Object.assign(translations.ko, {
-            tagGenesis: "AETERNA 컬렉션", storeTitle: "주인 없는 우주를 NFT로 영원히",
+            tagGenesis: "AETERNA 컬렉션", storeTitle: "알려진 우주, NFT로 보존하다",
             storeDesc: "행성의 세계, 자연 요소, 오리지널 아트, 그리고 근원적인 원형을 담은 영구적인 디지털 레지스트리 — XRP Ledger에 기록됩니다.",
             marketBadge: "엄선된 커뮤니티 마켓플레이스", marketTitle: "민팅한 NFT를 거래하고 등록하세요",
             marketDesc: "이미 민팅한 NFT나 전체 컬렉션을 보유하고 계신가요? ‘{list}’ 버튼을 클릭하여 마켓플레이스에 작품을 실시간으로 선보이고 컬렉터와 만나보세요.",
@@ -2247,7 +2252,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
             aboutQuote: '"예술, 자연, 아이디어가 블록체인 위에서 영원히 살아 숨 쉬는 큐레이션된 디지털 우주."', aboutExploreBtn: "컬렉션 둘러보기 →"
         });
         Object.assign(translations.zh, {
-            tagGenesis: "AETERNA 珍藏系列", storeTitle: "将无主的宇宙，永久铸为 NFT",
+            tagGenesis: "AETERNA 珍藏系列", storeTitle: "已知的宇宙，以 NFT 永久保存",
             storeDesc: "一个永久的数字登记册，收录行星世界、自然元素、原创艺术与根本原型——锚定于 XRP Ledger。",
             marketBadge: "精选社区市场", marketTitle: "交易并挂牌您铸造的 NFT",
             marketDesc: "已经持有铸造好的 NFT 或完整系列？点击 {list}，即可在市场中实时展示您的作品，并与收藏家建立联系。",
@@ -2259,7 +2264,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
             aboutQuote: "“一个精心策展的数字宇宙，让艺术、自然与创意永久存续于区块链之上。”", aboutExploreBtn: "浏览收藏 →"
         });
         Object.assign(translations.ru, {
-            tagGenesis: "Коллекция AETERNA", storeTitle: "Вселенная без владельца, увековеченная в NFT",
+            tagGenesis: "Коллекция AETERNA", storeTitle: "Познанная Вселенная, сохранённая в NFT",
             storeDesc: "Постоянный цифровой реестр планетарных миров, природных элементов, оригинального искусства и основополагающих архетипов — закреплённый в XRP Ledger.",
             marketBadge: "Курируемый маркетплейс сообщества", marketTitle: "Торгуйте и выставляйте свои NFT",
             marketDesc: "Уже есть выпущенные NFT или целые коллекции? Нажмите «{list}», чтобы выставить свои работы на маркетплейсе и найти коллекционеров.",
@@ -2319,7 +2324,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
         }
         function isVideoUrl(url) { return !!url && /\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(url); }
         // Cualquier enlace https a un gateway de IPFS (Pinata, ipfs.io, subdominios…) se convierte en ipfs://CID/ruta:
-        // así SIEMPRE se sirve por nuestra lista (Orbitor primero) y nunca gasta ancho de banda de Pinata.
+        // Gateways IPFS públicos y gratuitos (nunca el de Pinata)
         function canonIpfs(u) {
             if (typeof u !== 'string') return u;
             const s = u.trim();
@@ -5311,7 +5316,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
             const imgRaw = m.image || m.image_url || m.imageUrl || m.img, vidRaw = m.animation_url || m.video || m.video_url;
             if (imgRaw) src.push([T('metaImage'), `<span class="font-mono text-[10px] break-all text-slate-300">${esc(String(imgRaw).slice(0, 300))}</span>`]);
             if (vidRaw) src.push([T('metaVideo'), `<span class="font-mono text-[10px] break-all text-slate-300">${esc(String(vidRaw).slice(0, 300))}</span>`]);
-            if (nft.mediaOverride) src.push(['Orbitor', `<span class="text-emerald-300 text-[10px]">${esc(T('metaMediaOverride'))}</span>`]);
+            if (nft.mediaOverride) src.push(['IPFS', `<span class="text-emerald-300 text-[10px]">${esc(T('metaMediaOverride'))}</span>`]);
             if (src.length) parts.push(metaCard(T('metaSources'), metaKv(src)));
             const rest = Object.entries(m).filter(([k]) => !META_HANDLED.has(k)).slice(0, 30);
             if (rest.length) parts.push(metaCard(T('metaOther'), metaKv(rest.map(([k, v]) => [humanize(k), metaVal(v)]))));
@@ -5338,7 +5343,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
             else wrap.classList.add('hidden');
             updateMetaToggle();
         }
-        // Panel de administrador: otra dirección IPFS (imagen / video) servida por el gateway gratuito Orbitor
+        // Gateways IPFS públicos y gratuitos (nunca el de Pinata)
         function renderAdminPanel(nft) {
             const wrap = document.getElementById('detail-admin-wrap');
             if (!wrap) return;
@@ -5762,6 +5767,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                     'An NFT is a unique digital representation. It is not ownership of the thing it represents.',
                     'Aeterna never holds your keys, funds or NFTs. You sign every transaction in your own wallet.',
                     'A platform fee of {fee}% applies to purchases made through this website and is shown before you sign.',
+                    'Official Aeterna NFTs are built on scientific evidence: they carry data compiled from public, recognised scientific sources, with their sources and credits.',
                     'Crypto-assets are volatile and blockchain transactions are irreversible. Nothing here is financial advice.'
                 ],
                 sections: [
@@ -5771,8 +5777,8 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                         'You cannot own the Moon by minting or buying an NFT that represents it. You can own a unique NFT representation of the Moon.',
                         'No one can claim ownership of gravity, time, the stars or other natural phenomena. You can register and own an original digital representation of those concepts.'
                     ], p2: [
-                        'Aeterna does not claim ownership of the universe. It is an archive of the unclaimed universe, built on three ideas: AETERNA (permanence), LEDGER (registration and immutability) and UNCLAIMED (an infinite universe of possibilities).',
-                        'Claim the representation. Preserve the intangible. Make the eternal digital.'
+                        'Aeterna does not claim ownership of the universe. It is a living archive of nature and the cosmos, built on two ideas: AETERNA (permanence) and LEDGER (registration and immutability).',
+                        'Collect the representation. Preserve the knowledge. Make the eternal digital.'
                     ] },
                     { h: 'What you acquire', p: [
                         'An NFT on Aeterna is a token on the XRP Ledger (XLS-20) that points to metadata and media. Acquiring it gives you that token and only the rights, if any, expressly granted by its creator.'
@@ -5780,7 +5786,11 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                         'It does not transfer ownership, sovereignty or title over any celestial body, land, natural resource, living being, natural phenomenon, discovery, concept, name or other underlying subject.',
                         'It does not transfer copyright, trademark or other intellectual property in the artwork or media. Unless the creator states otherwise, the creator keeps those rights and the holder receives a personal, non-exclusive right to display the NFT for non-commercial purposes.',
                         'Celestial bodies are governed by international law; under the Outer Space Treaty (1967) they are not subject to national appropriation. Nothing on this website is, or should be read as, a claim of sovereignty or property over them.',
-                        'Information shown in an NFT (for example coordinates, classifications or physical data) is provided by its creator, may be artistic or fictional, and is not scientific certification.'
+                        'In NFTs created by other users, any information shown (for example coordinates, classifications or physical data) is provided by their creator, may be artistic or fictional, and is not verified by Aeterna. Official Aeterna NFTs follow the scientific basis described below.'
+                    ] },
+                    { h: 'Scientific basis of official Aeterna NFTs', p: [
+                        'The official Aeterna Ledger{tm} collections are built on scientific evidence. Each NFT carries, in its own metadata, data compiled from public and recognised scientific sources, such as space agencies, observatories and scientific databases: for example its radius, density, surface gravity, rotation and orbital period, atmosphere or discovery, together with the sources consulted and the credits of the images used. Each piece is therefore both an artwork and a permanent record of verifiable scientific knowledge about what it represents.',
+                        'These data reflect the values published at the time of minting and are provided for educational and informational purposes. Science advances and some values may be refined over time; the NFT keeps them as they were published. Citing a source does not mean that the institution is affiliated with Aeterna, endorses it or certifies the NFT.'
                     ] },
                     { h: 'Our role and self-custody', p: [
                         'Aeterna Ledger{tm} is an interface to the XRP Ledger. You connect your own third-party wallet (such as Xaman or Joey Wallet) and sign each transaction there. Aeterna never has access to your private keys, funds or NFTs and cannot reverse, cancel or recover a transaction.',
@@ -5799,14 +5809,14 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                         'Nothing on this website is financial, investment, legal or tax advice, and Aeterna makes no promise of profit. NFTs are offered as digital collectibles, not as investment products. You are responsible for your own tax obligations.'
                     ] },
                     { h: 'Permanence and availability of content', p: [
-                        'Words such as “permanent” or “forever” describe the intent of recording on a public blockchain, not a guarantee. The token record depends on the XRP Ledger network. Metadata and media are usually stored off-chain (for example on IPFS) and depend on third-party pinning services and gateways, including free public gateways such as Orbitor. Aeterna does not guarantee their availability or integrity, and may change the gateways used to display content. Aeterna does not host the files of NFTs created by users: creators are responsible for storing and pinning their own files. Creators and holders are encouraged to keep their own copies and pins.'
+                        'Words such as “permanent” or “forever” describe the intent of recording on a public blockchain, not a guarantee. The token record depends on the XRP Ledger network. Metadata and media are usually stored off-chain (for example on IPFS) and depend on third-party pinning services and gateways, including free public IPFS gateways. Aeterna does not guarantee their availability or integrity, and may change the gateways used to display content. Aeterna does not host the files of NFTs created by users: creators are responsible for storing and pinning their own files. Creators and holders are encouraged to keep their own copies and pins.'
                     ] },
                     { h: 'Creators, listings and prohibited content', p: [
                         'If you mint, list or sell an NFT you represent and warrant that you have the right to do so and that the content does not infringe third-party rights and is lawful. The following is prohibited: infringing, fraudulent, misleading or impersonating content; illegal content; malware; hateful or violent content; any content that sexualises or exploits minors.',
                         'Aeterna may hide listings or media from its interface, or restrict access, at its discretion or after a valid notice. It cannot remove or alter tokens recorded on the XRP Ledger. Notices about infringing or unlawful content can be sent to the contact below.'
                     ] },
                     { h: 'Intellectual property and third-party marks', p: [
-                        'Aeterna Ledger{tm}, its logo and related marks belong to their owner. All rights reserved. XRP Ledger, XRP, Xaman, Joey Wallet, WalletConnect, IPFS, Orbitor and other names and logos belong to their respective owners and are used only for identification. Aeterna Ledger is not affiliated with, endorsed by or sponsored by them. Third-party services are governed by their own terms and Aeterna is not responsible for their operation.'
+                        'Aeterna Ledger{tm}, its logo and related marks belong to their owner. All rights reserved. XRP Ledger, XRP, Xaman, Joey Wallet, WalletConnect, IPFS and other names and logos belong to their respective owners and are used only for identification. Aeterna Ledger is not affiliated with, endorsed by or sponsored by them. Third-party services are governed by their own terms and Aeterna is not responsible for their operation.'
                     ] },
                     { h: 'Privacy', p: [
                         'We do not ask for your name, e-mail or private keys. When you connect a wallet we record your public wallet address, the wallet type and the date and time of the connection for security and analytics. Blockchain data is public by nature and cannot be erased. Your browser stores preferences (such as language and the connected wallet) locally. We do not sell this information. Wallet addresses may be considered personal data under some laws; you may contact us to ask about, or request deletion of, off-chain records where the applicable law allows.'
@@ -5831,6 +5841,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                     'Un NFT es una representación digital única. No es la propiedad de aquello que representa.',
                     'Aeterna nunca tiene tus llaves, fondos ni NFTs. Firmas cada transacción en tu propia billetera.',
                     'Las compras hechas en este sitio llevan una comisión de la plataforma del {fee}%, que se muestra antes de firmar.',
+                    'Los NFTs oficiales de Aeterna se basan en evidencia científica: llevan datos recopilados de fuentes científicas públicas y reconocidas, con sus fuentes y créditos.',
                     'Los criptoactivos son volátiles y las transacciones en blockchain son irreversibles. Nada aquí es asesoría financiera.'
                 ],
                 sections: [
@@ -5840,8 +5851,8 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                         'No puedes ser dueño de la Luna por mintear o comprar un NFT que la represente. Sí puedes ser dueño de una representación única de la Luna en forma de NFT.',
                         'Nadie puede reclamar la propiedad de la gravedad, el tiempo, las estrellas u otros fenómenos naturales. Sí puedes registrar y poseer una representación digital original de esos conceptos.'
                     ], p2: [
-                        'Aeterna no pretende ser dueña del universo. Es un archivo del universo sin dueño, construido sobre tres ideas: AETERNA (permanencia), LEDGER (registro e inmutabilidad) y UNCLAIMED (un universo infinito de posibilidades).',
-                        'Reclama la representación. Preserva lo intangible. Haz digital lo eterno.'
+                        'Aeterna no pretende ser dueña del universo. Es un archivo vivo de la naturaleza y del cosmos, construido sobre dos ideas: AETERNA (permanencia) y LEDGER (registro e inmutabilidad).',
+                        'Colecciona la representación. Preserva el conocimiento. Haz digital lo eterno.'
                     ] },
                     { h: 'Qué adquieres', p: [
                         'Un NFT en Aeterna es un token del XRP Ledger (XLS-20) que apunta a metadatos y medios. Al adquirirlo recibes ese token y solo los derechos que su creador haya concedido expresamente, si los hay.'
@@ -5849,7 +5860,11 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                         'No transfiere propiedad, soberanía ni título sobre ningún cuerpo celeste, terreno, recurso natural, ser vivo, fenómeno natural, descubrimiento, concepto, nombre u otro sujeto representado.',
                         'No transfiere derechos de autor, marca ni otra propiedad intelectual sobre la obra o los medios. Salvo que el creador indique otra cosa, conserva esos derechos y el titular recibe un derecho personal, no exclusivo, de exhibir el NFT con fines no comerciales.',
                         'Los cuerpos celestes se rigen por el derecho internacional; según el Tratado del Espacio Ultraterrestre (1967) no pueden ser objeto de apropiación nacional. Nada en este sitio es, ni debe interpretarse como, una reclamación de soberanía o propiedad sobre ellos.',
-                        'La información que muestra un NFT (por ejemplo coordenadas, clasificaciones o datos físicos) la aporta su creador, puede ser artística o ficticia y no constituye certificación científica.'
+                        'En los NFTs creados por otros usuarios, la información que se muestre (por ejemplo coordenadas, clasificaciones o datos físicos) la aporta su creador, puede ser artística o ficticia y no es verificada por Aeterna. Los NFTs oficiales de Aeterna siguen la base científica descrita más abajo.'
+                    ] },
+                    { h: 'Base científica de los NFTs oficiales de Aeterna', p: [
+                        'Las colecciones oficiales de Aeterna Ledger{tm} se basan en evidencia científica. Cada NFT lleva, en sus propios metadatos, datos recopilados de fuentes científicas públicas y reconocidas, como agencias espaciales, observatorios y bases de datos científicas: por ejemplo su radio, densidad, gravedad superficial, rotación y período orbital, atmósfera o descubrimiento, junto con las fuentes consultadas y los créditos de las imágenes usadas. Así, cada pieza es a la vez una obra de arte y un registro permanente de conocimiento científico verificable sobre lo que representa.',
+                        'Estos datos reflejan los valores publicados al momento del minteo y se entregan con fines educativos e informativos. La ciencia avanza y algunos valores pueden precisarse con el tiempo; el NFT los conserva tal como fueron publicados. Citar una fuente no significa que esa institución esté afiliada a Aeterna, la respalde ni certifique el NFT.'
                     ] },
                     { h: 'Nuestro papel y la autocustodia', p: [
                         'Aeterna Ledger{tm} es una interfaz hacia el XRP Ledger. Conectas tu propia billetera de terceros (como Xaman o Joey Wallet) y firmas allí cada transacción. Aeterna nunca tiene acceso a tus llaves privadas, fondos ni NFTs y no puede revertir, cancelar ni recuperar una transacción.',
@@ -5868,14 +5883,14 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                         'Nada en este sitio es asesoría financiera, de inversión, legal ni tributaria, y Aeterna no promete ganancias. Los NFTs se ofrecen como coleccionables digitales, no como productos de inversión. Eres responsable de tus obligaciones tributarias.'
                     ] },
                     { h: 'Permanencia y disponibilidad del contenido', p: [
-                        'Palabras como “permanente” o “para siempre” describen la intención de registrar en una blockchain pública, no una garantía. El registro del token depende de la red XRP Ledger. Los metadatos y medios suelen almacenarse fuera de la cadena (por ejemplo en IPFS) y dependen de servicios de pinning y gateways de terceros, incluidos gateways públicos gratuitos como Orbitor. Aeterna no garantiza su disponibilidad ni integridad y puede cambiar los gateways usados para mostrar el contenido. Aeterna no aloja los archivos de los NFTs creados por usuarios: cada creador es responsable de almacenar y mantener (pin) sus propios archivos. Se recomienda a creadores y titulares conservar sus propias copias y pins.'
+                        'Palabras como “permanente” o “para siempre” describen la intención de registrar en una blockchain pública, no una garantía. El registro del token depende de la red XRP Ledger. Los metadatos y medios suelen almacenarse fuera de la cadena (por ejemplo en IPFS) y dependen de servicios de pinning y gateways de terceros, incluidos gateways IPFS públicos y gratuitos. Aeterna no garantiza su disponibilidad ni integridad y puede cambiar los gateways usados para mostrar el contenido. Aeterna no aloja los archivos de los NFTs creados por usuarios: cada creador es responsable de almacenar y mantener (pin) sus propios archivos. Se recomienda a creadores y titulares conservar sus propias copias y pins.'
                     ] },
                     { h: 'Creadores, publicaciones y contenido prohibido', p: [
                         'Si creas (mint), publicas o vendes un NFT declaras y garantizas que tienes derecho a hacerlo, que el contenido no infringe derechos de terceros y que es lícito. Está prohibido: contenido infractor, fraudulento, engañoso o que suplante identidades; contenido ilegal; malware; contenido de odio o violento; y cualquier contenido que sexualice o explote a menores.',
                         'Aeterna puede ocultar publicaciones o medios en su interfaz, o restringir el acceso, a su criterio o tras un aviso válido. No puede eliminar ni modificar los tokens registrados en el XRP Ledger. Los avisos sobre contenido infractor o ilícito pueden enviarse al contacto indicado abajo.'
                     ] },
                     { h: 'Propiedad intelectual y marcas de terceros', p: [
-                        'Aeterna Ledger{tm}, su logotipo y marcas relacionadas pertenecen a su titular. Todos los derechos reservados. XRP Ledger, XRP, Xaman, Joey Wallet, WalletConnect, IPFS, Orbitor y otros nombres y logotipos pertenecen a sus respectivos dueños y se usan solo para identificación. Aeterna Ledger no está afiliada, respaldada ni patrocinada por ellos. Los servicios de terceros se rigen por sus propios términos y Aeterna no es responsable de su funcionamiento.'
+                        'Aeterna Ledger{tm}, su logotipo y marcas relacionadas pertenecen a su titular. Todos los derechos reservados. XRP Ledger, XRP, Xaman, Joey Wallet, WalletConnect, IPFS y otros nombres y logotipos pertenecen a sus respectivos dueños y se usan solo para identificación. Aeterna Ledger no está afiliada, respaldada ni patrocinada por ellos. Los servicios de terceros se rigen por sus propios términos y Aeterna no es responsable de su funcionamiento.'
                     ] },
                     { h: 'Privacidad', p: [
                         'No pedimos tu nombre, correo ni llaves privadas. Cuando conectas una billetera registramos su dirección pública, el tipo de billetera y la fecha y hora de la conexión, con fines de seguridad y analítica. Los datos de la blockchain son públicos por naturaleza y no pueden borrarse. Tu navegador guarda localmente preferencias (como el idioma y la billetera conectada). No vendemos esta información. Las direcciones de billetera pueden considerarse datos personales según algunas leyes; puedes contactarnos para consultar o solicitar la eliminación de registros fuera de la cadena cuando la ley aplicable lo permita.'
@@ -9053,7 +9068,14 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
         function sync() {
             for (const id in OV) {
                 const o = isOpen(id);
-                if (o && !openSet.has(id)) { openSet.add(id); if (!popping) mark({ k: 'ov', id, tab: tabNow() }, true); }
+                if (o && !openSet.has(id)) {
+                    openSet.add(id);
+                    if (!popping) {
+                        // La ventana legal pone #legal en la URL: la entrada de abajo debe quedar SIN #legal (si no, al cerrar se reabre por hashchange)
+                        if (id === 'legal-modal' && location.hash === '#legal') { try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {} mark({ k: 'ov', id, tab: tabNow() }, true); try { history.replaceState(history.state, '', location.pathname + location.search + '#legal'); } catch (e) {} }
+                        else mark({ k: 'ov', id, tab: tabNow() }, true);
+                    }
+                }
                 else if (!o && openSet.has(id)) {
                     openSet.delete(id);
                     const s = stateOf();
@@ -9432,6 +9454,34 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
         setInterval(() => { if (connectedAccount && !document.hidden) loadOffers(); }, 90000);
         document.addEventListener('visibilitychange', () => { if (!document.hidden && connectedAccount) loadOffers(); });
         if (typeof connectedAccount !== 'undefined' && connectedAccount) loadOffers(true);
+    })();
+    </script>
+
+    <script>
+    (function () {
+        const SCI = {
+            en: 'Official collections built on scientific evidence: every NFT carries real data compiled from public, recognised scientific sources, with its credits.',
+            es: 'Colecciones oficiales basadas en evidencia científica: cada NFT lleva datos reales recopilados de fuentes científicas públicas y reconocidas, con sus créditos.',
+            ja: '公式コレクションは科学的根拠に基づいています。各 NFT には、公開された信頼できる科学的情報源から集めた実データとクレジットが含まれています。',
+            ko: '공식 컬렉션은 과학적 근거를 바탕으로 합니다. 모든 NFT에는 공개된 공인 과학 자료에서 모은 실제 데이터와 출처가 담겨 있습니다.',
+            zh: '官方合集以科学证据为基础：每个 NFT 都包含从公开、公认的科学来源整理的真实数据及其出处。',
+            ru: 'Официальные коллекции основаны на научных данных: каждый NFT содержит реальные сведения из открытых признанных научных источников с указанием авторства.'
+        };
+        for (const k of Object.keys(SCI)) EXTRA_I18N[k] = Object.assign(EXTRA_I18N[k] || {}, { storeSci: SCI[k] });
+        // About: párrafo sobre la base científica de las colecciones oficiales (después del 4.º párrafo)
+        const ABOUT_SCI = {
+            en: 'Aeterna’s official collections are built on scientific evidence. Each NFT carries real data compiled from public, recognised scientific sources, such as its size, density, gravity, rotation, orbit or discovery, together with its sources and image credits. Every piece is both a work of art and a permanent record of scientific knowledge.',
+            es: 'Las colecciones oficiales de Aeterna se basan en evidencia científica. Cada NFT lleva datos reales recopilados de fuentes científicas públicas y reconocidas, como su tamaño, densidad, gravedad, rotación, órbita o descubrimiento, junto con sus fuentes y los créditos de sus imágenes. Cada pieza es a la vez una obra de arte y un registro permanente de conocimiento científico.',
+            ja: 'Aeterna の公式コレクションは科学的根拠に基づいています。各 NFT には、公開された信頼できる科学的情報源から集めた実データ（大きさ、密度、重力、自転、軌道、発見など）と、その出典や画像クレジットが含まれています。一つひとつの作品は、アートであると同時に科学的知識の永続的な記録でもあります。',
+            ko: 'Aeterna의 공식 컬렉션은 과학적 근거를 바탕으로 합니다. 각 NFT에는 공개된 공인 과학 자료에서 모은 실제 데이터(크기, 밀도, 중력, 자전, 궤도, 발견 등)와 그 출처 및 이미지 크레디트가 담겨 있습니다. 모든 작품은 예술 작품이자 과학 지식의 영구적인 기록입니다.',
+            zh: 'Aeterna 的官方合集以科学证据为基础。每个 NFT 都包含从公开、公认的科学来源整理的真实数据，例如大小、密度、重力、自转、轨道或发现历史，以及数据来源和图像版权信息。每件作品既是艺术品，也是科学知识的永久记录。',
+            ru: 'Официальные коллекции Aeterna основаны на научных данных. Каждый NFT содержит реальные сведения из открытых признанных научных источников, например размер, плотность, гравитацию, вращение, орбиту или историю открытия, вместе с источниками и авторством изображений. Каждая работа — одновременно произведение искусства и постоянная запись научного знания.'
+        };
+        try { for (const k of Object.keys(ABOUT_SCI)) if (Array.isArray(ABOUT_BODY[k]) && !ABOUT_BODY[k].includes(ABOUT_SCI[k])) ABOUT_BODY[k].splice(Math.min(4, ABOUT_BODY[k].length), 0, ABOUT_SCI[k]); if (typeof renderAboutBody === 'function') renderAboutBody(); } catch (e) {}
+        const apply = () => { const el = document.getElementById('t-store-sci-t'); if (el) el.textContent = T('storeSci'); };
+        const oLang = window.changeLanguage;
+        if (typeof oLang === 'function') window.changeLanguage = function () { const r = oLang.apply(this, arguments); apply(); return r; };
+        apply();
     })();
     </script>
 </body>

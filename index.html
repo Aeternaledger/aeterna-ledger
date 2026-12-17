@@ -9050,6 +9050,17 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
         let seq = 0, cur = 0, popping = false, selfBack = 0;
         const stateOf = () => (history.state && history.state.ae) ? history.state : null;
         const tabNow = () => { try { return currentTab; } catch (e) { return 'store'; } };
+        // Enlaces directos (#nft= #collection= #recipe= #legal): la entrada a la que se VUELVE al cerrar debe quedar sin ese
+        // hash; si no, el navegador lo restaura al volver, salta 'hashchange' y la ventana o la página se reabre sola.
+        const DEEP = /^#(nft|collection|recipe)=|^#legal$/;
+        function pushClean(st) {
+            const h = location.hash;
+            if (DEEP.test(h)) {
+                try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
+                mark(st, true);
+                try { history.replaceState(history.state, '', location.pathname + location.search + h); } catch (e) {}
+            } else mark(st, true);
+        }
         function mark(st, push) {
             const s = Object.assign({}, st, { ae: 1, n: ++seq }); cur = s.n;
             try { if (push) history.pushState(s, '', location.href); else history.replaceState(s, '', location.href); } catch (e) {}
@@ -9061,7 +9072,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
             window.switchTab = function (tab) {
                 const prev = tabNow();
                 const r = origSwitch.apply(this, arguments);
-                if (!popping && tab && tab !== prev) mark({ k: 'tab', tab }, true);
+                if (!popping && tab && tab !== prev) pushClean({ k: 'tab', tab });
                 return r;
             };
         }
@@ -9074,9 +9085,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
                 if (o && !openSet.has(id)) {
                     openSet.add(id);
                     if (!popping) {
-                        // La ventana legal pone #legal en la URL: la entrada de abajo debe quedar SIN #legal (si no, al cerrar se reabre por hashchange)
-                        if (id === 'legal-modal' && location.hash === '#legal') { try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {} mark({ k: 'ov', id, tab: tabNow() }, true); try { history.replaceState(history.state, '', location.pathname + location.search + '#legal'); } catch (e) {} }
-                        else mark({ k: 'ov', id, tab: tabNow() }, true);
+                        pushClean({ k: 'ov', id, tab: tabNow() });
                     }
                 }
                 else if (!o && openSet.has(id)) {
@@ -9496,6 +9505,29 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
         const oLang = window.changeLanguage;
         if (typeof oLang === 'function') window.changeLanguage = function () { const r = oLang.apply(this, arguments); apply(); return r; };
         apply();
+    })();
+    </script>
+    <script>
+    (function () {
+        const CLOSERS = {
+            'share-modal': () => closeShare(), 'offer-modal': () => closeOfferModal(), 'xaman-modal': () => closeModal(true),
+            'mint-pv-modal': () => closeMintPreview(), 'list-nft-modal': () => closeListNftModal(), 'transfer-modal': () => closeTransferModal(),
+            'wallet-modal': () => closeWalletModal(), 'legal-modal': () => closeLegal(), 'details-modal': () => closeDetails()
+        };
+        const zOf = el => { const z = parseInt(getComputedStyle(el).zIndex, 10); return isNaN(z) ? 0 : z; };
+        window.addEventListener('keydown', e => {
+            if (e.key !== 'Escape' || e.defaultPrevented) return;
+            let top = null, topZ = -1, topIdx = -1, idx = 0;
+            for (const id in CLOSERS) {
+                const el = document.getElementById(id); idx++;
+                if (!el || el.classList.contains('hidden') || getComputedStyle(el).display === 'none') continue;
+                const z = zOf(el), pos = Array.prototype.indexOf.call(document.body.querySelectorAll('[id]'), el);
+                if (z > topZ || (z === topZ && pos > topIdx)) { top = id; topZ = z; topIdx = pos; }
+            }
+            if (!top) return;
+            e.stopImmediatePropagation(); e.preventDefault();
+            try { CLOSERS[top](); } catch (er) { /* ignorar */ }
+        }, true);
     })();
     </script>
 </body>

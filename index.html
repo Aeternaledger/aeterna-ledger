@@ -8050,7 +8050,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
         const shareState = { cur: null };
         const shareBase = () => { const b = (FEE && FEE.shareBase) || (() => { try { return localStorage.getItem('aeterna_share_base'); } catch (e) { return null; } })(); return /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}$/i.test(b || '') ? b : BACKEND_URL; };
         const shareLink = (k, id) => `${shareBase()}/s/${k}/${encodeURIComponent(id)}`;
-        const SHARE_CARD_REV = 'c4';
+        const SHARE_CARD_REV = 'c5';
         const shareVer = (...parts) => { let h = 5381; const s = SHARE_CARD_REV + '|' + parts.map(x => String(x == null ? '' : x)).join('|'); for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36).slice(0, 6); };
         const potionArt = () => { const im = document.querySelector('.al-art img'); return im ? im.src : ''; };
         function shareNft(id) {

@@ -2543,7 +2543,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
 
         /* ---------- Metadatos (XLS-24 / URI) ---------- */
         const CATEGORIES = ['Planets & Moons', 'Stars & Stellar Systems', 'Fauna & Wild Species', 'Botany & Master Flora', 'Minerals & Pure Elements', 'Global Geography & Waters', 'Concepts, Ideas & Knowledge', 'Symbols, Archetypes & Culture', 'Art & Creation'];
-        const CATEGORY_KEYWORDS = [[/planet|moon|satellite|luna\b/i, 0], [/\bstar|stellar|galax|nebula|estrella/i, 1], [/fauna|animal|species|wild|bird|especie/i, 2], [/botan|flora|plant|tree|flower/i, 3], [/mineral|element|crystal|gem|metal/i, 4], [/geograph|water|ocean|river|mountain|\bsea\b|geograf/i, 5], [/concept|idea|knowledge|saber|principle/i, 6], [/symbol|archetype|culture|myth|s[ií]mbolo/i, 7], [/\bart\b|artwork|illustration|painting|creation|\barte\b|ilustraci/i, 8]];
+        const CATEGORY_KEYWORDS = [[/planet|moon|satellite|luna\b/i, 0], [/\bstar|stellar|galax|nebula|estrella/i, 1], [/fauna|animal|species|wild|bird|especie/i, 2], [/botan|flora|plant|tree|flower/i, 3], [/mineral|element|crystal|gem|metal/i, 4], [/geograph|water|ocean|river|mountain|\bsea\b|geograf/i, 5], [/concept|idea|knowledge|saber|principle/i, 6], [/symbol|archetype|culture|myth|s[ií]mbolo|zodiac|zod[ií]aco|astrolog|horoscop|tarot/i, 7], [/\bart\b|artwork|illustration|painting|creation|\barte\b|ilustraci/i, 8]];
         const UNCAT = 'Uncategorized';
         function normalizeCategory(raw) {
             if (!raw) return UNCAT;
@@ -2610,8 +2610,21 @@ header.hdr-tight #brand-chip{font-size:8.5px}
             const attr = name => { const a = attrs.find(x => x && String(x.trait_type || '').toLowerCase() === name); return a ? a.value : null; };
             it.title = String(m.name || m.title || (it.serial != null ? `NFT #${it.serial}` : `NFT ${short(it.nftokenId, 8, 6)}`)).slice(0, 120);
             it.desc = String(m.description || '').slice(0, 1200);
+            it.traitLine = '';
+            if (!it.desc && Array.isArray(m.attributes)) {
+                const pref = /^(element|elemento|modality|modalidad|quality|cualidad|ruling ?planet|ruler|regente|planeta regente|polarity|polaridad|type|tipo)$/i;
+                const skip = /^(category|categor[ií]a|collection|colecci[oó]n|number|n[uú]mero|serial|edition|edici[oó]n|artist|artista|creator|rarity)$/i;
+                const vals = a => a.filter(x => x && typeof x === 'object' && (typeof x.value === 'string' || typeof x.value === 'number') && String(x.value).trim() && String(x.value).length <= 24 && !skip.test(String(x.trait_type || '').trim()));
+                const all = vals(m.attributes), first = all.filter(x => pref.test(String(x.trait_type || '').trim()));
+                it.traitLine = (first.length ? first : all).slice(0, 3).map(x => String(x.value).trim()).join(' · ');
+            }
             let img = m.image || m.image_url || m.imageUrl || m.img || '';
             let vid = m.video || m.animation_url || m.video_url || '';
+            if (typeof img !== 'string') img = '';
+            if (typeof vid !== 'string') vid = '';
+            img = img.trim(); vid = vid.trim();
+            if (vid && img && canonIpfs(vid) === canonIpfs(img)) vid = '';          // animation_url = misma imagen: no es un video
+            if (vid && /\.(png|jpe?g|webp|gif|avif|svg)(\?|#|$)/i.test(vid)) vid = '';  // una imagen puesta en el campo de video
             if (img && isVideoUrl(img) && !vid) { vid = img; img = ''; }
             it.metaImg = img; it.metaVideo = vid;
             it.metaRaw = Object.keys(m).length ? m : null;
@@ -5090,7 +5103,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
             else action = `<button data-action="buy" data-id="${id}" class="btn-buy px-3 py-1.5 rounded-lg text-[11px]">${esc(t.buyBtn)}</button>`;
             const sub = mode === 'market'
                 ? `<p class="text-[11px] text-slate-400 font-mono truncate flex items-center gap-1.5">${isOfficialIssuer(nft.owner) ? `<span class="mk-official">${esc(T('collOfficial'))}</span>` : ''}<span class="truncate">${esc(T('seller'))}: ${esc(short(nft.owner, 8, 4))}</span></p>`
-                : `<p class="text-[11px] text-slate-400 line-clamp-2">${esc(nft.desc)}</p>`;
+                : `<p class="text-[11px] text-slate-400 line-clamp-2">${esc(nft.desc || nft.traitLine || '')}</p>`;
             const div = document.createElement('div');
             div.className = 'nft-card bg-obsidian-card border border-obsidian-border rounded-xl overflow-hidden p-4 space-y-3 hover:border-obsidian-gold/60 transition duration-300 group flex flex-col justify-between';
             div.innerHTML = `<div class="space-y-3">${cardTop(nft)}<div class="space-y-1.5"><h4 class="text-sm font-medium text-white line-clamp-1">${esc(nft.title)}</h4>${collChip(nft, mode)}${sub}</div></div>
@@ -5207,6 +5220,8 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                 c.innerHTML = renderCardMedia({ ...nft, video: '' }, 'w-full h-full object-contain');
                 bi.className = iu ? on : off; bv.className = off;
             }
+            bv.classList.toggle('hidden', !vu);
+            const bar = document.getElementById('media-tab-bar'); if (bar) bar.classList.toggle('hidden', !vu);
         }
         function setAddrLink(id, addr) {
             const el = document.getElementById(id);
@@ -5324,8 +5339,27 @@ header.hdr-tight #brand-chip{font-size:8.5px}
             if (vidRaw) src.push([T('metaVideo'), `<span class="font-mono text-[10px] break-all text-slate-300">${esc(String(vidRaw).slice(0, 300))}</span>`]);
             if (nft.mediaOverride) src.push(['IPFS', `<span class="text-emerald-300 text-[10px]">${esc(T('metaMediaOverride'))}</span>`]);
             if (src.length) parts.push(metaCard(T('metaSources'), metaKv(src)));
+            // bloque legible: datos cortos en dos columnas, textos largos a lo ancho y sub-bloques con su propio título
+            const metaBlock = (o, d = 0) => {
+                const ent = Object.entries(o).slice(0, 40), short = [], out = [];
+                const flush = () => { if (short.length) { out.push(metaKv(short.splice(0))); } };
+                for (const [k, v] of ent) {
+                    if (v && typeof v === 'object' && !Array.isArray(v)) {
+                        flush();
+                        out.push(d >= 2 ? metaKv([[humanize(k), metaVal(v, 2)]]) : `<div class="pt-2 mt-1 border-t border-obsidian-border/60 space-y-2"><div class="text-[10px] uppercase tracking-[0.14em] text-slate-400">${esc(humanize(k))}</div>${metaBlock(v, d + 1)}</div>`);
+                    } else if (typeof v === 'string' && v.length > 90) {
+                        flush();
+                        out.push(`<div class="space-y-0.5"><div class="text-[11px] text-slate-500">${esc(humanize(k))}</div><p class="text-[11px] text-slate-200 leading-relaxed break-words">${esc(v.length > 900 ? v.slice(0, 900) + '…' : v)}</p></div>`);
+                    } else short.push([humanize(k), metaVal(v, 2)]);
+                }
+                flush();
+                return `<div class="space-y-2.5">${out.join('')}</div>`;
+            };
             const rest = Object.entries(m).filter(([k]) => !META_HANDLED.has(k)).slice(0, 30);
-            if (rest.length) parts.push(metaCard(T('metaOther'), metaKv(rest.map(([k, v]) => [humanize(k), metaVal(v)]))));
+            const blocks = rest.filter(([, v]) => v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length);
+            for (const [k, v] of blocks.slice(0, 8)) parts.push(metaCard(humanize(k), metaBlock(v)));
+            const loose = rest.filter(([, v]) => !(v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length));
+            if (loose.length) parts.push(metaCard(T('metaOther'), metaKv(loose.map(([k, v]) => [humanize(k), metaVal(v)]))));
             parts.push(`<div class="flex justify-end"><button data-action="copy-meta" class="text-[10px] font-mono text-slate-400 hover:text-white underline">${esc(T('metaCopyJson'))}</button></div>`);
             return parts.join('');
         }

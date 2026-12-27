@@ -846,6 +846,11 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                 </div>
                 <p class="hero-trust"><span id="t-hero-trust">On-chain sales · XLS-20 · Your keys never leave your wallet.</span></p>
             </div>
+            <button type="button" class="cab-entry" data-cab-entry="1">
+                <span class="cab-entry-ico" aria-hidden="true"><i></i><i></i><i></i><i class="q"></i><i></i><i class="q"></i></span>
+                <span class="cab-entry-txt"><b id="cab-entry-title">Meet every collection, piece by piece</b><span id="cab-entry-sub">All the pieces of each collection — minted or coming soon — with their number and current owner.</span></span>
+                <span class="cab-entry-btn"><span id="cab-entry-btn">Discover the collections</span> →</span>
+            </button>
             <div class="space-y-4">
                 <div class="flex items-center justify-between font-ui text-xs">
                     <span id="t-filter-store-lbl" class="text-slate-400 uppercase tracking-wider text-[11px]">Filter Category:</span>
@@ -928,6 +933,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
             <nav id="pager-market" aria-label="Pagination"></nav>
         </section>
         <!-- VISTA: PÁGINA DE COLECCIÓN -->
+        <section id="view-album" class="hidden max-w-6xl mx-auto"></section>
         <section id="view-collection" class="hidden space-y-5 max-w-6xl mx-auto">
             <div id="coll-top"></div>
             <div id="coll-form-wrap" class="hidden"></div>
@@ -4332,6 +4338,14 @@ header.hdr-tight #brand-chip{font-size:8.5px}
                 <label class="block text-sm text-slate-400 font-ui">${esc(T('collDesc'))}<textarea id="cf-desc" rows="3" maxlength="600" class="mt-1 w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-sm text-slate-200 outline-none focus:border-obsidian-gold/60">${val('cf-desc', 'description')}</textarea></label>
                 <div><p class="text-sm text-slate-400 font-ui">${esc(T('collTaxons'))}</p><p class="text-xs text-slate-500 mb-2">${esc(T('collTaxonsHint'))}</p>${taxHtml}
                 <label class="block text-sm text-slate-400 font-ui mt-2">${esc(T('collTaxonExtra'))}<input id="cf-taxon-extra" type="text" value="${esc(keep('cf-taxon-extra') != null ? keep('cf-taxon-extra') : extraDefault)}" class="mt-1 w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-sm text-slate-200 outline-none focus:border-obsidian-gold/60"></label></div>
+                <div class="rounded-xl border border-obsidian-border bg-obsidian-dark/40 p-4 space-y-3">
+                    <div><p class="text-sm text-slate-200 font-ui">${esc(T('albCfgTitle'))}</p><p class="text-xs text-slate-500 mt-0.5 leading-relaxed">${esc(T('albCfgHint'))}</p></div>
+                    <div class="grid sm:grid-cols-2 gap-3">
+                        <label class="block text-sm text-slate-400 font-ui">${esc(T('albCfgTotal'))}<input id="cf-al-total" type="number" min="1" max="1000" step="1" value="${esc(keep('cf-al-total') != null ? keep('cf-al-total') : (p.album ? p.album.total : ''))}" class="mt-1 w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-sm text-slate-200 outline-none focus:border-obsidian-gold/60"></label>
+                        <label class="block text-sm text-slate-400 font-ui">${esc(T('albCfgStart'))}<input id="cf-al-start" type="number" min="0" max="99999" step="1" value="${esc(keep('cf-al-start') != null ? keep('cf-al-start') : (p.album ? p.album.start : '1'))}" class="mt-1 w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-sm text-slate-200 outline-none focus:border-obsidian-gold/60"></label>
+                    </div>
+                    <label class="block text-sm text-slate-400 font-ui">${esc(T('albCfgNames'))}<textarea id="cf-al-names" rows="4" class="mt-1 w-full bg-obsidian-dark border border-obsidian-border rounded-lg px-3 py-2.5 text-sm text-slate-200 outline-none focus:border-obsidian-gold/60 font-mono">${esc(keep('cf-al-names') != null ? keep('cf-al-names') : (p.album && p.album.names ? p.album.names.join('\n') : ''))}</textarea></label>
+                </div>
                 <div id="cf-frame"></div>
                 <div id="cf-verify"></div>
                 <div class="grid sm:grid-cols-2 gap-3">${inp('cf-logo', 'logo', T('collLogo'), 'bafy… / ipfs://…', T('collLogoHint'))}${inp('cf-banner', 'banner', T('collBanner'), 'bafy… / ipfs://…', T('collBannerHint'))}</div>
@@ -4349,6 +4363,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
             return { account: connectedAccount, id: collPage.formId || undefined, name: g('cf-name'), description: g('cf-desc'), taxons: [...tx], logo: g('cf-logo'), banner: g('cf-banner'),
                 frame: collFrame.on ? { colors: collFrame.colors.slice(), style: collFrame.style, glow: collFrame.glow } : undefined,
                 requestVerify: !!(document.getElementById('cf-verify-on') || {}).checked,
+                album: g('cf-al-total') ? { total: Number(g('cf-al-total')), start: g('cf-al-start') === '' ? 1 : Number(g('cf-al-start')), names: (document.getElementById('cf-al-names') || { value: '' }).value.split('\n').map(s => s.trim()) } : null,
                 website: g('cf-website'), x: g('cf-x'), discord: g('cf-discord'), telegram: g('cf-telegram'), instagram: g('cf-instagram') };
         }
         async function saveCollection() {
@@ -5594,7 +5609,7 @@ header.hdr-tight #brand-chip{font-size:8.5px}
            NAVEGACIÓN, EVENTOS E INICIO
            ===================================================================== */
         function switchTab(tab) {
-            ['store', 'market', 'mint', 'mynfts', 'about', 'admin', 'alchemy', 'collection'].forEach(v => {
+            ['store', 'market', 'mint', 'mynfts', 'about', 'admin', 'alchemy', 'collection', 'album'].forEach(v => {
                 const el = document.getElementById(`view-${v}`), tabEl = document.getElementById(`tab-${v}`);
                 if (el) el.classList.add('hidden');
                 if (tabEl) tabEl.classList.remove('nav-active');
@@ -5610,6 +5625,8 @@ header.hdr-tight #brand-chip{font-size:8.5px}
             }
             currentTab = tab;
             if (tab !== 'collection' && /^#collection=/.test(location.hash)) { try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {} }
+            if (tab !== 'album' && /^#album/.test(location.hash)) { try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {} }
+            if (tab === 'album' && typeof renderAlbum === 'function') setTimeout(() => renderAlbum(), 0);
             if (tab === 'alchemy') renderAlAdminShortcut();
             if (tab === 'store') loadStore();
             else if (tab === 'market') { loadMarket(); loadStore(); }
@@ -9096,7 +9113,7 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
         const tabNow = () => { try { return currentTab; } catch (e) { return 'store'; } };
         // Enlaces directos (#nft= #collection= #recipe= #legal): la entrada a la que se VUELVE al cerrar debe quedar sin ese
         // hash; si no, el navegador lo restaura al volver, salta 'hashchange' y la ventana o la página se reabre sola.
-        const DEEP = /^#(nft|collection|recipe)=|^#legal$/;
+        const DEEP = /^#(nft|collection|recipe|album)=|^#(legal|albums)$/;
         function pushClean(st) {
             const h = location.hash;
             if (DEEP.test(h)) {
@@ -9576,5 +9593,320 @@ const SHARE_ICONS = {"x":{"hex":"000000","path":"M18.901 1.153h3.68l-8.04 9.19L2
     </script>
 <script>(function(){const L={"en": "free for admin accounts", "es": "gratis para cuentas admin", "ja": "管理者アカウントは無料", "ko": "관리자 계정은 무료", "zh": "管理员账户免费", "ru": "бесплатно для администраторов"};for(const k in L){EXTRA_I18N[k]=Object.assign(EXTRA_I18N[k]||{},{verifyFreeShort:L[k]});}})();</script>
 <script>(function(){const L={"en": {"heroT1": "Not Another JPEG.", "heroT2": "Real Knowledge, Preserved Forever on the XRPL.", "heroDesc": "1-of-1 NFTs built from scientific and official sources — planets, history, nature and nations — with every source credited.", "heroTrust": "On-chain sales · XLS-20 · Your keys never leave your wallet.", "storeTitle": "Not Another JPEG. Real Knowledge, Preserved Forever on the XRPL."}, "es": {"heroT1": "No es otro JPEG.", "heroT2": "Conocimiento real, preservado para siempre en el XRPL.", "heroDesc": "NFTs 1 de 1 creados a partir de fuentes científicas y oficiales —planetas, historia, naturaleza y naciones—, con cada fuente acreditada.", "heroTrust": "Ventas on-chain · XLS-20 · Tus llaves nunca salen de tu billetera.", "storeTitle": "No es otro JPEG. Conocimiento real, preservado para siempre en el XRPL."}, "ja": {"heroT1": "ただのJPEGではない。", "heroT2": "本物の知識を、XRPLに永遠に。", "heroDesc": "科学的・公式な情報源から生まれた1点もののNFT——惑星、歴史、自然、国家——すべての出典を明記。", "heroTrust": "オンチェーン取引 · XLS-20 · 秘密鍵がウォレットの外に出ることはありません。", "storeTitle": "ただのJPEGではない。 本物の知識を、XRPLに永遠に。"}, "ko": {"heroT1": "그저 그런 JPEG가 아닙니다.", "heroT2": "진짜 지식을, XRPL에 영원히.", "heroDesc": "과학적·공식 출처로 만든 1/1 NFT — 행성, 역사, 자연, 국가 — 모든 출처를 명시합니다.", "heroTrust": "온체인 거래 · XLS-20 · 키는 절대 지갑을 떠나지 않습니다.", "storeTitle": "그저 그런 JPEG가 아닙니다. 진짜 지식을, XRPL에 영원히."}, "zh": {"heroT1": "不只是又一张 JPEG。", "heroT2": "真实的知识，永久保存在 XRPL 上。", "heroDesc": "基于科学与官方来源打造的 1/1 NFT——行星、历史、自然与国家——每个来源均有标注。", "heroTrust": "链上交易 · XLS-20 · 你的密钥永远不会离开你的钱包。", "storeTitle": "不只是又一张 JPEG。 真实的知识，永久保存在 XRPL 上。"}, "ru": {"heroT1": "Не очередной JPEG.", "heroT2": "Настоящие знания, навсегда сохранённые в XRPL.", "heroDesc": "NFT в единственном экземпляре на основе научных и официальных источников — планеты, история, природа и страны — с указанием каждого источника.", "heroTrust": "Продажи в блокчейне · XLS-20 · Ваши ключи никогда не покидают кошелёк.", "storeTitle": "Не очередной JPEG. Настоящие знания, навсегда сохранённые в XRPL."}};for(const k in L){EXTRA_I18N[k]=Object.assign(EXTRA_I18N[k]||{},L[k]);}try{const set=(i,k)=>{const e=document.getElementById(i);if(e)e.textContent=T(k);};set('t-store-title-1','heroT1');set('t-store-title-2','heroT2');set('t-hero-trust','heroTrust');set('t-store-desc','heroDesc');}catch(e){}})();</script>
+    <style>
+        .cab-entry { width: 100%; display: flex; align-items: center; gap: 1.1rem; text-align: left; padding: 1rem 1.15rem; border-radius: 1rem; border: 1px solid rgba(212,175,55,.35);
+            background: linear-gradient(110deg, rgba(212,175,55,.10), rgba(17,26,43,.85) 45%, rgba(17,26,43,.85)); transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease; }
+        .cab-entry:hover { border-color: rgba(212,175,55,.75); box-shadow: 0 10px 30px -18px rgba(212,175,55,.6); transform: translateY(-1px); }
+        .cab-entry-ico { display: grid; grid-template-columns: repeat(3, 14px); gap: 4px; flex: 0 0 auto; }
+        .cab-entry-ico i { width: 14px; height: 14px; border-radius: 3px; background: rgba(212,175,55,.75); }
+        .cab-entry-ico i.q { background: transparent; border: 1px dashed rgba(212,175,55,.7); }
+        .cab-entry-txt { display: flex; flex-direction: column; gap: .15rem; min-width: 0; flex: 1; }
+        .cab-entry-txt b { color: #fff; font-weight: 500; font-size: .98rem; }
+        .cab-entry-txt span { color: #94A3B8; font-size: .8rem; line-height: 1.45; }
+        .cab-entry-btn { flex: 0 0 auto; color: #0B0F19; background: #D4AF37; font: 600 .78rem/1 ui-sans-serif, system-ui, sans-serif; padding: .6rem .9rem; border-radius: .6rem; white-space: nowrap; }
+        @media (max-width: 640px) { .cab-entry { flex-wrap: wrap; } .cab-entry-btn { width: 100%; text-align: center; } }
+        .cab-wrap { display: flex; flex-direction: column; gap: 1.1rem; }
+        .cab-kicker { display: inline-block; font: 500 .68rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .16em; text-transform: uppercase; color: #D4AF37; }
+        .cab-h2 { color: #fff; font-size: 1.6rem; font-weight: 300; letter-spacing: -.01em; margin-top: .35rem; }
+        .cab-lead { color: #94A3B8; font-size: .9rem; line-height: 1.55; max-width: 46rem; margin-top: .35rem; }
+        .cab-index-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+        .cab-icard { text-align: left; border-radius: 1rem; overflow: hidden; border: 1px solid #1E293B; background: #0F1626; transition: border-color .2s ease, transform .2s ease; }
+        .cab-icard:hover { border-color: rgba(212,175,55,.6); transform: translateY(-2px); }
+        .cab-icard-banner { aspect-ratio: 4 / 1; background: #0B111D; overflow: hidden; }
+        .cab-icard-banner img { width: 100%; height: 100%; object-fit: cover; }
+        .cab-icard-body { padding: .9rem 1rem 1rem; display: flex; flex-direction: column; gap: .45rem; }
+        .cab-icard-title { display: flex; align-items: center; gap: .4rem; color: #fff; font-weight: 500; }
+        .cab-icard-meta { color: #94A3B8; font-size: .78rem; }
+        .cab-icard-prog span { display: block; color: #CBD5E1; font: 500 .72rem/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; margin-bottom: .35rem; }
+        .cab-icard-mine { color: #6EE7B7; font-size: .75rem; }
+        .cab-icard-cta { color: #D4AF37; font-size: .8rem; font-weight: 500; margin-top: .15rem; }
+        .cab-bar { height: 6px; border-radius: 999px; background: rgba(148,163,184,.15); overflow: hidden; }
+        .cab-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #8a6a14, #D4AF37, #fff1a8); }
+        .cab-bar-mine i { background: linear-gradient(90deg, #047857, #34D399); }
+        .cab-top { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+        .cab-top-r { display: flex; gap: .5rem; }
+        .cab-back, .cab-link { font-size: .78rem; color: #CBD5E1; } .cab-back:hover, .cab-link:hover { color: #D4AF37; }
+        .cab-link { border: 1px solid #1E293B; border-radius: .55rem; padding: .45rem .75rem; }
+        .cab-share { display: inline-flex; align-items: center; gap: .4rem; font-size: .78rem; font-weight: 600; color: #D4AF37; border: 1px solid rgba(212,175,55,.5); border-radius: .55rem; padding: .45rem .8rem; }
+        .cab-share:hover { background: rgba(212,175,55,.1); }
+        .cab-share svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .cab-head { border: 1px solid #1E293B; border-radius: 1.1rem; overflow: hidden; background: linear-gradient(180deg, #0F1626, #0A0F1A); }
+        .cab-head-banner { aspect-ratio: 5 / 1; overflow: hidden; } .cab-head-banner img { width: 100%; height: 100%; object-fit: cover; }
+        .cab-head-body { padding: 1.1rem 1.25rem 1.25rem; display: flex; flex-direction: column; gap: .7rem; }
+        .cab-only { color: #E9C86A; font-size: .95rem; font-weight: 300; }
+        .cab-prog { max-width: 34rem; } .cab-prog-l { display: flex; justify-content: space-between; gap: .5rem; color: #E2E8F0; font: 500 .75rem/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; margin-bottom: .35rem; }
+        .cab-prog-mine .cab-prog-l { color: #6EE7B7; }
+        .cab-stats { display: flex; flex-wrap: wrap; gap: .5rem; }
+        .cab-stat { border: 1px solid #1E293B; border-radius: .7rem; padding: .5rem .8rem; background: rgba(11,15,25,.6); display: flex; flex-direction: column; gap: .2rem; }
+        .cab-stat span { color: #94A3B8; font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; } .cab-stat b { color: #fff; font: 600 .85rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+        .cab-chips { display: flex; flex-wrap: wrap; gap: .45rem; }
+        .cab-chip { display: inline-flex; align-items: center; gap: .45rem; padding: .4rem .75rem; border-radius: 999px; border: 1px solid #1E293B; background: #111A2B; color: #CBD5E1; font-size: .78rem; }
+        .cab-chip b { font: 600 .68rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: #94A3B8; }
+        .cab-chip.on { border-color: rgba(212,175,55,.7); color: #fff; } .cab-chip.on b { color: #D4AF37; }
+        .cab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .8rem; }
+        @media (min-width: 1024px) { .cab-grid { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); } }
+        .cab-tile { position: relative; border-radius: .9rem; border: 1px solid #1E293B; background: #0F1626; overflow: hidden; cursor: pointer; transition: border-color .2s ease, transform .2s ease; display: flex; flex-direction: column; }
+        .cab-tile:hover { border-color: rgba(212,175,55,.6); transform: translateY(-2px); }
+        .cab-tile.cab-mine { border-color: rgba(52,211,153,.65); box-shadow: 0 0 0 1px rgba(52,211,153,.25) inset; }
+        .cab-no { position: absolute; top: .45rem; left: .45rem; z-index: 2; font: 600 .62rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: #F8E7A6; background: rgba(5,7,11,.78); border: 1px solid rgba(212,175,55,.45); padding: .28rem .42rem; border-radius: .4rem; }
+        .cab-one { position: absolute; top: .45rem; right: .45rem; z-index: 2; font: 700 .6rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: #0B0F19; background: #D4AF37; padding: .28rem .4rem; border-radius: .4rem; }
+        .cab-media { aspect-ratio: 1 / 1; background: #070B13; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .cab-media img, .cab-media video { width: 100%; height: 100%; object-fit: cover; }
+        .cab-media-soon { flex-direction: column; gap: .5rem; background: repeating-linear-gradient(135deg, #0B111D 0 10px, #0D1422 10px 20px); }
+        .cab-media-soon svg { width: 34%; height: 34%; fill: rgba(212,175,55,.35); }
+        .cab-media-soon span { font: 600 .68rem/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .14em; text-transform: uppercase; color: #D4AF37; }
+        .cab-soon { cursor: default; border-style: dashed; border-color: rgba(212,175,55,.3); } .cab-soon:hover { transform: none; border-color: rgba(212,175,55,.45); }
+        .cab-info { padding: .55rem .65rem .65rem; display: flex; flex-direction: column; gap: .35rem; }
+        .cab-name { color: #F1F5F9; font-size: .82rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .cab-row { display: flex; align-items: center; justify-content: space-between; gap: .35rem; flex-wrap: wrap; }
+        .cab-owner { display: inline-flex; align-items: center; gap: .35rem; font: 400 .66rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; color: #94A3B8; min-width: 0; }
+        .cab-av { flex: 0 0 auto; border-radius: 999px; background: #1E293B; box-shadow: 0 0 0 1px rgba(148,163,184,.25); } a.cab-owner:hover { color: #D4AF37; text-decoration: underline; }
+        .cab-muted { color: #64748B; font-size: .66rem; }
+        .cab-st { font: 500 .6rem/1 ui-sans-serif, system-ui, sans-serif; color: #94A3B8; border: 1px solid #1E293B; border-radius: 999px; padding: .22rem .45rem; white-space: nowrap; }
+        .cab-st-sale { color: #F8E7A6; border-color: rgba(212,175,55,.5); } .cab-st-mine { color: #6EE7B7; border-color: rgba(52,211,153,.5); }
+        .cab-foot { color: #64748B; font-size: .75rem; line-height: 1.5; text-align: center; max-width: 40rem; margin: .5rem auto 0; }
+    </style>
+    <script>/*! hashicon 0.3.0 · Apache License 2.0 · https://github.com/ETCDEVTeam/hashicon — iconos de cuenta del estándar XLS-6 */
+!function(t,e){"object"==typeof exports&&"undefined"!=typeof module?module.exports=e():"function"==typeof define&&define.amd?define(e):(t=t||self).hashicon=e()}(this,function(){"use strict";var t=[[0,8,9,9,9,9,0,8,8,0,0,0,9,9,8,8,0,0,0,9,9,0,8,9,9,9,9,0],[0,0,0,0,0,0,0,0,0,8,9,9,0,0,0,0,8,9,9,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,9,8,0,8,9,0,0,0,0,8,0,0,0,0,0,0,9,0,0,0],[0,0,0,9,0,0,0,0,0,0,8,0,0,0,0,9,8,0,8,9,0,0,0,0,0,0,0,0],[0,0,0,9,0,0,0,0,0,0,8,0,0,0,0,0,0,8,0,0,0,0,0,0,9,0,0,0],[0,0,0,0,0,9,0,0,0,0,0,0,8,0,0,0,0,0,0,8,0,0,0,0,0,0,9,0],[0,9,0,0,0,0,0,0,8,0,0,0,0,0,0,8,0,0,0,0,0,0,9,0,0,0,0,0],[0,8,9,9,0,0,0,0,8,9,9,0,0,0,0,0,0,8,9,9,0,0,0,0,8,9,9,0],[0,0,0,8,9,9,0,0,0,0,8,9,9,0,0,8,9,9,0,0,0,0,8,9,9,0,0,0],[0,0,0,0,0,0,0,8,9,9,0,0,9,8,8,9,9,0,0,9,8,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,9,8,0,0,0,0,0,9,8,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,9,8,0,0,0,0,0,9,8,0,0,0,0,0,0,0,0,0],[0,9,9,9,8,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,9,9,9,9,9,0,9,0,0,0,0,0,9,9,9,0,0,0,9,9,0,9,9,0,9,9,0],[0,9,9,0,9,9,0,9,9,0,0,0,9,9,9,0,0,0,0,0,9,0,9,9,9,9,9,0],[0,9,0,0,0,9,0,0,0,0,9,0,0,0,0,0,0,9,0,0,0,0,9,0,0,0,9,0],[0,8,8,0,9,9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9,9,0,8,8,0],[0,0,8,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9,0,9,0,0],[0,9,8,0,9,8,0,8,0,0,0,0,0,9,9,0,0,0,0,0,8,0,8,9,0,8,9,0],[0,9,9,0,9,9,0,9,0,8,9,9,0,9,9,0,8,9,9,0,9,0,9,9,0,9,9,0],[0,9,0,0,9,0,0,0,0,8,9,9,0,9,9,0,8,9,9,0,0,0,0,9,0,0,9,0],[0,0,0,0,0,0,0,0,9,8,0,0,0,0,0,9,8,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,9,0,0,0,8,0,0,9,0,0,0,8,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,9,9,9,9,9,8,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,9,0,9,0,0,0,9,9,9,9,0,0,0,9,9,9,0,0,0,0,0,9,0],[0,9,0,0,0,0,0,9,9,9,0,0,0,9,9,9,9,0,0,0,9,0,9,0,0,0,0,0],[0,9,0,0,9,9,0,9,9,9,0,0,9,9,9,9,9,0,0,9,9,0,9,0,0,9,9,0],[0,9,9,0,9,9,0,9,0,0,0,0,0,9,0,9,8,8,8,9,0,0,9,0,9,0,9,0],[0,9,0,9,0,9,0,0,9,8,8,8,9,0,9,0,0,0,0,0,9,0,9,9,0,9,9,0],[0,8,0,0,9,0,0,0,0,0,0,0,0,8,9,0,0,0,0,0,0,0,0,8,0,0,9,0],[0,0,9,0,0,8,0,8,0,0,0,0,0,0,0,0,0,0,0,0,9,0,9,0,0,8,0,0],[0,0,9,0,0,9,0,9,0,8,9,9,0,0,0,0,8,9,9,0,9,0,9,0,0,9,0,0],[0,0,0,0,0,0,0,0,9,0,0,0,0,0,0,8,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,8,0,0,0,0,0,0,9,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,9,9,9,9,9,8,8,0,0,0,0,0,0,0],[0,0,0,9,0,0,0,9,0,9,9,9,0,9,9,0,9,9,9,0,9,0,0,0,9,0,0,0],[0,0,0,9,0,0,0,9,0,0,9,0,0,9,9,0,0,9,0,0,9,0,0,0,9,0,0,0],[0,9,9,9,9,9,0,9,9,9,9,9,9,9,9,9,9,0,9,9,9,0,9,0,0,0,9,0],[0,9,0,0,0,9,0,9,9,9,0,9,9,9,9,9,9,9,9,9,9,0,9,9,9,9,9,0],[0,0,0,0,0,0,0,0,0,9,9,9,0,0,0,0,9,0,9,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,9,9,9,0,0,0,0,9,9,9,0,0,0,0,0,0,0,0,0],[0,0,9,8,0,0,0,0,0,0,0,0,9,8,9,8,0,0,0,0,0,0,0,0,9,8,0,0],[0,0,0,0,0,0,0,0,9,8,0,0,0,0,0,0,0,0,9,8,0,0,0,0,0,0,0,0],[0,0,9,8,0,0,0,0,9,8,0,0,9,8,9,8,0,0,9,8,0,0,0,0,9,8,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9,9,9,8,8,0],[0,0,0,0,0,0,0,0,0,0,9,0,0,0,0,0,0,8,0,0,0,0,0,0,0,0,0,0],[0,0,9,9,9,9,0,0,0,0,9,9,9,9,9,9,9,9,0,0,0,0,9,9,9,9,0,0],[0,9,0,0,9,0,0,9,9,9,0,0,0,0,0,0,0,0,9,9,9,0,0,0,0,0,9,0],[0,9,0,0,0,9,0,0,9,9,0,9,9,0,0,9,9,0,9,9,0,0,9,0,0,0,9,0],[0,0,9,9,0,0,0,0,9,9,9,9,9,9,9,9,9,9,9,9,0,0,0,0,9,9,0,0],[0,0,0,9,9,0,0,9,9,9,9,9,9,0,0,9,9,9,9,9,9,0,0,9,9,0,0,0],[0,9,0,9,0,9,0,0,9,9,9,9,9,0,0,9,9,9,9,9,0,0,9,0,9,0,9,0],[0,0,0,9,8,0,0,9,8,0,0,0,0,0,0,0,0,0,0,9,8,0,0,9,8,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,9,8,0,0,9,8,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,9,8,0,0,9,8,0,0,9,8,0,0,9,8,0,0,9,8,0,0,9,8,0,0,0],[0,8,8,0,0,9,0,8,8,0,0,9,9,0,8,0,0,9,9,0,0,0,0,9,9,0,0,0],[0,0,0,0,0,0,0,8,8,0,0,9,9,0,0,0,0,9,9,0,0,0,0,9,9,0,0,0],[0,8,8,9,9,0,0,8,8,9,9,0,0,0,0,0,0,8,8,9,9,0,0,8,8,9,9,0],[0,0,0,0,0,9,0,0,0,0,0,8,9,9,9,9,8,0,0,0,0,0,9,0,0,0,0,0],[0,9,9,0,9,9,0,9,9,0,8,0,9,9,9,0,8,0,8,0,9,0,9,9,9,9,9,0],[0,0,9,0,9,0,0,0,9,0,8,0,9,0,9,0,8,0,8,0,9,0,9,0,9,0,9,0],[0,9,0,9,0,9,0,9,0,8,0,8,0,9,0,9,0,8,0,9,0,0,0,9,0,9,0,0],[0,0,9,0,9,9,0,8,9,0,8,0,0,9,8,9,0,8,0,0,9,0,0,9,0,9,9,0],[0,9,9,0,9,9,0,8,9,0,8,0,0,9,8,9,0,8,0,0,9,0,9,9,0,9,9,0],[0,0,0,9,9,0,0,0,0,8,9,0,9,9,0,0,8,9,0,9,9,0,0,0,9,9,0,0],[0,0,0,0,0,0,0,9,9,9,8,8,8,0,0,0,0,9,8,0,0,0,0,9,9,0,0,0],[0,0,0,9,9,0,0,0,0,9,9,0,0,8,0,9,9,0,0,8,8,0,9,0,0,8,8,0],[0,0,0,0,0,0,0,9,9,9,9,9,8,8,0,0,0,0,0,9,8,0,0,0,0,9,9,0],[0,8,0,0,9,9,0,0,8,0,0,0,9,9,0,8,0,0,0,9,9,0,8,0,0,9,9,0],[0,8,0,0,0,9,0,0,0,0,0,0,9,9,0,0,0,0,0,9,9,0,8,0,0,0,9,0],[0,0,0,9,9,0,0,8,8,8,8,0,0,0,0,0,0,9,9,9,9,0,0,8,8,0,0,0],[0,0,0,9,0,0,0,0,0,0,8,8,8,8,9,9,9,9,0,0,0,0,0,0,8,0,0,0],[0,0,0,9,9,0,0,0,8,8,8,0,0,0,0,0,0,9,9,9,9,0,0,8,8,0,0,0],[0,9,9,9,9,0,0,0,0,8,8,0,0,0,0,0,0,9,9,0,0,0,0,8,8,8,8,0],[0,9,9,9,9,0,0,0,0,0,0,8,8,8,9,9,9,0,0,0,0,0,0,8,8,8,8,0],[0,0,9,9,0,0,0,8,9,0,9,8,0,0,8,9,0,9,8,0,0,0,0,9,9,0,0,0],[0,0,9,9,0,0,0,0,0,0,9,8,0,0,9,9,9,8,8,0,0,0,0,0,0,0,0,0],[0,8,8,0,0,0,0,8,8,0,0,0,0,9,8,0,0,0,0,9,9,0,0,0,0,9,9,0],[0,0,0,0,9,9,0,0,0,0,0,0,9,8,9,9,9,9,9,8,8,0,0,0,0,0,0,0],[0,0,8,0,9,0,0,0,0,8,0,9,0,0,0,0,8,0,9,0,0,0,0,8,0,9,0,0],[0,0,9,0,9,9,0,0,9,9,0,8,9,9,0,9,9,0,8,9,9,0,0,9,0,9,9,0],[0,8,9,0,9,9,0,0,8,9,0,9,9,0,0,8,9,0,9,9,0,0,8,9,0,9,9,0],[0,0,0,0,0,0,0,0,9,0,9,0,9,0,0,8,8,0,8,8,0,0,0,0,0,0,0,0],[0,0,0,9,0,9,0,8,9,0,9,0,9,8,8,9,0,9,0,9,8,0,0,0,9,0,9,0],[0,0,9,9,8,0,0,0,0,0,9,9,8,0,0,8,9,9,0,0,0,0,0,8,9,9,0,0],[0,8,9,9,9,9,0,8,8,8,0,0,0,0,0,0,0,0,8,8,8,0,9,9,9,9,8,0],[0,9,9,9,9,8,0,0,0,0,0,0,8,0,0,8,0,0,0,0,0,0,8,9,9,9,9,0],[0,0,0,0,0,0,0,9,9,0,0,0,0,0,0,0,0,0,0,8,8,0,0,0,0,0,0,0],[0,8,9,9,0,0,0,0,8,8,9,9,0,0,0,0,8,8,9,9,0,0,0,0,8,9,9,0],[0,0,0,0,0,0,0,0,9,9,9,0,0,0,0,0,0,8,8,8,0,0,0,0,0,0,0,0],[0,0,9,9,8,8,0,0,9,0,0,0,8,8,8,8,0,0,0,9,0,0,8,8,9,9,0,0],[0,0,0,8,9,9,0,0,0,0,8,0,9,9,9,9,0,8,0,0,0,0,9,9,8,0,0,0],[0,9,8,0,0,0,0,0,0,0,0,0,9,8,8,9,0,0,0,0,0,0,0,0,0,8,9,0],[0,0,0,0,9,8,0,9,8,0,0,0,0,0,0,0,0,0,0,9,8,0,9,8,0,0,0,0],[0,9,0,9,9,0,0,0,9,9,9,0,0,8,0,0,9,0,0,8,8,0,0,0,0,8,8,0],[0,0,8,9,9,0,0,0,8,9,9,0,0,0,0,0,0,9,9,8,0,0,0,9,9,8,0,0],[0,9,9,9,9,9,0,0,0,0,0,8,8,8,8,8,8,0,0,0,0,0,9,9,9,9,9,0],[0,8,9,9,9,9,0,0,8,0,0,0,0,0,0,0,0,0,0,8,0,0,9,9,9,9,8,0],[0,0,0,0,0,0,0,0,0,8,9,0,0,0,0,0,0,9,8,0,0,0,0,0,0,0,0,0],[0,8,9,0,9,8,0,9,8,0,0,0,8,9,9,8,0,0,0,8,9,0,8,9,0,9,8,0],[0,0,0,8,9,0,0,0,0,0,8,9,0,0,0,0,0,8,9,0,0,0,0,0,8,9,0,0],[0,0,8,9,9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,9,9,0,0],[0,0,8,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9,0,9,0,0],[0,9,0,8,0,9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9,0,8,0,9,0],[0,9,0,8,0,0,0,0,0,0,0,0,9,0,0,0,0,0,0,9,0,0,9,0,8,0,0,0],[0,8,0,9,9,0,0,0,8,9,9,0,9,9,9,9,0,9,8,8,0,0,0,9,9,0,9,0],[0,0,9,9,9,0,0,8,9,9,0,8,0,9,8,9,9,0,8,0,9,0,0,9,9,9,0,0],[0,0,9,9,0,9,0,8,0,9,0,8,9,0,8,0,9,0,8,9,0,0,0,9,9,0,9,0],[0,0,0,9,9,0,0,9,0,8,9,0,9,8,9,0,8,9,0,9,8,0,0,0,9,9,0,0],[0,0,0,9,9,0,0,9,0,8,9,8,9,0,9,0,8,9,8,9,0,0,0,0,9,9,0,0],[0,9,9,9,9,9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,8,8,8,8,0],[0,0,0,9,0,0,0,0,0,8,9,8,0,0,0,0,8,9,8,0,0,0,0,0,9,0,0,0],[0,0,9,8,9,0,0,0,0,8,0,9,0,0,0,0,8,0,9,0,0,0,0,9,8,9,0,0],[0,8,8,9,9,9,0,8,8,0,0,0,0,0,8,9,0,0,0,0,0,0,9,9,0,0,0,0],[0,9,9,0,0,0,0,8,9,0,0,0,0,0,8,8,0,0,0,0,0,0,8,8,9,9,9,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,9,9,9,0,0,8,8,0,9,0,0,8,8,0],[0,9,0,0,8,8,0,9,9,9,0,0,8,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,9,0,0,8,0,0,9,9,9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,9,0,8,9,9,0,0,0,0,8,9,9,0,9,0,0,0,0,0,0,0],[0,8,8,0,9,9,0,8,0,0,9,0,0,9,9,0,0,9,0,0,8,0,9,9,0,8,8,0],[0,0,9,0,9,0,0,0,8,0,0,0,8,0,0,8,0,0,0,8,0,0,0,9,0,9,0,0],[0,9,0,0,0,8,0,8,9,0,0,0,8,8,8,8,0,0,0,9,8,0,8,0,0,0,9,0],[0,9,9,0,0,0,0,8,9,0,0,0,0,0,8,9,0,0,0,0,0,0,9,9,0,0,0,0],[0,8,8,0,9,9,0,0,8,0,0,0,9,0,0,9,0,0,0,8,0,0,9,9,0,8,8,0],[0,0,9,9,0,0,0,0,0,0,9,9,0,0,0,0,0,0,9,9,0,0,8,8,8,8,8,0],[0,8,8,8,8,8,0,0,0,0,0,9,9,0,0,0,0,9,9,0,0,0,0,9,9,0,0,0],[0,0,0,0,9,9,0,0,0,0,0,0,9,9,8,8,9,0,0,0,9,0,8,0,0,0,0,0],[0,8,0,0,9,9,0,9,8,8,0,0,9,9,0,0,0,0,0,0,9,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,8,9,0,0,0,0,0,9,0,0,9,0,0],[0,0,0,0,0,0,0,0,0,8,9,9,0,9,9,0,8,9,9,0,0,0,0,0,0,0,0,0],[0,0,9,0,9,0,0,9,0,0,0,0,0,9,8,0,0,0,0,0,8,0,0,8,0,8,0,0],[0,9,0,0,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,0,0,0,9,0],[0,0,9,0,9,0,0,8,0,0,0,0,0,9,8,0,0,0,0,0,9,0,0,9,0,9,0,0],[0,0,0,9,9,0,0,0,0,8,9,0,0,0,0,0,8,9,0,0,0,0,0,0,9,9,0,0],[0,0,9,0,9,0,0,0,0,0,0,0,8,0,0,0,0,0,0,8,0,0,0,9,0,9,0,0],[0,0,0,0,0,8,0,8,9,9,9,9,8,8,8,8,9,9,9,9,8,0,8,0,0,0,0,0],[0,0,0,0,0,9,0,0,0,8,8,8,8,8,9,8,8,9,9,0,0,0,8,0,0,0,0,0],[0,0,0,0,0,9,0,0,0,0,0,8,0,9,9,0,8,0,0,0,0,0,9,0,0,0,0,0],[0,0,0,8,8,8,0,0,0,0,0,0,9,9,9,9,0,0,0,0,0,0,8,8,8,0,0,0],[0,0,9,9,8,8,0,9,8,8,0,0,0,0,0,0,0,0,9,9,8,0,9,9,8,8,0,0],[0,0,9,9,9,9,0,8,8,0,0,0,0,0,0,0,0,0,0,8,8,0,9,9,9,9,0,0],[0,0,0,8,8,0,0,0,9,9,9,9,0,0,0,0,9,9,9,9,0,0,0,8,8,0,0,0],[0,0,0,8,9,9,0,0,9,9,8,0,0,0,0,0,0,8,9,9,0,0,9,9,8,0,0,0],[0,0,0,0,8,8,0,0,0,9,9,9,9,0,0,9,9,9,9,0,0,0,8,8,0,0,0,0],[0,0,0,0,0,9,0,0,0,0,0,8,9,0,0,0,0,0,8,9,0,0,0,0,0,0,9,0],[0,9,9,9,8,8,0,0,0,9,0,0,8,8,8,8,0,0,9,0,0,0,8,8,9,9,9,0],[0,8,0,0,0,0,0,8,8,9,9,9,9,9,8,9,9,9,9,9,9,0,0,0,0,0,8,0],[0,8,0,0,0,0,0,9,8,8,9,9,0,0,0,0,8,8,9,9,8,0,0,0,0,0,9,0],[0,9,0,0,0,0,0,9,0,8,0,0,0,0,0,0,0,0,8,0,9,0,0,0,0,0,9,0],[0,8,8,9,9,0,0,8,8,0,0,0,0,0,0,0,0,0,0,8,8,0,9,9,9,8,8,0],[0,9,9,9,9,0,0,0,0,0,0,8,9,9,9,8,8,0,0,0,0,0,0,9,9,9,9,0],[0,9,9,9,9,0,0,0,0,0,0,0,8,8,8,8,0,0,0,0,0,0,0,9,9,9,9,0],[0,0,8,8,0,0,0,0,0,9,9,9,9,0,0,9,9,9,9,0,0,0,0,0,8,8,0,0],[0,9,9,8,0,0,0,0,0,0,8,9,9,0,0,9,9,8,0,0,0,0,0,0,8,9,9,0],[0,9,9,0,0,0,0,0,9,8,9,9,0,0,0,0,8,9,9,8,0,0,0,0,0,8,8,0],[0,9,9,0,0,8,0,9,9,0,0,8,8,0,9,9,0,0,8,8,0,0,9,9,0,0,8,0],[0,8,9,9,9,9,0,8,8,0,0,9,0,0,0,0,9,0,0,8,8,0,9,9,9,8,8,0],[0,0,0,9,0,0,0,0,9,9,0,8,9,0,0,9,9,0,8,9,0,0,0,0,9,0,0,0],[0,0,0,0,0,0,0,8,8,0,9,0,9,0,0,9,0,9,0,8,8,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,9,0,9,0,8,8,8,8,0,9,0,9,0,0,0,0,0,0,0,0],[0,0,0,0,0,9,0,0,0,9,9,0,0,8,9,0,0,8,8,0,0,0,8,0,0,0,0,0],[0,8,0,0,0,0,0,9,0,0,8,8,0,0,0,0,9,9,0,0,8,0,0,0,0,0,9,0],[0,0,0,8,8,0,0,0,9,9,0,0,0,0,0,0,0,0,8,8,0,0,0,9,9,0,0,0],[0,0,8,8,0,0,0,0,0,0,0,9,9,0,0,8,8,0,0,0,0,0,0,0,9,9,0,0],[0,0,9,0,9,0,0,0,0,0,0,0,0,0,9,8,8,0,9,8,8,0,8,0,0,0,8,0],[0,8,0,0,0,8,0,9,8,8,0,9,8,8,0,0,0,0,0,0,0,0,0,9,0,9,0,0],[0,0,8,9,9,0,0,8,9,0,9,0,9,9,8,9,0,9,0,9,9,0,0,8,9,9,0,0],[0,0,0,0,0,9,0,0,9,8,0,0,9,8,0,9,8,0,0,9,8,0,0,0,0,0,9,0],[0,9,0,8,0,9,0,8,0,0,0,0,0,8,0,9,0,0,0,9,0,0,0,8,0,9,0,0],[0,0,9,0,9,0,0,0,8,0,0,0,8,0,9,0,0,0,0,0,9,0,9,0,8,0,9,0],[0,0,0,9,0,8,0,0,0,0,0,0,0,9,9,0,0,0,0,0,0,0,8,0,9,0,0,0],[0,0,0,0,0,0,0,9,0,0,0,0,0,9,0,8,0,0,0,8,0,0,0,9,0,9,0,0],[0,0,9,0,9,0,0,0,8,0,0,0,8,0,9,0,0,0,0,0,9,0,0,0,0,0,0,0],[0,0,8,9,9,0,0,8,9,9,0,8,9,9,8,9,9,0,8,9,9,0,0,8,9,9,0,0],[0,0,8,9,9,0,0,8,9,0,0,0,9,9,8,9,0,0,0,9,9,0,0,8,9,9,0,0],[0,0,9,0,9,0,0,8,9,9,0,8,9,9,8,9,9,0,8,9,9,0,0,9,0,9,0,0],[0,0,8,8,8,0,0,0,0,0,8,0,0,0,0,0,0,9,0,0,0,0,0,9,9,9,0,0],[0,0,0,0,0,0,0,8,9,9,0,8,9,9,8,9,9,0,8,9,9,0,0,0,0,0,0,0],[0,0,8,8,8,0,0,0,0,0,8,0,0,0,9,9,9,9,9,9,9,0,0,0,0,0,0,0],[0,0,0,0,9,9,0,0,0,0,0,0,9,8,0,0,0,0,0,9,8,0,0,0,0,9,9,0],[0,0,9,9,0,0,0,0,0,0,9,8,0,0,0,0,0,9,8,0,0,0,0,9,9,0,0,0],[0,9,0,0,0,0,0,0,9,8,0,0,0,0,0,9,8,0,0,0,0,0,9,0,0,0,0,0],[0,8,0,0,9,9,0,0,8,8,0,0,9,9,0,8,8,0,0,9,9,0,8,0,0,9,9,0],[0,0,0,0,9,9,0,0,9,9,0,8,9,9,0,9,9,0,8,9,9,0,0,0,0,9,9,0],[0,0,9,9,9,0,0,8,0,0,9,0,0,8,8,0,0,9,0,0,8,0,0,9,9,9,0,0],[0,0,9,0,9,0,0,0,9,9,0,8,9,0,0,9,9,0,8,9,0,0,0,9,0,9,0,0],[0,0,9,0,9,0,0,8,9,0,0,0,9,9,8,9,0,0,0,9,9,0,0,9,0,9,0,0],[0,0,9,9,9,0,0,0,0,0,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,9,8,9,9,9,8,9,0,0,0,0,0,0,0,0,8,8,8,8,8,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,0,0,0,0,0,9,9,9,0,0],[0,0,0,0,0,0,0,9,0,0,0,0,0,0,9,9,0,0,0,0,0,0,8,8,9,9,9,0],[0,9,0,0,0,0,0,0,9,9,0,0,0,0,0,0,8,8,9,9,9,0,0,0,0,0,0,0],[0,0,9,9,0,0,0,0,0,0,8,8,9,9,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,9,9,0,0,0,9,0,0,8,8,9,9,9,9,0,0,0,0,0,0,9,9,9,9,9,0],[0,0,9,9,9,0,0,0,8,8,9,8,8,0,0,8,8,9,8,8,0,0,0,9,9,9,0,0],[0,0,9,9,9,0,0,8,9,9,9,8,9,9,8,9,9,9,8,9,9,0,0,9,9,9,0,0],[0,8,9,0,9,9,0,0,8,9,0,0,9,8,0,0,9,9,0,9,8,0,0,0,9,9,9,0],[0,0,0,9,9,9,0,0,0,9,9,0,9,8,0,8,9,0,0,9,8,0,8,9,0,9,9,0],[0,0,9,9,9,0,0,0,0,0,9,0,0,0,8,8,8,0,9,9,9,0,8,0,0,0,9,0],[0,8,8,8,8,8,0,0,0,0,0,0,0,0,9,9,9,9,9,9,9,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,9,9,9,9,9,9,9,0,0,0,8,0,0,0,0,0,8,8,8,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,9,0,0,0,0,0,9,9,0,9,9,9,9,9,0],[0,0,0,0,0,9,0,0,0,0,0,9,9,0,9,9,9,8,8,0,0,0,0,0,0,0,0,0],[0,0,0,9,9,0,0,9,9,8,8,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,9,9,0,0,9,9,8,8,0,0,9,0,0,0,0,0,9,9,0,9,9,9,8,8,0],[0,0,0,0,0,0,0,9,8,9,0,0,0,0,0,0,9,9,0,0,0,0,0,0,8,9,9,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9,8,0,9,9,0,0,0,8,9,9,0],[0,0,0,8,9,9,0,0,0,9,8,0,9,9,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,9,9,9,0,0,0,9,9,0,9,8,0,9,9,0,0,9,8,0,9,0,0,9,9,0],[0,9,0,0,0,8,0,9,9,9,0,8,8,8,0,0,0,9,0,0,0,0,0,9,9,9,0,0],[0,8,0,0,0,9,0,8,8,0,0,9,9,0,8,0,0,9,9,0,0,0,0,0,9,0,0,0],[0,0,8,8,8,0,0,9,0,0,8,0,0,9,9,9,0,0,0,9,9,0,9,9,0,9,9,0],[0,9,9,9,9,9,0,0,0,0,0,0,9,9,0,0,0,0,0,0,9,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,9,9,9,8,8,0,0,0,0,0,0,9,9,0,0,0,0,0,0,9,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,9,9,8,8,0,0,0,0,0,0,9,9,0,0],[0,9,9,9,8,8,0,0,0,0,0,0,9,9,9,9,8,8,0,0,9,0,0,0,9,9,0,0],[0,9,0,8,0,9,0,0,9,0,8,0,9,0,0,8,0,9,0,8,0,0,8,0,9,0,8,0],[0,9,8,9,8,9,0,0,9,0,9,0,9,0,0,9,0,9,0,9,0,0,9,8,9,8,9,0],[0,8,0,8,0,8,0,9,0,9,0,9,0,9,9,0,9,0,9,0,9,0,8,0,8,0,8,0],[0,9,9,0,9,9,0,9,9,0,8,0,9,9,9,9,0,8,0,9,9,0,9,9,0,9,9,0],[0,8,8,9,9,0,0,9,9,0,0,9,0,0,9,9,0,0,9,0,0,0,8,8,9,9,0,0],[0,0,0,9,0,0,0,0,0,9,9,0,0,8,0,9,9,0,0,8,8,0,9,0,0,0,8,0],[0,9,9,0,9,9,0,9,9,0,0,0,9,9,9,0,0,8,0,0,9,0,0,8,8,8,0,0],[0,8,8,9,9,9,0,9,9,0,0,0,0,0,9,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,8,8,9,9,9,0,9,9,0,0,0,0,0,9,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,8,9,9,0,0,9,9,0,0,0],[0,8,8,9,9,9,0,9,9,0,0,0,0,0,9,0,0,8,8,9,9,0,0,9,9,0,0,0],[0,9,9,8,9,9,0,0,9,0,0,0,9,0,0,9,0,0,0,9,0,0,9,9,8,9,9,0],[0,8,9,9,0,0,0,0,8,8,9,9,0,0,0,8,8,9,9,0,0,0,8,9,9,0,0,0],[0,0,0,8,9,9,0,0,0,0,8,8,9,9,0,0,0,8,8,9,9,0,0,0,8,9,9,0],[0,9,9,8,9,9,0,0,0,0,8,0,0,0,0,0,0,8,0,0,0,0,9,9,8,9,9,0],[0,9,9,9,9,8,0,0,0,0,0,0,8,8,0,0,0,0,0,8,8,0,9,9,9,9,8,0],[0,0,0,8,9,9,0,0,0,8,8,9,9,0,0,8,8,9,9,0,0,0,8,9,9,0,0,0],[0,8,9,9,9,9,0,8,8,0,0,0,0,0,8,8,0,0,0,0,0,0,8,9,9,9,9,0],[0,8,9,9,0,0,0,0,8,9,9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,8,9,9,0,0,0,0,8,9,9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,8,9,9,0,0,0,0,8,9,9,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,8,9,9,9,9,0,0,8,9,9,9,9,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,8,9,9,9,9,0,0,8,9,9,9,9,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,8,9,9,0,8,9,9,8,9,9,0,8,9,9,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,8,9,0,9,8,0,0,8,9,0,9,8,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,8,9,0,9,8,0,0,8,9,0,9,8,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,9,9,9,9,9,8,0,9,9,9,9,9,8,0,0,0,0,0,0,0],[0,9,8,8,8,9,0,9,9,0,0,0,9,9,9,9,0,0,0,9,9,0,9,8,8,8,9,0],[0,0,0,0,0,0,0,8,9,9,9,9,9,0,8,9,9,9,9,9,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,9,9,0,0,0,0,8,9,9,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8,9,9,0,0,0,0,8,9,9,0],[0,0,0,0,0,0,0,0,0,8,9,9,0,0,0,0,8,9,9,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,8,9,9,0,0,0,0,8,9,9,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,8,9,0,9,0,9,8,8,9,0,9,0,9,8,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,8,0,9,0,8,0,9,8,0,9,0,8,0,9,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,8,9,0,0,0,9,8,8,9,0,0,0,9,8,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,8,9,0,0,8,9,9,8,9,0,0,8,9,9,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,9,9,9,8,0,0,0,9,9,9,8,0,0,0,0,0,0,0]],e=[{x:0,y:0,shape:1,hidden:!0},{x:0,y:0,shape:0,light:"top"},{x:0,y:.25,shape:1,light:"left"},{x:0,y:.25,shape:0,light:"left"},{x:0,y:.5,shape:1,light:"left"},{x:0,y:.5,shape:0,light:"left"},{x:0,y:.75,shape:1,hidden:!0},{x:.25,y:-.125,shape:0,light:"top"},{x:.25,y:.125,shape:1,light:"top"},{x:.25,y:.125,shape:0,light:"top"},{x:.25,y:.375,shape:1,light:"left"},{x:.25,y:.375,shape:0,light:"left"},{x:.25,y:.625,shape:1,light:"left"},{x:.25,y:.625,shape:0,light:"left"},{x:.5,y:0,shape:1,light:"top"},{x:.5,y:0,shape:0,light:"top"},{x:.5,y:.25,shape:1,light:"top"},{x:.5,y:.25,shape:0,light:"right"},{x:.5,y:.5,shape:1,light:"right"},{x:.5,y:.5,shape:0,light:"right"},{x:.5,y:.75,shape:1,light:"right"},{x:.75,y:-.125,shape:0,hidden:!0},{x:.75,y:.125,shape:1,light:"top"},{x:.75,y:.125,shape:0,light:"right"},{x:.75,y:.375,shape:1,light:"right"},{x:.75,y:.375,shape:0,light:"right"},{x:.75,y:.625,shape:1,light:"right"},{x:.75,y:.625,shape:0,hidden:!0}],r=[{x1:0,y1:.25,x2:.25,y2:.125,x3:.25,y3:.375},{x1:0,y1:0,x2:.25,y2:.125,x3:0,y3:.25}];function i(t,e){return t.min+e%(t.max-t.min)}const n=(...t)=>{const e=t=>t&&"object"==typeof t;return t.reduce((t,r)=>(Object.keys(r).forEach(i=>{const o=t[i],a=r[i];Array.isArray(o)&&Array.isArray(a)?t[i]=o.concat(...a):e(o)&&e(a)?t[i]=n(o,a):t[i]=a}),t),{})};var o={hue:{min:0,max:360},saturation:{min:70,max:100},lightness:{min:45,max:65},variation:{min:5,max:20,enabled:!0},shift:{min:60,max:300},figurealpha:{min:.7,max:1.2},light:{top:10,right:-8,left:-4,enabled:!0},createCanvas:(t,e)=>{const r=document.createElement("canvas");r.style.width=t+"px",r.style.height=e+"px";var i=window.devicePixelRatio||1;return r.width=t*i,r.height=e*i,r.getContext("2d").scale(i,i),r}},a="undefined"!=typeof globalThis?globalThis:"undefined"!=typeof window?window:"undefined"!=typeof global?global:"undefined"!=typeof self?self:{};var s=function(t,e){return t(e={exports:{}},e.exports),e.exports}(function(t){!function(){var e="input is invalid type",r="object"==typeof window,i=r?window:{};i.JS_SHA3_NO_WINDOW&&(r=!1);var n=!r&&"object"==typeof self;!i.JS_SHA3_NO_NODE_JS&&"object"==typeof process&&process.versions&&process.versions.node?i=a:n&&(i=self);var o=!i.JS_SHA3_NO_COMMON_JS&&t.exports,s=!i.JS_SHA3_NO_ARRAY_BUFFER&&"undefined"!=typeof ArrayBuffer,h="0123456789abcdef".split(""),f=[4,1024,262144,67108864],u=[0,8,16,24],l=[1,0,32898,0,32906,2147483648,2147516416,2147483648,32907,0,2147483649,0,2147516545,2147483648,32777,2147483648,138,0,136,0,2147516425,0,2147483658,0,2147516555,0,139,2147483648,32905,2147483648,32771,2147483648,32770,2147483648,128,2147483648,32778,0,2147483658,2147483648,2147516545,2147483648,32896,2147483648,2147483649,0,2147516424,2147483648],c=[224,256,384,512],p=[128,256],y=["hex","buffer","arrayBuffer","array","digest"],d={128:168,256:136};!i.JS_SHA3_NO_NODE_JS&&Array.isArray||(Array.isArray=function(t){return"[object Array]"===Object.prototype.toString.call(t)}),!s||!i.JS_SHA3_NO_ARRAY_BUFFER_IS_VIEW&&ArrayBuffer.isView||(ArrayBuffer.isView=function(t){return"object"==typeof t&&t.buffer&&t.buffer.constructor===ArrayBuffer});for(var g=function(t,e,r){return function(i){return new j(t,e,t).update(i)[r]()}},x=function(t,e,r){return function(i,n){return new j(t,e,n).update(i)[r]()}},b=function(t,e,r){return function(e,i,n,o){return B["cshake"+t].update(e,i,n,o)[r]()}},v=function(t,e,r){return function(e,i,n,o){return B["kmac"+t].update(e,i,n,o)[r]()}},w=function(t,e,r,i){for(var n=0;n<y.length;++n){var o=y[n];t[o]=e(r,i,o)}return t},A=function(t,e){var r=g(t,e,"hex");return r.create=function(){return new j(t,e,t)},r.update=function(t){return r.create().update(t)},w(r,g,t,e)},m=[{name:"keccak",padding:[1,256,65536,16777216],bits:c,createMethod:A},{name:"sha3",padding:[6,1536,393216,100663296],bits:c,createMethod:A},{name:"shake",padding:[31,7936,2031616,520093696],bits:p,createMethod:function(t,e){var r=x(t,e,"hex");return r.create=function(r){return new j(t,e,r)},r.update=function(t,e){return r.create(e).update(t)},w(r,x,t,e)}},{name:"cshake",padding:f,bits:p,createMethod:function(t,e){var r=d[t],i=b(t,0,"hex");return i.create=function(i,n,o){return n||o?new j(t,e,i).bytepad([n,o],r):B["shake"+t].create(i)},i.update=function(t,e,r,n){return i.create(e,r,n).update(t)},w(i,b,t,e)}},{name:"kmac",padding:f,bits:p,createMethod:function(t,e){var r=d[t],i=v(t,0,"hex");return i.create=function(i,n,o){return new N(t,e,n).bytepad(["KMAC",o],r).bytepad([i],r)},i.update=function(t,e,r,n){return i.create(t,r,n).update(e)},w(i,v,t,e)}}],B={},k=[],_=0;_<m.length;++_)for(var S=m[_],C=S.bits,E=0;E<C.length;++E){var z=S.name+"_"+C[E];if(k.push(z),B[z]=S.createMethod(C[E],S.padding),"sha3"!==S.name){var O=S.name+C[E];k.push(O),B[O]=B[z]}}function j(t,e,r){this.blocks=[],this.s=[],this.padding=e,this.outputBits=r,this.reset=!0,this.finalized=!1,this.block=0,this.start=0,this.blockCount=1600-(t<<1)>>5,this.byteCount=this.blockCount<<2,this.outputBlocks=r>>5,this.extraBytes=(31&r)>>3;for(var i=0;i<50;++i)this.s[i]=0}function N(t,e,r){j.call(this,t,e,r)}j.prototype.update=function(t){if(this.finalized)throw new Error("finalize already called");var r,i=typeof t;if("string"!==i){if("object"!==i)throw new Error(e);if(null===t)throw new Error(e);if(s&&t.constructor===ArrayBuffer)t=new Uint8Array(t);else if(!(Array.isArray(t)||s&&ArrayBuffer.isView(t)))throw new Error(e);r=!0}for(var n,o,a=this.blocks,h=this.byteCount,f=t.length,l=this.blockCount,c=0,p=this.s;c<f;){if(this.reset)for(this.reset=!1,a[0]=this.block,n=1;n<l+1;++n)a[n]=0;if(r)for(n=this.start;c<f&&n<h;++c)a[n>>2]|=t[c]<<u[3&n++];else for(n=this.start;c<f&&n<h;++c)(o=t.charCodeAt(c))<128?a[n>>2]|=o<<u[3&n++]:o<2048?(a[n>>2]|=(192|o>>6)<<u[3&n++],a[n>>2]|=(128|63&o)<<u[3&n++]):o<55296||o>=57344?(a[n>>2]|=(224|o>>12)<<u[3&n++],a[n>>2]|=(128|o>>6&63)<<u[3&n++],a[n>>2]|=(128|63&o)<<u[3&n++]):(o=65536+((1023&o)<<10|1023&t.charCodeAt(++c)),a[n>>2]|=(240|o>>18)<<u[3&n++],a[n>>2]|=(128|o>>12&63)<<u[3&n++],a[n>>2]|=(128|o>>6&63)<<u[3&n++],a[n>>2]|=(128|63&o)<<u[3&n++]);if(this.lastByteIndex=n,n>=h){for(this.start=n-h,this.block=a[l],n=0;n<l;++n)p[n]^=a[n];M(p),this.reset=!0}else this.start=n}return this},j.prototype.encode=function(t,e){var r=255&t,i=1,n=[r];for(r=255&(t>>=8);r>0;)n.unshift(r),r=255&(t>>=8),++i;return e?n.push(i):n.unshift(i),this.update(n),n.length},j.prototype.encodeString=function(t){var r,i=typeof t;if("string"!==i){if("object"!==i)throw new Error(e);if(null===t)throw new Error(e);if(s&&t.constructor===ArrayBuffer)t=new Uint8Array(t);else if(!(Array.isArray(t)||s&&ArrayBuffer.isView(t)))throw new Error(e);r=!0}var n=0,o=t.length;if(r)n=o;else for(var a=0;a<t.length;++a){var h=t.charCodeAt(a);h<128?n+=1:h<2048?n+=2:h<55296||h>=57344?n+=3:(h=65536+((1023&h)<<10|1023&t.charCodeAt(++a)),n+=4)}return n+=this.encode(8*n),this.update(t),n},j.prototype.bytepad=function(t,e){for(var r=this.encode(e),i=0;i<t.length;++i)r+=this.encodeString(t[i]);var n=e-r%e,o=[];return o.length=n,this.update(o),this},j.prototype.finalize=function(){if(!this.finalized){this.finalized=!0;var t=this.blocks,e=this.lastByteIndex,r=this.blockCount,i=this.s;if(t[e>>2]|=this.padding[3&e],this.lastByteIndex===this.byteCount)for(t[0]=t[r],e=1;e<r+1;++e)t[e]=0;for(t[r-1]|=2147483648,e=0;e<r;++e)i[e]^=t[e];M(i)}},j.prototype.toString=j.prototype.hex=function(){this.finalize();for(var t,e=this.blockCount,r=this.s,i=this.outputBlocks,n=this.extraBytes,o=0,a=0,s="";a<i;){for(o=0;o<e&&a<i;++o,++a)t=r[o],s+=h[t>>4&15]+h[15&t]+h[t>>12&15]+h[t>>8&15]+h[t>>20&15]+h[t>>16&15]+h[t>>28&15]+h[t>>24&15];a%e==0&&(M(r),o=0)}return n&&(t=r[o],s+=h[t>>4&15]+h[15&t],n>1&&(s+=h[t>>12&15]+h[t>>8&15]),n>2&&(s+=h[t>>20&15]+h[t>>16&15])),s},j.prototype.arrayBuffer=function(){this.finalize();var t,e=this.blockCount,r=this.s,i=this.outputBlocks,n=this.extraBytes,o=0,a=0,s=this.outputBits>>3;t=n?new ArrayBuffer(i+1<<2):new ArrayBuffer(s);for(var h=new Uint32Array(t);a<i;){for(o=0;o<e&&a<i;++o,++a)h[a]=r[o];a%e==0&&M(r)}return n&&(h[o]=r[o],t=t.slice(0,s)),t},j.prototype.buffer=j.prototype.arrayBuffer,j.prototype.digest=j.prototype.array=function(){this.finalize();for(var t,e,r=this.blockCount,i=this.s,n=this.outputBlocks,o=this.extraBytes,a=0,s=0,h=[];s<n;){for(a=0;a<r&&s<n;++a,++s)t=s<<2,e=i[a],h[t]=255&e,h[t+1]=e>>8&255,h[t+2]=e>>16&255,h[t+3]=e>>24&255;s%r==0&&M(i)}return o&&(t=s<<2,e=i[a],h[t]=255&e,o>1&&(h[t+1]=e>>8&255),o>2&&(h[t+2]=e>>16&255)),h},N.prototype=new j,N.prototype.finalize=function(){return this.encode(this.outputBits,!0),j.prototype.finalize.call(this)};var M=function(t){var e,r,i,n,o,a,s,h,f,u,c,p,y,d,g,x,b,v,w,A,m,B,k,_,S,C,E,z,O,j,N,M,J,I,R,$,H,U,T,V,F,D,W,P,Y,K,q,G,L,Q,X,Z,tt,et,rt,it,nt,ot,at,st,ht,ft,ut;for(i=0;i<48;i+=2)n=t[0]^t[10]^t[20]^t[30]^t[40],o=t[1]^t[11]^t[21]^t[31]^t[41],a=t[2]^t[12]^t[22]^t[32]^t[42],s=t[3]^t[13]^t[23]^t[33]^t[43],h=t[4]^t[14]^t[24]^t[34]^t[44],f=t[5]^t[15]^t[25]^t[35]^t[45],u=t[6]^t[16]^t[26]^t[36]^t[46],c=t[7]^t[17]^t[27]^t[37]^t[47],e=(p=t[8]^t[18]^t[28]^t[38]^t[48])^(a<<1|s>>>31),r=(y=t[9]^t[19]^t[29]^t[39]^t[49])^(s<<1|a>>>31),t[0]^=e,t[1]^=r,t[10]^=e,t[11]^=r,t[20]^=e,t[21]^=r,t[30]^=e,t[31]^=r,t[40]^=e,t[41]^=r,e=n^(h<<1|f>>>31),r=o^(f<<1|h>>>31),t[2]^=e,t[3]^=r,t[12]^=e,t[13]^=r,t[22]^=e,t[23]^=r,t[32]^=e,t[33]^=r,t[42]^=e,t[43]^=r,e=a^(u<<1|c>>>31),r=s^(c<<1|u>>>31),t[4]^=e,t[5]^=r,t[14]^=e,t[15]^=r,t[24]^=e,t[25]^=r,t[34]^=e,t[35]^=r,t[44]^=e,t[45]^=r,e=h^(p<<1|y>>>31),r=f^(y<<1|p>>>31),t[6]^=e,t[7]^=r,t[16]^=e,t[17]^=r,t[26]^=e,t[27]^=r,t[36]^=e,t[37]^=r,t[46]^=e,t[47]^=r,e=u^(n<<1|o>>>31),r=c^(o<<1|n>>>31),t[8]^=e,t[9]^=r,t[18]^=e,t[19]^=r,t[28]^=e,t[29]^=r,t[38]^=e,t[39]^=r,t[48]^=e,t[49]^=r,d=t[0],g=t[1],K=t[11]<<4|t[10]>>>28,q=t[10]<<4|t[11]>>>28,z=t[20]<<3|t[21]>>>29,O=t[21]<<3|t[20]>>>29,st=t[31]<<9|t[30]>>>23,ht=t[30]<<9|t[31]>>>23,D=t[40]<<18|t[41]>>>14,W=t[41]<<18|t[40]>>>14,I=t[2]<<1|t[3]>>>31,R=t[3]<<1|t[2]>>>31,x=t[13]<<12|t[12]>>>20,b=t[12]<<12|t[13]>>>20,G=t[22]<<10|t[23]>>>22,L=t[23]<<10|t[22]>>>22,j=t[33]<<13|t[32]>>>19,N=t[32]<<13|t[33]>>>19,ft=t[42]<<2|t[43]>>>30,ut=t[43]<<2|t[42]>>>30,et=t[5]<<30|t[4]>>>2,rt=t[4]<<30|t[5]>>>2,$=t[14]<<6|t[15]>>>26,H=t[15]<<6|t[14]>>>26,v=t[25]<<11|t[24]>>>21,w=t[24]<<11|t[25]>>>21,Q=t[34]<<15|t[35]>>>17,X=t[35]<<15|t[34]>>>17,M=t[45]<<29|t[44]>>>3,J=t[44]<<29|t[45]>>>3,_=t[6]<<28|t[7]>>>4,S=t[7]<<28|t[6]>>>4,it=t[17]<<23|t[16]>>>9,nt=t[16]<<23|t[17]>>>9,U=t[26]<<25|t[27]>>>7,T=t[27]<<25|t[26]>>>7,A=t[36]<<21|t[37]>>>11,m=t[37]<<21|t[36]>>>11,Z=t[47]<<24|t[46]>>>8,tt=t[46]<<24|t[47]>>>8,P=t[8]<<27|t[9]>>>5,Y=t[9]<<27|t[8]>>>5,C=t[18]<<20|t[19]>>>12,E=t[19]<<20|t[18]>>>12,ot=t[29]<<7|t[28]>>>25,at=t[28]<<7|t[29]>>>25,V=t[38]<<8|t[39]>>>24,F=t[39]<<8|t[38]>>>24,B=t[48]<<14|t[49]>>>18,k=t[49]<<14|t[48]>>>18,t[0]=d^~x&v,t[1]=g^~b&w,t[10]=_^~C&z,t[11]=S^~E&O,t[20]=I^~$&U,t[21]=R^~H&T,t[30]=P^~K&G,t[31]=Y^~q&L,t[40]=et^~it&ot,t[41]=rt^~nt&at,t[2]=x^~v&A,t[3]=b^~w&m,t[12]=C^~z&j,t[13]=E^~O&N,t[22]=$^~U&V,t[23]=H^~T&F,t[32]=K^~G&Q,t[33]=q^~L&X,t[42]=it^~ot&st,t[43]=nt^~at&ht,t[4]=v^~A&B,t[5]=w^~m&k,t[14]=z^~j&M,t[15]=O^~N&J,t[24]=U^~V&D,t[25]=T^~F&W,t[34]=G^~Q&Z,t[35]=L^~X&tt,t[44]=ot^~st&ft,t[45]=at^~ht&ut,t[6]=A^~B&d,t[7]=m^~k&g,t[16]=j^~M&_,t[17]=N^~J&S,t[26]=V^~D&I,t[27]=F^~W&R,t[36]=Q^~Z&P,t[37]=X^~tt&Y,t[46]=st^~ft&et,t[47]=ht^~ut&rt,t[8]=B^~d&x,t[9]=k^~g&b,t[18]=M^~_&C,t[19]=J^~S&E,t[28]=D^~I&$,t[29]=W^~R&H,t[38]=Z^~P&K,t[39]=tt^~Y&q,t[48]=ft^~et&it,t[49]=ut^~rt&nt,t[0]^=l[i],t[1]^=l[i+1]};if(o)t.exports=B;else for(_=0;_<k.length;++_)i[k[_]]=B[k[_]]}()}).keccak256;return function(a,h={}){let f=Number.isInteger(h)?{size:h}:{...h};return f=n(o,f),function(n,o){const a=i(o.hue,n[0]),s=i(o.saturation,n[1]),h=i(o.lightness,n[2]),f=i(o.shift,n[3]),u=i(o.figurealpha,n[4]),l=n[5]%t.length,c=o.createCanvas,p=o.size||100,y=c(p,p),d=y.getContext("2d");return e.forEach((e,c)=>{const y=o.light.enabled?o.light[e.light]:1,g=Math.round(n[6]/(c+1)),x=o.variation.enabled?i(o.variation,g):0;if(d.beginPath(),!e.hidden){const t=r[e.shape];d.moveTo(p*(t.x1+e.x),p*(t.y1+e.y)),d.lineTo(p*(t.x2+e.x),p*(t.y2+e.y)),d.lineTo(p*(t.x3+e.x),p*(t.y3+e.y))}if(d.fillStyle=`hsla(${a+x}, ${s}%, ${h+y}%, 1)`,d.fill(),t[l][c]>0){const e=t[l][c]*u/10;d.fillStyle=`hsla(${a+f+x}, ${s}%, ${h+y}%, ${e})`,d.fill()}}),y}(new Uint16Array(s.arrayBuffer(a)),f)}});
+
+    </script>
+    <script>
+    /* ===== Álbumes de colección: todas las piezas de cada colección (minteadas o "coming soon"), su número y su dueño ===== */
+    (function () {
+        const AL_I18N = {"en": {"albEntryTitle": "Meet every collection, piece by piece", "albEntrySub": "All the pieces of each collection — minted or coming soon — with their number and current owner.", "albEntryBtn": "Discover the collections", "albKicker": "Collection album", "albIndexTitle": "Every collection, complete", "albIndexSub": "Each official collection shown in full: every NFT is a 1 of 1, and only these will ever exist. See which are minted, which are coming soon and who owns each one.", "albOpen": "Open album", "albOnlyShort": "{n} items · 1 of 1 each", "albMinted": "{m} / {n} minted", "albOnlyN": "Only {n} NFTs will ever exist in this collection — and there is only one of each.", "albYours": "Your album: {m} of {n}", "albLoading": "Loading…", "albNone": "No collection albums yet.", "albBack": "← All albums", "albViewColl": "View collection", "albShare": "Share album", "albStatTotal": "Total items", "albStatMinted": "Minted", "albStatSoon": "Coming soon", "albStatOwners": "Owners", "albStatSale": "For sale", "albStatFloor": "Floor", "albFAll": "All", "albFMinted": "Minted", "albFSoon": "Coming soon", "albFSale": "For sale", "albFMine": "Mine", "albSoon": "Coming soon", "albNotMinted": "Not minted yet", "albYou": "You own it", "albForSale": "For sale · {p} XRP", "albHeld": "Not for sale", "albEmpty": "Nothing here yet.", "albFoot": "1 of 1: each number exists only once on the XRP Ledger and can never be minted again. Owners are shown by their XRPL address.", "shareKindAlbum": "Collection album", "albShareText": "The complete album of “{name}”: {n} unique NFTs, one of each — see every item and who owns it", "albCfgTitle": "Collection album", "albCfgHint": "Optional. Tell collectors how many items the full collection will have: items not minted yet appear as “Coming soon” in the album.", "albCfgTotal": "Total items in the collection", "albCfgStart": "Number of the first item", "albCfgNames": "Names of the items, one per line in order (optional)"}, "es": {"albEntryTitle": "Conoce cada colección, pieza por pieza", "albEntrySub": "Todas las piezas de cada colección —minteadas o por venir— con su número y su dueño actual.", "albEntryBtn": "Conoce las colecciones", "albKicker": "Álbum de la colección", "albIndexTitle": "Cada colección, completa", "albIndexSub": "Cada colección oficial mostrada entera: cada NFT es 1 de 1 y solo existirán estos. Mira cuáles están minteados, cuáles vienen pronto y quién es dueño de cada uno.", "albOpen": "Abrir álbum", "albOnlyShort": "{n} ítems · 1 de 1 cada uno", "albMinted": "{m} / {n} minteados", "albOnlyN": "Solo existirán {n} NFTs en esta colección, y hay uno solo de cada uno.", "albYours": "Tu álbum: {m} de {n}", "albLoading": "Cargando…", "albNone": "Aún no hay álbumes de colección.", "albBack": "← Todos los álbumes", "albViewColl": "Ver colección", "albShare": "Compartir álbum", "albStatTotal": "Total de ítems", "albStatMinted": "Minteados", "albStatSoon": "Próximamente", "albStatOwners": "Dueños", "albStatSale": "En venta", "albStatFloor": "Precio mínimo", "albFAll": "Todos", "albFMinted": "Minteados", "albFSoon": "Próximamente", "albFSale": "En venta", "albFMine": "Míos", "albSoon": "Coming soon", "albNotMinted": "Aún no minteado", "albYou": "Es tuyo", "albForSale": "En venta · {p} XRP", "albHeld": "No está en venta", "albEmpty": "Aún no hay nada aquí.", "albFoot": "1 de 1: cada número existe una sola vez en el XRP Ledger y nunca podrá mintearse de nuevo. Los dueños se muestran con su dirección XRPL.", "shareKindAlbum": "Álbum de la colección", "albShareText": "El álbum completo de “{name}”: {n} NFTs únicos, uno de cada uno — mira cada ítem y quién lo posee", "albCfgTitle": "Álbum de la colección", "albCfgHint": "Opcional. Indica cuántos ítems tendrá la colección completa: los que aún no se mintean aparecen como “Coming soon” en el álbum.", "albCfgTotal": "Total de ítems de la colección", "albCfgStart": "Número del primer ítem", "albCfgNames": "Nombres de los ítems, uno por línea y en orden (opcional)"}, "ja": {"albEntryTitle": "各コレクションを、一つひとつ知る", "albEntrySub": "各コレクションのすべてのピース——ミント済みも近日公開も——番号と現在の所有者とともに。", "albEntryBtn": "コレクションを知る", "albKicker": "コレクションアルバム", "albIndexTitle": "すべてのコレクションを、完全な形で", "albIndexSub": "公式コレクションを丸ごと表示：各NFTは1点もので、存在するのはこれだけです。ミント済み、近日公開、そして各NFTの所有者を確認できます。", "albOpen": "アルバムを開く", "albOnlyShort": "{n}点 · すべて1点もの", "albMinted": "{m} / {n} ミント済み", "albOnlyN": "このコレクションに存在するNFTは{n}点のみ。そして各1点だけです。", "albYours": "あなたのアルバム：{n}点中{m}点", "albLoading": "読み込み中…", "albNone": "コレクションアルバムはまだありません。", "albBack": "← すべてのアルバム", "albViewColl": "コレクションを見る", "albShare": "アルバムを共有", "albStatTotal": "総アイテム数", "albStatMinted": "ミント済み", "albStatSoon": "近日公開", "albStatOwners": "所有者", "albStatSale": "販売中", "albStatFloor": "フロア", "albFAll": "すべて", "albFMinted": "ミント済み", "albFSoon": "近日公開", "albFSale": "販売中", "albFMine": "自分の", "albSoon": "Coming soon", "albNotMinted": "未ミント", "albYou": "あなたが所有", "albForSale": "販売中 · {p} XRP", "albHeld": "非売品", "albEmpty": "まだ何もありません。", "albFoot": "1点もの：各番号はXRP Ledger上に一度だけ存在し、二度とミントされることはありません。所有者はXRPLアドレスで表示されます。", "shareKindAlbum": "コレクションアルバム", "albShareText": "「{name}」の完全なアルバム：{n}点のユニークなNFT、各1点のみ——すべてのアイテムと所有者を見る", "albCfgTitle": "コレクションアルバム", "albCfgHint": "任意。コレクション全体のアイテム数を指定すると、未ミントのものはアルバムに「Coming soon」として表示されます。", "albCfgTotal": "コレクションの総アイテム数", "albCfgStart": "最初のアイテムの番号", "albCfgNames": "アイテム名（1行に1つ、順番に・任意）"}, "ko": {"albEntryTitle": "컬렉션을 하나하나 만나 보세요", "albEntrySub": "각 컬렉션의 모든 작품 — 민팅 완료 또는 공개 예정 — 을 번호와 현재 소유자와 함께.", "albEntryBtn": "컬렉션 알아보기", "albKicker": "컬렉션 앨범", "albIndexTitle": "모든 컬렉션을 완전하게", "albIndexSub": "공식 컬렉션 전체를 보여 줍니다: 모든 NFT는 1/1이며 이것들만 존재합니다. 민팅된 것, 공개 예정인 것, 그리고 각 소유자를 확인하세요.", "albOpen": "앨범 열기", "albOnlyShort": "{n}개 · 모두 1/1", "albMinted": "{m} / {n} 민팅", "albOnlyN": "이 컬렉션에는 단 {n}개의 NFT만 존재하며, 각각 하나뿐입니다.", "albYours": "내 앨범: {n}개 중 {m}개", "albLoading": "불러오는 중…", "albNone": "아직 컬렉션 앨범이 없습니다.", "albBack": "← 모든 앨범", "albViewColl": "컬렉션 보기", "albShare": "앨범 공유", "albStatTotal": "전체 아이템", "albStatMinted": "민팅됨", "albStatSoon": "공개 예정", "albStatOwners": "소유자", "albStatSale": "판매 중", "albStatFloor": "최저가", "albFAll": "전체", "albFMinted": "민팅됨", "albFSoon": "공개 예정", "albFSale": "판매 중", "albFMine": "내 것", "albSoon": "Coming soon", "albNotMinted": "아직 민팅되지 않음", "albYou": "내 소유", "albForSale": "판매 중 · {p} XRP", "albHeld": "판매 안 함", "albEmpty": "아직 아무것도 없습니다.", "albFoot": "1/1: 각 번호는 XRP Ledger에 단 한 번만 존재하며 다시는 민팅될 수 없습니다. 소유자는 XRPL 주소로 표시됩니다.", "shareKindAlbum": "컬렉션 앨범", "albShareText": "“{name}”의 완전한 앨범: 각각 하나뿐인 {n}개의 NFT — 모든 아이템과 소유자를 확인하세요", "albCfgTitle": "컬렉션 앨범", "albCfgHint": "선택 사항. 컬렉션 전체의 아이템 수를 알려 주세요. 아직 민팅되지 않은 아이템은 앨범에 “Coming soon”으로 표시됩니다.", "albCfgTotal": "컬렉션 전체 아이템 수", "albCfgStart": "첫 아이템 번호", "albCfgNames": "아이템 이름 (한 줄에 하나씩, 순서대로·선택)"}, "zh": {"albEntryTitle": "逐件认识每个系列", "albEntrySub": "每个系列的全部作品——已铸造或即将推出——附编号与当前持有者。", "albEntryBtn": "认识系列", "albKicker": "系列图鉴", "albIndexTitle": "每个系列，完整呈现", "albIndexSub": "完整展示每个官方系列：每枚 NFT 都是 1/1，且只会存在这些。查看哪些已铸造、哪些即将推出，以及每一枚的持有者。", "albOpen": "打开图鉴", "albOnlyShort": "{n} 件 · 每件 1/1", "albMinted": "已铸造 {m} / {n}", "albOnlyN": "本系列永远只有 {n} 枚 NFT，每一枚都独一无二。", "albYours": "你的图鉴：{m} / {n}", "albLoading": "加载中…", "albNone": "暂无系列图鉴。", "albBack": "← 全部图鉴", "albViewColl": "查看系列", "albShare": "分享图鉴", "albStatTotal": "总件数", "albStatMinted": "已铸造", "albStatSoon": "即将推出", "albStatOwners": "持有者", "albStatSale": "在售", "albStatFloor": "地板价", "albFAll": "全部", "albFMinted": "已铸造", "albFSoon": "即将推出", "albFSale": "在售", "albFMine": "我的", "albSoon": "Coming soon", "albNotMinted": "尚未铸造", "albYou": "你持有", "albForSale": "在售 · {p} XRP", "albHeld": "非卖品", "albEmpty": "这里还没有内容。", "albFoot": "1/1：每个编号在 XRP Ledger 上只存在一次，且永远不会再次铸造。持有者以其 XRPL 地址显示。", "shareKindAlbum": "系列图鉴", "albShareText": "“{name}”完整图鉴：{n} 枚独一无二的 NFT，每枚仅一件——查看每件作品及其持有者", "albCfgTitle": "系列图鉴", "albCfgHint": "可选。告诉收藏者完整系列共有多少件：尚未铸造的作品会在图鉴中显示为“Coming soon”。", "albCfgTotal": "系列总件数", "albCfgStart": "第一件的编号", "albCfgNames": "作品名称（每行一个，按顺序，可选）"}, "ru": {"albEntryTitle": "Познакомьтесь с каждой коллекцией — предмет за предметом", "albEntrySub": "Все работы каждой коллекции — выпущенные и будущие — с номером и текущим владельцем.", "albEntryBtn": "Узнать коллекции", "albKicker": "Альбом коллекции", "albIndexTitle": "Каждая коллекция целиком", "albIndexSub": "Каждая официальная коллекция полностью: каждый NFT — в единственном экземпляре, и других не будет. Смотрите, какие уже выпущены, какие скоро появятся и кому принадлежит каждый.", "albOpen": "Открыть альбом", "albOnlyShort": "{n} предметов · каждый 1 из 1", "albMinted": "Выпущено {m} / {n}", "albOnlyN": "В этой коллекции будет только {n} NFT — и каждый существует в одном экземпляре.", "albYours": "Ваш альбом: {m} из {n}", "albLoading": "Загрузка…", "albNone": "Альбомов коллекций пока нет.", "albBack": "← Все альбомы", "albViewColl": "Открыть коллекцию", "albShare": "Поделиться альбомом", "albStatTotal": "Всего предметов", "albStatMinted": "Выпущено", "albStatSoon": "Скоро", "albStatOwners": "Владельцы", "albStatSale": "В продаже", "albStatFloor": "Минимальная цена", "albFAll": "Все", "albFMinted": "Выпущенные", "albFSoon": "Скоро", "albFSale": "В продаже", "albFMine": "Мои", "albSoon": "Coming soon", "albNotMinted": "Ещё не выпущен", "albYou": "Ваш", "albForSale": "В продаже · {p} XRP", "albHeld": "Не продаётся", "albEmpty": "Здесь пока пусто.", "albFoot": "1 из 1: каждый номер существует в XRP Ledger только один раз и никогда не будет выпущен повторно. Владельцы показаны по их адресу XRPL.", "shareKindAlbum": "Альбом коллекции", "albShareText": "Полный альбом «{name}»: {n} уникальных NFT, каждый в одном экземпляре — смотрите все предметы и их владельцев", "albCfgTitle": "Альбом коллекции", "albCfgHint": "Необязательно. Укажите, сколько предметов будет в полной коллекции: ещё не выпущенные появятся в альбоме как «Coming soon».", "albCfgTotal": "Всего предметов в коллекции", "albCfgStart": "Номер первого предмета", "albCfgNames": "Названия предметов, по одному в строке по порядку (необязательно)"}};
+        for (const k in AL_I18N) EXTRA_I18N[k] = Object.assign(EXTRA_I18N[k] || {}, AL_I18N[k]);
+
+        const A = { id: null, items: new Map(), loading: false, token: 0, filter: 'all', counts: new Map(), countsLoaded: new Set() };
+        window.__album = A;
+        const pad4 = n => String(n).padStart(4, '0');
+        // Avatar de cada dirección XRPL según el estándar XLS-6 (el mismo de Xaman): hashicon de la dirección X (sin tag)
+        const B58 = 'rpshnaf39wBUDNEGHJKLM4PQRST7VWXYZ2bcdeCg65jkm8oFqi1tuvAxyz';
+        const b58dec = str => { let n = 0n; for (const ch of str) { const i = B58.indexOf(ch); if (i < 0) throw new Error('b58'); n = n * 58n + BigInt(i); } let h = n.toString(16); if (h.length % 2) h = '0' + h; const out = []; for (let i = 0; i < h.length; i += 2) out.push(parseInt(h.slice(i, i + 2), 16)); let z = 0; for (const ch of str) { if (ch === B58[0]) z++; else break; } return new Uint8Array([...new Array(z).fill(0), ...out]); };
+        const b58enc = b => { let n = 0n; for (const x of b) n = n * 256n + BigInt(x); let out = ''; while (n > 0n) { out = B58[Number(n % 58n)] + out; n /= 58n; } for (const x of b) { if (x === 0) out = B58[0] + out; else break; } return out; };
+        const sha256 = async b => new Uint8Array(await crypto.subtle.digest('SHA-256', b));
+        async function xAddress(addr) {
+            const d = b58dec(addr); if (d.length !== 25) throw new Error('addr');
+            const p = new Uint8Array(31); p[0] = 0x05; p[1] = 0x44; p.set(d.slice(1, 21), 2);
+            const ck = (await sha256(await sha256(p))).slice(0, 4), all = new Uint8Array(35); all.set(p); all.set(ck, 31);
+            return b58enc(all);
+        }
+        const avCache = new Map(), avPending = new Set();
+        function fallbackAvatar(addr) {   // respaldo propio si hashicon no está disponible
+            let h1 = 2166136261, h2 = 5381;
+            for (const ch of String(addr)) { h1 = Math.imul(h1 ^ ch.charCodeAt(0), 16777619) >>> 0; h2 = ((h2 * 33) ^ ch.charCodeAt(0)) >>> 0; }
+            const hue = h1 % 360, hue2 = (hue + 40 + (h2 % 140)) % 360, cells = [];
+            for (let y = 0; y < 5; y++) for (let x = 0; x < 3; x++) {
+                const k = y * 3 + x; if (!((h1 >>> k) & 1)) continue;
+                const fill = ((h2 >>> k) & 1) ? `hsl(${hue2},70%,62%)` : `hsl(${hue},72%,58%)`;
+                cells.push(`<rect x='${1 + x * 2}' y='${1 + y * 2}' width='2' height='2' fill='${fill}'/>`);
+                if (x < 2) cells.push(`<rect x='${1 + (4 - x) * 2}' y='${1 + y * 2}' width='2' height='2' fill='${fill}'/>`);
+            }
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'><rect width='12' height='12' fill='hsl(${hue},35%,14%)'/>${cells.join('')}</svg>`);
+        }
+        async function makeAvatar(addr) {
+            try {
+                if (typeof hashicon !== 'function') throw new Error('hashicon');
+                const cv = hashicon(await xAddress(addr), { size: 48 });
+                return cv.toDataURL('image/png');
+            } catch (e) { return fallbackAvatar(addr); }
+        }
+        function fillAvatars() {
+            const want = new Set([...document.querySelectorAll('img[data-hav]')].map(i => i.dataset.hav).filter(a => !avCache.has(a) && !avPending.has(a)));
+            for (const a of want) {
+                avPending.add(a);
+                makeAvatar(a).then(url => { avCache.set(a, url); avPending.delete(a); document.querySelectorAll(`img[data-hav="${a}"]`).forEach(i => { i.src = url; }); });
+            }
+        }
+        function addrAvatar(addr, size) {
+            const url = avCache.get(addr) || 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+            setTimeout(fillAvatars, 0);
+            return `<img class="cab-av" data-hav="${esc(addr)}" src="${url}" width="${size}" height="${size}" alt="">`;
+        }
+        window.addrAvatar = addrAvatar; window.xAddressOf = xAddress;
+        const albumNum = it => {
+            const t = String(it.title || ''), m = t.match(/#\s*0*(\d{1,6})\b/) || t.match(/\bNo\.?\s*0*(\d{1,6})\b/i);
+            if (m) return Number(m[1]);
+            const a = it.metaRaw && Array.isArray(it.metaRaw.attributes) ? it.metaRaw.attributes.find(x => x && /^(number|n[uú]mero|no\.?|edition|order)$/i.test(String(x.trait_type || ''))) : null;
+            return a && /^\d{1,6}$/.test(String(a.value)) ? Number(a.value) : null;
+        };
+        const albumName = it => String(it.title || '').replace(/\s*#\s*\d{1,6}\s*$/, '').trim() || it.title || '';
+        const albumColls = () => [...collReg.byId.values()].filter(p => !p.hidden && isOfficialIssuer(p.issuer)).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        const ofColl = (prof, n) => n && !n.burned && String(n.issuer || '') === prof.issuer && prof.taxons.includes(Number(n.taxon));
+
+        // ---------- carga ----------
+        async function issuerList(issuer) {
+            const key = 'iss:' + issuer, c = A.counts.get(key);
+            if (c && Date.now() - c.ts < 60000) return c.list;
+            const list = await fetchNftsByIssuer(issuer);
+            A.counts.set(key, { list, ts: Date.now() });
+            return list;
+        }
+        async function loadAlbum(id) {
+            const prof = collReg.byId.get(id); if (!prof) return;
+            const tok = ++A.token; A.loading = true;
+            for (const n of nftIndex.values()) if (ofColl(prof, n)) A.items.set(n.nftokenId, n);
+            renderAlbum();
+            try {
+                const list = (await issuerList(prof.issuer)).filter(n => ofColl(prof, n)).slice(0, 600);
+                if (tok !== A.token) return;
+                const items = list.map(makeItem);
+                items.forEach(it => A.items.set(it.nftokenId, it));
+                renderAlbum();
+                await pool(items, async it => {
+                    if (tok !== A.token) return;
+                    if (!it.metaLoaded) await loadMetadata(it);
+                    if (!it.listing) { try { await enrichOffers(it); } catch (e) { /* sin ofertas visibles */ } }
+                }, CONFIG.CONCURRENCY, () => { if (tok === A.token) renderSoon(); });
+            } catch (e) { console.warn('[album]', e); }
+            if (tok === A.token) { A.loading = false; renderAlbum(); }
+        }
+        let rt = 0; const renderSoon = () => { if (rt) return; rt = setTimeout(() => { rt = 0; renderAlbum(); }, 250); };
+
+        // ---------- huecos (minteados en su número; el resto "coming soon") ----------
+        function albumSlots(prof) {
+            const al = prof.album, items = [...A.items.values()].filter(it => ofColl(prof, it) || (!it.metaLoaded && it.issuer === prof.issuer));
+            items.sort((a, b) => (albumNum(a) ?? 1e9) - (albumNum(b) ?? 1e9) || (a.serial || 0) - (b.serial || 0));
+            const total = Math.max(al ? al.total : 0, items.length), start = al ? al.start : (items.length && albumNum(items[0]) != null ? albumNum(items[0]) : 1);
+            const slots = new Array(total).fill(null), extra = [];
+            for (const it of items) { const n = albumNum(it), k = n != null ? n - start : -1; if (k >= 0 && k < total && !slots[k]) slots[k] = it; else extra.push(it); }
+            for (const it of extra) { const k = slots.indexOf(null); if (k >= 0) slots[k] = it; }
+            return slots.map((it, k) => ({ k, num: it && albumNum(it) != null ? albumNum(it) : start + k, it, planned: al && al.names ? (al.names[k] || '') : '' }));
+        }
+
+        // ---------- vistas ----------
+        function shell() {
+            return document.getElementById('view-album');
+        }
+        function openAlbumIndex(push) {
+            A.id = null; A.token++;
+            switchTab('album');
+            try { history.replaceState(history.state, '', '#albums'); } catch (e) {}
+            renderAlbum(); window.scrollTo && window.scrollTo(0, 0);
+            albumColls().forEach(p => countFor(p));
+        }
+        function openAlbum(id) {
+            if (!collReg.byId.has(id)) return;
+            const fromIndex = currentTab === 'album' && !A.id;    // desde el índice: "atrás" vuelve al índice
+            A.id = id; A.items = new Map(); A.filter = 'all';
+            closeDetails();
+            switchTab('album');
+            try { if (fromIndex) history.pushState(history.state, '', '#album=' + encodeURIComponent(id)); else history.replaceState(history.state, '', '#album=' + encodeURIComponent(id)); } catch (e) {}
+            renderAlbum(); window.scrollTo && window.scrollTo(0, 0);
+            loadAlbum(id);
+        }
+        window.openAlbumIndex = openAlbumIndex; window.openAlbum = openAlbum;
+        async function countFor(prof) {
+            if (A.countsLoaded.has(prof.id)) return;
+            try {
+                const list = (await issuerList(prof.issuer)).filter(n => ofColl(prof, n));
+                A.counts.set(prof.id, { minted: list.length, owners: new Set(list.map(n => n.owner).filter(Boolean)).size, mine: connectedAccount ? list.filter(n => n.owner === connectedAccount).length : 0 });
+                A.countsLoaded.add(prof.id);
+                if (!A.id && currentTab === 'album') renderSoon();
+            } catch (e) { /* se reintenta al volver */ }
+        }
+        const bar = (m, n, cls) => `<div class="cab-bar ${cls || ''}"><i style="width:${n ? Math.min(100, Math.round(m / n * 100)) : 0}%"></i></div>`;
+
+        function renderIndex(v) {
+            const cols = albumColls();
+            v.innerHTML = `<div class="cab-wrap">
+                <div class="cab-index-head"><span class="cab-kicker">${esc(T('albKicker'))}</span><h2 class="cab-h2">${esc(T('albIndexTitle'))}</h2><p class="cab-lead">${esc(T('albIndexSub'))}</p></div>
+                <div class="cab-index-grid">${cols.map(p => {
+                    const art = collArt('c:' + p.id, p), c = A.counts.get(p.id), n = p.album ? p.album.total : (c ? c.minted : 0), m = c ? c.minted : null;
+                    return `<button type="button" class="cab-icard" data-cab-open="${esc(p.id)}">
+                        <div class="cab-icard-banner">${art.banner ? `<img src="${esc(resolveMediaUrl(art.banner))}" alt="" loading="lazy">` : ''}</div>
+                        <div class="cab-icard-body"><div class="cab-icard-title"><span>${esc(p.name)}</span>${p.verified ? verifiedBadge() : ''}</div>
+                        <p class="cab-icard-meta">${n ? esc(T('albOnlyShort', { n })) : ''}</p>
+                        <div class="cab-icard-prog"><span>${m == null ? esc(T('albLoading')) : esc(T('albMinted', { m, n: n || m }))}</span>${bar(m || 0, n || m || 1)}</div>
+                        ${c && c.mine ? `<p class="cab-icard-mine">${esc(T('albYours', { m: c.mine, n: n || c.minted }))}</p>` : ''}
+                        <span class="cab-icard-cta">${esc(T('albOpen'))} →</span></div></button>`;
+                }).join('') || `<p class="text-sm text-slate-400">${esc(T('albNone'))}</p>`}</div></div>`;
+        }
+
+        function tileHtml(s, prof) {
+            const it = s.it, no = `<span class="cab-no">No. ${pad4(s.num)}</span>`;
+            if (!it) return `<div class="cab-tile cab-soon" title="${esc(T('albNotMinted'))}">${no}<div class="cab-media cab-media-soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.2 7.3 7.3 2.2-7.3 2.2L12 21.5l-2.2-7.3L2.5 12l7.3-2.2z"/></svg><span>${esc(T('albSoon'))}</span></div>
+                <div class="cab-info"><p class="cab-name">${esc(s.planned || '???')}</p><p class="cab-owner cab-muted">${esc(T('albNotMinted'))}</p></div></div>`;
+            const mine = connectedAccount && it.owner === connectedAccount, price = it.listing && it.listing.xrp;
+            const status = mine ? `<span class="cab-st cab-st-mine">${esc(T('albYou'))}</span>` : price ? `<span class="cab-st cab-st-sale">${esc(T('albForSale', { p: price }))}</span>` : `<span class="cab-st">${esc(T('albHeld'))}</span>`;
+            const owner = it.owner ? `<a class="cab-owner" href="https://xrpscan.com/account/${esc(it.owner)}" target="_blank" rel="noopener noreferrer" title="${esc(it.owner)}" data-cab-stop="1">${addrAvatar(it.owner, 18)}<span>${esc(short(it.owner, 6, 4))}</span></a>` : `<span class="cab-owner cab-muted">—</span>`;
+            return `<div class="cab-tile${mine ? ' cab-mine' : ''}" data-cab-nft="${esc(it.nftokenId)}" role="button" tabindex="0">${no}<span class="cab-one">1/1</span>
+                <div class="cab-media">${it.metaLoaded || it.img ? renderCardMedia({ ...it, video: '' }, 'w-full h-full object-cover') : '<div class="spinner"></div>'}</div>
+                <div class="cab-info"><p class="cab-name" title="${esc(it.title)}">${esc(albumName(it))}</p><div class="cab-row">${owner}${status}</div></div></div>`;
+        }
+
+        function renderAlbumPage(v, prof) {
+            const art = collArt('c:' + prof.id, prof), slots = albumSlots(prof), total = slots.length;
+            const minted = slots.filter(s => s.it), owners = new Set(minted.map(s => s.it.owner).filter(Boolean));
+            const sale = minted.filter(s => s.it.listing), prices = sale.map(s => parseFloat(s.it.listing.xrp)).filter(x => isFinite(x));
+            const mine = connectedAccount ? minted.filter(s => s.it.owner === connectedAccount).length : 0;
+            const f = A.filter, shown = slots.filter(s => f === 'all' || (f === 'minted' && s.it) || (f === 'soon' && !s.it) || (f === 'sale' && s.it && s.it.listing) || (f === 'mine' && s.it && connectedAccount && s.it.owner === connectedAccount));
+            const chip = (k, lbl, n) => `<button type="button" class="cab-chip${f === k ? ' on' : ''}" data-cab-filter="${k}">${esc(lbl)}<b>${n}</b></button>`;
+            const stat = (lbl, val) => `<div class="cab-stat"><span>${esc(lbl)}</span><b>${esc(String(val))}</b></div>`;
+            v.innerHTML = `<div class="cab-wrap">
+                <div class="cab-top"><button type="button" class="cab-back" data-cab-index="1">${esc(T('albBack'))}</button>
+                <div class="cab-top-r"><button type="button" class="cab-link" data-cab-coll="${esc(prof.id)}">${esc(T('albViewColl'))}</button><button type="button" class="cab-share" data-cab-share="${esc(prof.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0l-4 4m4-4l4 4M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>${esc(T('albShare'))}</button></div></div>
+                <div class="cab-head">${art.banner ? `<div class="cab-head-banner"><img src="${esc(resolveMediaUrl(art.banner))}" alt=""></div>` : ''}
+                    <div class="cab-head-body"><span class="cab-kicker">${esc(T('albKicker'))}</span>
+                    <h2 class="cab-h2 flex items-center gap-2"><span>${esc(prof.name)}</span>${prof.verified ? verifiedBadge() : ''}</h2>
+                    <p class="cab-only">${esc(T('albOnlyN', { n: total }))}</p>
+                    <div class="cab-prog"><div class="cab-prog-l"><span>${esc(T('albMinted', { m: minted.length, n: total }))}</span>${A.loading ? `<span class="cab-muted">${esc(T('albLoading'))}</span>` : ''}</div>${bar(minted.length, total)}</div>
+                    ${mine ? `<div class="cab-prog cab-prog-mine"><div class="cab-prog-l"><span>${esc(T('albYours', { m: mine, n: total }))}</span></div>${bar(mine, total, 'cab-bar-mine')}</div>` : ''}
+                    <div class="cab-stats">${stat(T('albStatTotal'), total)}${stat(T('albStatMinted'), minted.length)}${stat(T('albStatSoon'), total - minted.length)}${stat(T('albStatOwners'), owners.size)}${stat(T('albStatSale'), sale.length)}${prices.length ? stat(T('albStatFloor'), Math.min(...prices) + ' XRP') : ''}</div></div></div>
+                <div class="cab-chips">${chip('all', T('albFAll'), total)}${chip('minted', T('albFMinted'), minted.length)}${chip('soon', T('albFSoon'), total - minted.length)}${chip('sale', T('albFSale'), sale.length)}${connectedAccount ? chip('mine', T('albFMine'), mine) : ''}</div>
+                <div class="cab-grid">${shown.map(s => tileHtml(s, prof)).join('') || `<p class="text-sm text-slate-400 col-span-full py-8 text-center">${esc(T('albEmpty'))}</p>`}</div>
+                <p class="cab-foot">${esc(T('albFoot'))}</p></div>`;
+        }
+        function renderAlbum() {
+            const v = shell(); if (!v || currentTab !== 'album') return;
+            const prof = A.id ? collReg.byId.get(A.id) : null;
+            if (prof) renderAlbumPage(v, prof); else renderIndex(v);
+        }
+        window.renderAlbum = renderAlbum;
+
+        function shareAlbum(id) {
+            const prof = collReg.byId.get(id); if (!prof) return;
+            const art = collArt('c:' + prof.id, prof), slots = albumSlots(prof), minted = slots.filter(s => s.it).length;
+            shareOpen({ k: 'a', id: prof.id, ver: shareVer('album', prof.name, prof.banner, JSON.stringify(prof.album || null), minted), kind: T('shareKindAlbum'), title: prof.name,
+                sub: T('albMinted', { m: minted, n: slots.length }), img: art.logo || art.banner || '', banner: art.banner || '', text: T('albShareText', { name: prof.name, n: slots.length }) });
+        }
+
+        // ---------- eventos ----------
+        document.addEventListener('click', e => {
+            const t = e.target.closest('[data-cab-open],[data-cab-index],[data-cab-filter],[data-cab-share],[data-cab-coll],[data-cab-nft],[data-cab-entry]');
+            if (!t || (e.target.closest('[data-cab-stop]'))) return;
+            if (t.dataset.cabEntry) return openAlbumIndex();
+            if (t.dataset.cabOpen) return openAlbum(t.dataset.cabOpen);
+            if (t.dataset.cabIndex) return openAlbumIndex();
+            if (t.dataset.cabFilter) { A.filter = t.dataset.cabFilter; return renderAlbum(); }
+            if (t.dataset.cabShare) return shareAlbum(t.dataset.cabShare);
+            if (t.dataset.cabColl) return openCollectionPage('c:' + t.dataset.cabColl, 'store');
+            if (t.dataset.cabNft) return openDetailsModal(t.dataset.cabNft);
+        });
+        document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; const t = e.target.closest && e.target.closest('[data-cab-nft]'); if (t) openDetailsModal(t.dataset.cabNft); });
+
+        // enlaces directos: #albums y #album=<id> (se espera a que carguen las colecciones)
+        function fromHash() {
+            const h = location.hash;
+            if (h === '#albums') { if (currentTab !== 'album' || A.id) openAlbumIndex(); return true; }
+            const m = h.match(/^#album=([\w-]+)$/); if (!m) return false;
+            if (collReg.byId.has(m[1])) { if (A.id !== m[1] || currentTab !== 'album') openAlbum(m[1]); return true; }
+            return false;
+        }
+        window.addEventListener('hashchange', fromHash);
+        (function boot(n) { if (!/^#album/.test(location.hash)) return; if (fromHash() || n > 60) return; setTimeout(() => boot(n + 1), 400); })(0);
+
+        // idioma, billetera y textos fijos (botón de entrada en Store)
+        const fixed = () => {
+            const set = (id, k) => { const el = document.getElementById(id); if (el) el.textContent = T(k); };
+            set('cab-entry-title', 'albEntryTitle'); set('cab-entry-sub', 'albEntrySub'); set('cab-entry-btn', 'albEntryBtn');
+        };
+        const cl = window.changeLanguage;
+        if (typeof cl === 'function') window.changeLanguage = function () { const r = cl.apply(this, arguments); try { fixed(); renderAlbum(); } catch (e) {} return r; };
+        const uw = window.updateWalletUI;
+        if (typeof uw === 'function') window.updateWalletUI = function () { const r = uw.apply(this, arguments); try { A.countsLoaded.clear(); if (currentTab === 'album') { if (!A.id) albumColls().forEach(p => countFor(p)); renderAlbum(); } } catch (e) {} return r; };
+        fixed();
+    })();
+    </script>
+
 </body>
 </html>
